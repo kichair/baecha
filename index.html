@@ -942,6 +942,7 @@ input.sjmin.est{border-color:#b8c5d3;color:#33475c;background:#fff}
 .sjmtb td em,.sjmc3 em{font-style:normal;margin-left:5px;font-size:18px;color:#33475c;font-weight:800}
 .sjmcd{border-bottom:2px solid #9fb0c3;padding:11px 12px}.sjmc1{font-size:15px;color:#33475c;font-weight:700}.sjmc2{display:flex;align-items:center;gap:10px;margin-top:5px}.sjmc2>div:first-child{flex:1;min-width:0}.sjmc2 b{font-size:18px}.sjmc2 small{display:block;font-size:14.5px;color:#4f6072}
 .sjmc3{white-space:nowrap}.sjmc4 .sjmpc{display:inline;font-size:18px;margin-right:8px}.sjmc4 small{display:inline;font-size:14.5px;color:#4f6072;margin-right:8px}.sjmc5{margin-top:5px;font-size:15px;color:#33475c;line-height:1.45}
+.sjci{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:#eef3f8;color:#4f6072;font-size:14px;font-weight:700;white-space:nowrap;vertical-align:1px}.sjci.ln{background:#fff1d6;color:#a35a00}
 @media(max-width:720px){#sjmpan{padding:8px 6px}.sjmbx{padding:12px}.sjmhd{flex-wrap:wrap;gap:6px 10px;font-size:18px}.sjmhd span{font-size:14.5px;flex-basis:100%;order:3}.sjmhd button{padding:8px 16px;font-size:15px}.sjmnt{font-size:14px}}
 /* 반드시 .rthd 를 앞에 붙일 것 — .dcard span{font-size:11px;color:#8b9aab;display:block}
    규칙이 머리띠 글자를 전부 작은 회색으로 눌러버린다 (2026-09-03에 잡음) */
@@ -1380,63 +1381,105 @@ const SJM_ROW=0.6,SJM_RQ=12,SJM_KEEP=200*864e5;
 function sjmFull(d){return capBase(d)/SJM_RQ*SJM_ROW}   /* 한 차 = 60개 → 3.0m (11/26 전표까지는 55개 → 2.75m) */
 if(!SJM||typeof SJM!=='object'||Array.isArray(SJM))SJM={};
 Object.keys(SJM).forEach(function(k){if(!SJM[k]||Date.now()-(+SJM[k].ts||0)>SJM_KEEP)delete SJM[k]});
-let SJMV={};
+let SJMV={},SJL={};
+/* ===== 가구를 의자 개수로 (2026-11-30 강현아님 «삼정 m수말고 의자로환산해서 계산하기로함 … 고칠것에 고칠께 있으면 입력해서 정보를 개선해나가자») =====
+   12/2 전표부터 삼정 가구를 «의자 몇 개 자리» 로 어림한다(셈은 sjItC). 판·종이도 «의자 환산 / 고칠 개수» 로.
+   삼정이 고쳐 준 개수를 넣으면 그 건은 그 개수로 싣고, 같은 품목(종류·크기)의 다음 어림에도 반영된다(배운 값 ★, sjLearn).
+   저장은 SJM 그대로 {c:의자 개수, m:c/20(옛 화면용), it:[[품목열쇠,수량,한 개 어림]], ce:적을 때 어림, f:4, ts}
+   12/1 까지는 옛 m 어림을 의자로 바꿔(0.1m = 2개) 보여 준다 — 12/1 은 이미 찍음 */
+const SJC_D='2026-12-02',SJC_PER=SJM_RQ/SJM_ROW;   /* 짐칸 길이 1m = 의자 20개 */
+/* 11/27 삼정 종이 — 신부장님이 «고칠 m» 칸에 손으로 적어 준 의자 개수 (2·한차·2·12·1·12·3·6·2·12·36), 처음 배운 값 */
+const SJC_SEED=[
+ [[['SJAP2143 이동형파일서랍 400*560*642',1],['SJAPD2316LR 책상 1600*1200*720',1]],2],
+ [[['상판만/23T 연결용 한쪽 R(SET) [2800(1400/1400)*1000*23T]',1],['5206 이동서랍/B형(내부목재) [400*580*600]',10],['5단하문장/일반손,동일키 [800*400*1900]',8],['2단올문장/일반손,동일키 [800*400*800]',8]],60],
+ [[['상부장/인경첩 [588*595*210]',1]],2],
+ [[['3단하부서랍장/매립손 [930*535*680]',1],['L자 EP/SET [680/680*100/60*18T]',2],['1인옷장/인출식/매립손 [600*400*1900]',1],['2단올문장/매립손 [600*600*800]',1]],12],
+ [[['상부장/블랙매립손 [500*450*500]',1]],1],
+ [[['4인용락카장/25.11.24동일(전자키 워커 제공) [600*550*2100]',1],['4인용락카장/전자키2(워커 제공),일반키2 [600*550*2100]',1]],12],
+ [[['5206 이동서랍/B형(3단서랍/펜서랍) [400*580*600]',3]],3],
+ [[['2단오픈장 [600*450*720]',1],['오픈장 [600*770*720]',1]],6],
+ [[['상판만 [836*756*28T]',9]],2],
+ [[['잡지꽂이/5단하문장 [800*300*1800]',3]],12],
+ [[['SJHC0184D 캐비닛 800*600*1572',6]],36]];
 function sjSig(o){const t=(o.items||[]).filter(function(it){return it&&!it.x&&sjItem(it)&&(+it.q||0)>0}).map(function(it){return String(it.p||'').replace(/\s+/g,'')+'x'+(+it.q||0)}).sort().join('|');
  let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t?(h>>>0).toString(36):''}
 /* 날짜·적요가 바뀌어 건열쇠가 달라진 건 — 옛 열쇠의 전표가 이제 없으면 같은 거래처·같은 삼정 품목에 이어 준다 (21일 안) */
-function sjmIdx(){SJMV={};const ks=Object.keys(SJM);if(!ks.length)return;const have={};ORDERS.forEach(function(o){have[o.key]=1});
+function sjmIdx(){SJMV={};SJL=sjLearn();const ks=Object.keys(SJM);if(!ks.length)return;const have={};ORDERS.forEach(function(o){have[o.key]=1});
  ks.forEach(function(k){const v=SJM[k];if(!v||!(+v.m>0)||have[k]||Date.now()-(+v.ts||0)>21*864e5)return;const x=k.split('§')[0]+'\u0001'+v.s,b=SJMV[x];if(!b||(+v.ts||0)>(+b.ts||0))SJMV[x]=v})}
-function sjmGet(o){const s=sjSig(o),v=SJM[o.key]||SJMV[String(o.key).split('§')[0]+'\u0001'+s];if(!v||!(+v.m>0))return null;
- if(v.s===s)return {m:+v.m,w:0};
- const e=+v.e||0,nw=v.f===3?o.sjE:(o.items||[]).reduce(function(a,it){return a+(it&&!it.x&&sjItem(it)?(+it.q||0)/(capOfIt0(it,o.d).c||60):0)},0),k=e>0&&nw>0?nw/e:1;return {m:Math.round(v.m*k*100)/100,w:1}}   /* 적은 뒤 품목이 바뀜 — 어림 비율로 맞추고 ⚠ */
+function sjmGet(o){const s=sjSig(o),v=SJM[o.key]||SJMV[String(o.key).split('§')[0]+'\u0001'+s];if(!v||!(+v.m>0||+v.c>0))return null;
+ const c0=+v.c>0?+v.c:+v.m*SJC_PER,m0=+v.m>0?+v.m:+v.c/SJC_PER;   /* 옛 m 로 적은 것은 의자로 (1m = 20개) */
+ if(v.s===s)return {m:m0,c:Math.round(c0),w:0,ce:+v.ce||0};
+ const e=+v.e||0,nw=v.f>=3?o.sjE:(o.items||[]).reduce(function(a,it){return a+(it&&!it.x&&sjItem(it)?(+it.q||0)/(capOfIt0(it,o.d).c||60):0)},0),k=e>0&&nw>0?nw/e:1;return {m:Math.round(m0*k*100)/100,c:Math.max(1,Math.round(c0*k)),w:1,ce:0}}   /* 적은 뒤 품목이 바뀜 — 어림 비율로 맞추고 ⚠ */
 function sjmFmt(m){return String(Math.round(m*100)/100)}
 function sjmTxt(m,d){const r=m/SJM_ROW;return (Math.round(r*10)/10)+'줄 · 의자 '+Math.round(r*SJM_RQ)+'개분 · '+Math.round(m/sjmFull(d)*100)+'%'}
-function sjmChip(o){return o.sjm?' · '+sjmFmt(o.sjm)+'m'+(o.sjmw?'⚠':''):''}
+function sjmChip(o){return o.sjm?' · '+Math.round(o.sjc||o.sjm*SJC_PER)+'개분'+(o.sjmw?'⚠':''):''}
+/* 의자 개수 읽기 — «12» «12EA» «12개» «1줄» «3줄» «36(3줄)» «한차» «반차» «12+6». «1.8» 처럼 소수·«1.8m» 은 옛 m 로 알아듣는다(×20) */
+function sjcParse(v,d){const t=String(v==null?'':v).replace(/\s+/g,'').replace(/,/g,'.');if(!t)return 0;
+ const full=capBase(d),part=function(x){if(!x)return 0;
+  if(/반차|반대/.test(x))return full/2;if(/한차|한대|만차/.test(x))return full;if(/반줄/.test(x))return SJM_RQ/2;
+  const tr=[x.replace(/\([^)]*\)/g,''),x];
+  for(let i=0;i<tr.length;i++){const y=tr[i],rest=y.replace(/\d+(?:\.\d+)?줄/g,''),n=rest.match(/\d+(?:\.\d+)?/);
+   if(n){const a=+n[0],un=/개|ea/i.test(rest);if(!un&&/m(?!m)/i.test(rest))return a*SJC_PER;if(!un&&a%1&&a<10)return a*SJC_PER;return a}
+   const zl=y.match(/(\d+(?:\.\d+)?)줄/);if(zl)return +zl[1]*SJM_RQ}
+  return 0};
+ return Math.round(t.split('+').reduce(function(a,x){return a+part(x)},0))}
+function sjcF(x){return x>=9.95?String(Math.round(x)):String(Math.max(0.1,Math.round(x*10)/10))}
+function sjcRow(c,d){const f=capBase(d);return (Math.round(c/SJM_RQ*10)/10)+'줄'+(c>=f?(c>f?' · 한 차 넘음':' · 한 차'):'')}
+/* 판·종이에 미리 적는 어림 개수 — 12/2 부터 새 셈, 그 전은 옛 m 어림 × 20 */
+function sjcEst(o){return String(o.d)>=SJC_D?Math.max(1,o.sjCE||0):Math.max(1,Math.round(sjmEst(o)*SJC_PER))}
+function sjcEstOf(o){const v=SJM[o.key];return v&&+v.ce>0?+v.ce:sjcEst(o)}
 function sjmParse(v){const t=String(v==null?'':v).replace(/,/g,'.').replace(/[^\d.+]/g,'');if(!t)return 0;
  let m=t.split('+').reduce(function(a,x){return a+(parseFloat(x)||0)},0);
  if(m>=1000)m/=1000;else if(m>=30)m/=100;   /* 1800(mm)·180(cm) 으로 적어도 1.8m */
  return Math.round(m*100)/100}
-function sjmSet(key,v){const o=ORDERS.filter(function(x){return x.key===key})[0],m=sjmParse(v);if(!o)return m;
- if(!m&&!SJM[key]&&!o.sjm)return 0;
- SJM[key]={m:m,s:sjSig(o),e:Math.round((o.sjE||0)*1000)/1000,f:String(o.d)>=SJ_M_D?3:2,ts:Date.now()};save();return m}
+function sjmSet(key,v){const o=ORDERS.filter(function(x){return x.key===key})[0];if(!o)return 0;const c=sjcParse(v,o.d);
+ if(!c&&!SJM[key]&&!o.sjm)return 0;
+ const sg=sjSig(o),old=SJM[key],ce=old&&+old.ce>0&&old.s===sg?+old.ce:sjcEst(o);
+ const it=c?(o.sjL||[]).filter(function(x){return (+x.q||0)>0}).map(function(x){const u=sjUnitC(x,o.d);return [u.lk,+x.q||0,Math.round(u.c*1000)/1000]}):[];
+ SJM[key]={m:Math.round(c/SJC_PER*1000)/1000,c:c,s:sg,e:Math.round((o.sjE||0)*1000)/1000,f:String(o.d)>=SJC_D?4:String(o.d)>=SJ_M_D?3:2,ts:Date.now()};
+ if(it.length){SJM[key].it=it;SJM[key].ce=ce}   /* 품목별로 배우게 — 어느 품목이 몇 개였는지 같이 남긴다 */
+ save();return c}
 function sjmList(d){const ix=function(o){const k=ROUTES.findIndex(function(r){return r.id===ASSIGN[o.i]});return k<0?99:k};
  return ORDERS.filter(function(o){const r=ASSIGN[o.i];return o.d===d&&ST[o.i]!=='del'&&o.sjE>0&&r!=='x'&&r!=='nb'})
   .sort(function(a,b){return ix(a)-ix(b)||String(a.n).localeCompare(String(b.n),'ko')})}
 function sjmBtn(d){const L=sjmList(d);if(!L.length)return '';const n=L.filter(function(o){return o.sjm}).length;
- return '<button class="btn g rlbtn'+(n===L.length?' on':'')+'" onclick="sjmOpen(\''+d+'\')" title="삼정 종이 맨 밑에 손으로 적힌 가구 길이(m)를 적으면 적재량이 그 m 으로 바뀝니다">📏 가구 m 적기 '+n+'/'+L.length+'</button>'}
+ return '<button class="btn g rlbtn'+(n===L.length?' on':'')+'" onclick="sjmOpen(\''+d+'\')" title="삼정 가구가 의자 몇 개 자리인지 — 삼정이 고쳐 준 개수를 적으면 적재가 그 개수로 바뀌고, 같은 품목의 다음 어림에도 반영됩니다">🪑 가구 의자 환산 '+n+'/'+L.length+'</button>'}
 function sjmBtnUp(d){const e=document.getElementById('msbsjm');if(e)e.innerHTML=sjmBtn(d)}
 /* 어림 m — 칸에 미리 적어 두는 값(0.1 단위). 저장은 안 한다: 손으로 고친 칸만 저장 */
 function sjmEst(o){const m=(o.sjE||0)*sjmFull(o.d);return m<0.05?0.1:Math.round(m*10)/10}
-function sjmRes(o,m,w){const ty=m>0,mm=ty?m:(o.sjE||0)*sjmFull(o.d),p=Math.round(ty?m/sjmFull(o.d)*100:(o.sjE||0)*100),r=mm/SJM_ROW;
- return '<b class="sjmpc'+(p>100?' ov':'')+(ty?' ty':'')+'">'+p+'%</b><small>'+(Math.round(r*10)/10)+'줄 · 의자 '+Math.round(r*SJM_RQ)+'개분</small>'
-  +(w?'<small class="sjmwn">⚠ 적은 뒤 품목이 바뀜 — 다시 적어 주세요</small>':ty?'<small class="sjmty">적은 값 (어림 '+sjmFmt(sjmEst(o))+'m)</small>':'')}
+function sjmRes(o,c,w){const ty=c>0,cc=ty?c:sjcEst(o),p=Math.round(cc/capBase(o.d)*100);
+ return '<b class="sjmpc'+(p>100?' ov':'')+(ty?' ty':'')+'">'+p+'%</b><small>'+sjcRow(cc,o.d)+'</small>'
+  +(w?'<small class="sjmwn">⚠ 적은 뒤 품목이 바뀜 — 다시 적어 주세요</small>':ty?'<small class="sjmty">적은 값 (어림 '+sjcEstOf(o)+'개)</small>':'')}
 function sjmCnt(){const e=document.getElementById('sjmcnt'),a=[].slice.call(document.querySelectorAll('#sjmpan input.sjmin'));
  if(e)e.textContent='고쳐 적은 곳 '+a.filter(function(x){return !x.classList.contains('est')}).length+' / '+a.length+' · 나머지는 어림'}
-function sjmIts(o){return (o.items||[]).filter(function(it){return it&&!it.x&&sjItem(it)}).map(function(it){return {p:String(it.p||'').trim(),q:+it.q||0}})}
-function sjmInp(o,k){const ty=o.sjm>0;return '<input class="sjmin'+(ty?'':' est')+'" inputmode="decimal" autocomplete="off" data-k="'+esc(o.key)+'" data-n="'+k+'" data-est="'+sjmEst(o)+'" value="'+(ty?sjmFmt(o.sjm):sjmFmt(sjmEst(o)))+'" onfocus="this.select()" onkeydown="sjmKey(event,this)" onchange="sjmIn(this)"><em>m</em>'}
+function sjmIts(o){const nw=String(o.d)>=SJC_D;return (o.items||[]).filter(function(it){return it&&!it.x&&sjItem(it)}).map(function(it){return {p:String(it.p||'').trim(),q:+it.q||0,u:nw&&!NOLOAD_RE.test(String(it.p||''))?sjUnitC(it,o.d):null}})}
+/* 품목 줄 끝 «≈ 몇 개» — ★ 는 삼정이 고쳐 준 개수로 배운 값 */
+function sjciTag(t){return t.u&&t.q?' <span class="sjci'+(t.u.ln?' ln':'')+'" title="'+(t.u.ln?'삼정이 고쳐 준 개수로 배운 값':'크기로 어림한 값')+' — 한 개 의자 '+sjcF(t.u.c)+'개">≈'+sjcF(t.u.c*t.q)+(t.u.ln?'★':'')+'</span>':''}
+function sjmInp(o,k){const ty=o.sjm>0,e=sjcEst(o);return '<input class="sjmin'+(ty?'':' est')+'" autocomplete="off" data-k="'+esc(o.key)+'" data-n="'+k+'" data-est="'+e+'" value="'+(ty?Math.round(o.sjc||o.sjm*SJC_PER):e)+'" onfocus="this.select()" onkeydown="sjmKey(event,this)" onchange="sjmIn(this)" title="의자 개수 — 12 · 1줄 · 3줄 · 한차 · 36(3줄) 다 됩니다. 1.8 처럼 소수로 적으면 m 로 알아듣습니다"><em>개</em>'}
 /* 그날 삼정 나가는 곳을 한 판에 — 어림 m 이 미리 적혀 있고 다른 곳만 고친다 */
 function sjmOpen(d){const L=sjmList(d),nar=window.innerWidth<=720;let el=document.getElementById('sjmpan');
  if(!el){el=document.createElement('div');el.id='sjmpan';document.body.appendChild(el)}
  el.onclick=function(ev){if(ev.target===el)sjmClose()};
  const X=L.map(function(o){const r=ASSIGN[o.i],A=rowAddr(o)||{};return {o:o,rl:RID[r]?msbRL(r):'미배차',rg:RID[r]?rgNm(r).replace(/[()]/g,''):'',dv:RID[r]?effDrv(o):'',ad:A.t||'',its:sjmIts(o)}});
- el.innerHTML='<div class="sjmbx"><div class="sjmhd"><b>📏 가구 m 적기 — '+(+d.slice(5,7))+'/'+(+d.slice(8))+' 삼정 '+L.length+'곳</b><span id="sjmcnt"></span><button class="pr" onclick="sjmPrint(\''+d+'\')" title="이 목록을 A4 로 뽑습니다 — 종이 번호와 이 판 번호가 같습니다">🖨 인쇄</button><button onclick="sjmClose()">닫기</button></div>'
-  +'<div class="sjmnt">가구 m 칸에는 품목 크기로 <b>어림한 m</b> 이 미리 적혀 있습니다. 삼정이 적어 준 m 과 다르면 <b>그 칸만 고치세요</b>(주황색). 지우면 다시 어림으로 돌아갑니다. 0.6m = 1줄 = 의자 12개, 의자 '+capBase(d)+'개(약 '+sjmFmt(sjmFull(d))+'m) = 1톤 한 대.</div>'
+ el.innerHTML='<div class="sjmbx"><div class="sjmhd"><b>🪑 가구 의자 환산 — '+(+d.slice(5,7))+'/'+(+d.slice(8))+' 삼정 '+L.length+'곳</b><span id="sjmcnt"></span><button class="pr" onclick="sjmPrint(\''+d+'\')" title="이 목록을 A4 로 뽑습니다 — 종이 번호와 이 판 번호가 같습니다">🖨 인쇄</button><button onclick="sjmClose()">닫기</button></div>'
+  +'<div class="sjmnt">의자 칸에는 품목 크기로 어림한 <b>의자 몇 개 자리</b>가 미리 적혀 있습니다 (1줄 = 의자 12개 · 의자 '+capBase(d)+'개 = 1톤 한 대). 삼정이 적어 준 개수와 다르면 <b>그 칸만 고치세요</b>(주황색) — «2» «1줄» «3줄» «한차» «36(3줄)» 다 됩니다. 지우면 다시 어림으로 돌아갑니다.'
+   +(String(d)>=SJC_D?' 고친 개수는 같은 품목의 다음 어림에 반영됩니다 (<span class="sjci ln">★</span> 배운 값 · 지금 '+Object.keys(SJL).length+'가지). 한 건 합이 6개를 넘으면 6개(반 줄) 단위로 올립니다.':' <b>12/1 까지는 옛 m 어림을 의자로 바꾼 값</b>입니다(0.1m = 2개). 종이에 m 로 적혀 있으면 «1.8» 처럼 소수 그대로 넣으면 m 로 알아듣습니다.')+'</div>'
   +'<div class="sjmsc">'
   +(nar?X.map(function(x,k){const o=x.o;return '<div class="sjmcd'+(o.sjm?' has':'')+'" id="sjmt'+k+'"><div class="sjmc1"><b class="sjmno">'+(k+1)+'</b>'+esc(x.rl)+(x.rg?' ('+esc(x.rg)+')':'')+(x.dv?' · '+esc(x.dv):'')+'</div>'
-    +'<div class="sjmc2"><div><b>'+esc(o.n)+'</b>'+(x.ad?'<small>'+esc(x.ad)+'</small>':'')+'</div><div class="sjmc3">'+sjmInp(o,k)+'</div></div><div class="sjmc4" id="sjmr'+k+'">'+sjmRes(o,o.sjm,o.sjmw)+'</div>'
-    +'<div class="sjmc5">'+x.its.map(function(t){return '<div>'+esc(t.p)+' <b>×'+t.q+'</b></div>'}).join('')+'</div></div>'}).join('')
+    +'<div class="sjmc2"><div><b>'+esc(o.n)+'</b>'+(x.ad?'<small>'+esc(x.ad)+'</small>':'')+'</div><div class="sjmc3">'+sjmInp(o,k)+'</div></div><div class="sjmc4" id="sjmr'+k+'">'+sjmRes(o,o.sjm?Math.round(o.sjc):0,o.sjmw)+'</div>'
+    +'<div class="sjmc5">'+x.its.map(function(t){return '<div>'+esc(t.p)+' <b>×'+t.q+'</b>'+sjciTag(t)+'</div>'}).join('')+'</div></div>'}).join('')
    :'<table class="sjmtb"><colgroup><col style="width:56px"><col style="width:150px"><col style="width:290px"><col><col style="width:68px"><col style="width:150px"><col style="width:170px"></colgroup>'
-    +'<thead><tr><th>번호</th><th>동선 · 기사</th><th>거래처 · 배송지</th><th>삼정 품목</th><th>수량</th><th>가구 m</th><th>적재</th></tr></thead><tbody>'
+    +'<thead><tr><th>번호</th><th>동선 · 기사</th><th>거래처 · 배송지</th><th>삼정 품목</th><th>수량</th><th>의자 환산</th><th>적재</th></tr></thead><tbody>'
     +X.map(function(x,k){const o=x.o,T=x.its.length?x.its:[{p:'(품목 없음)',q:0}],n=T.length,z='sjmz'+(k%2);
      return T.map(function(t,i){const rs=n>1?' rowspan="'+n+'"':'';
       return '<tr class="'+z+(i?'':' sjmtop'+(o.sjm?' has':''))+'"'+(i?'':' id="sjmt'+k+'"')+'>'
        +(i?'':'<td class="s1"'+rs+'>'+(k+1)+'</td><td class="s2"'+rs+'><b>'+esc(x.rl)+'</b>'+(x.rg?'<small>'+esc(x.rg)+'</small>':'')+(x.dv?'<i>'+esc(x.dv)+'</i>':'')+'</td><td class="s3"'+rs+'><b>'+esc(o.n)+'</b>'+(x.ad?'<small>'+esc(x.ad)+'</small>':'')+'</td>')
-       +'<td class="s4">'+esc(t.p)+'</td><td class="s5">'+(t.q||'')+'</td>'
-       +(i?'':'<td class="s6"'+rs+'>'+sjmInp(o,k)+'</td><td class="s7"'+rs+' id="sjmr'+k+'">'+sjmRes(o,o.sjm,o.sjmw)+'</td>')+'</tr>'}).join('')}).join('')+'</tbody></table>')
+       +'<td class="s4">'+esc(t.p)+sjciTag(t)+'</td><td class="s5">'+(t.q||'')+'</td>'
+       +(i?'':'<td class="s6"'+rs+'>'+sjmInp(o,k)+'</td><td class="s7"'+rs+' id="sjmr'+k+'">'+sjmRes(o,o.sjm?Math.round(o.sjc):0,o.sjmw)+'</td>')+'</tr>'}).join('')}).join('')+'</tbody></table>')
   +'</div></div>';
  document.addEventListener('keydown',sjmEsc);sjmCnt();
  if(!nar){const f=el.querySelector('input.sjmin');if(f)f.focus()}}
-/* A4 세로 — 품목 한 줄씩, 어림 m 을 적어 두고 «고칠 m» 칸은 비워 둔다 */
+/* A4 세로 — 품목 한 줄씩, 어림 의자 개수를 적어 두고 «고칠 개수» 칸은 비워 둔다 (2026-11-30 m → 의자) */
 function sjmPrint(d){const f=document.activeElement;if(f&&f.classList&&f.classList.contains('sjmin'))sjmIn(f);   /* 적던 값부터 저장 */
  build();const L=sjmList(d);if(!L.length)return;
  const t=new Date(d+'T00:00:00'),dt=(t.getMonth()+1)+'/'+t.getDate()+'('+'일월화수목금토'[t.getDay()]+')',nw=new Date();
@@ -1449,13 +1492,13 @@ function sjmPrint(d){const f=document.activeElement;if(f&&f.classList&&f.classLi
   +'.sjmp td.sp-c{text-align:center}.sjmp td.sp-c b{font-size:14px}.sjmp td.sp-nm b{font-size:14.5px}.sjmp td.sp-it{font-size:12.5px}.sjmp td.sp-q{text-align:center;font-weight:800;font-size:14px}'
   +'.sjmp td.sp-w{text-align:center;font-size:13px;white-space:nowrap;padding:3px 2px}.sjmp td.sp-w b{font-size:20px;margin-right:2px}.sjmp td.sp-x{border:2px solid #000;text-align:right;vertical-align:bottom;font-size:13px}'
   +'.sjmp tbody{break-inside:avoid;page-break-inside:avoid;border-top:2px solid #000}.sjmp thead{display:table-header-group}.sjmp .sp-f{margin-top:12px;text-align:right;font-size:14px;break-inside:avoid}</style>'
-  +'<div class="sjmp"><div class="sp-h"><b>삼정 가구 m — '+dt+' 배송</b><span>'+L.length+'곳 · 출력 '+(nw.getMonth()+1)+'/'+nw.getDate()+' '+P(nw.getHours())+':'+P(nw.getMinutes())+'</span></div>'
-  +'<div class="sp-n">가구 m 은 품목 크기로 <b>어림한 값</b>입니다. 1톤 짐칸에 실었을 때 길이가 다르면 <b>«고칠 m»</b> 칸에 적어 주세요. &nbsp;(0.6m = 1줄 = 의자 12개 · 의자 '+capBase(d)+'개 약 '+sjmFmt(sjmFull(d))+'m = 1톤 한 대)</div>'
-  +'<table><colgroup>'+[5.8,14.8,23.6,30,6.4,9.2,9.2].map(function(w){return '<col style="width:'+w+'%">'}).join('')+'</colgroup><thead><tr><th>번호</th><th>동선 · 기사</th><th>거래처 · 배송지</th><th>삼정 품목</th><th>수량</th><th>가구 m</th><th>고칠 m</th></tr></thead>'
+  +'<div class="sjmp"><div class="sp-h"><b>삼정 가구 의자 환산 — '+dt+' 배송</b><span>'+L.length+'곳 · 출력 '+(nw.getMonth()+1)+'/'+nw.getDate()+' '+P(nw.getHours())+':'+P(nw.getMinutes())+'</span></div>'
+  +'<div class="sp-n">의자 환산은 품목 크기로 어림한 <b>의자 몇 개 자리</b>입니다. 1톤에 실을 때 다르면 <b>«고칠 개수»</b> 칸에 적어 주세요 — 예: 2개 · 12개(1줄) · 36개(3줄) · 한차. &nbsp;(1줄 = 의자 12개 · 의자 '+capBase(d)+'개 = 1톤 한 대)</div>'
+  +'<table><colgroup>'+[5.4,14,23,29.4,6,10.6,11.6].map(function(w){return '<col style="width:'+w+'%">'}).join('')+'</colgroup><thead><tr><th>번호</th><th>동선 · 기사</th><th>거래처 · 배송지</th><th>삼정 품목</th><th>수량</th><th>의자 환산</th><th>고칠 개수</th></tr></thead>'
   +L.map(function(o,k){const r=ASSIGN[o.i],A=rowAddr(o)||{},dv=RID[r]?effDrv(o):'',T0=sjmIts(o),T=T0.length?T0:[{p:'(품목 없음)',q:0}],rs=T.length>1?' rowspan="'+T.length+'"':'';
    return '<tbody>'+T.map(function(x,i){return '<tr>'+(i?'':'<td class="sp-no"'+rs+'>'+(k+1)+'</td><td class="sp-c"'+rs+'><b>'+esc(RID[r]?msbRL(r):'미배차')+'</b>'+(RID[r]&&rgNm(r)?'<small>'+esc(rgNm(r).replace(/[()]/g,''))+'</small>':'')+(dv?'<small>'+esc(dv)+'</small>':'')+'</td><td class="sp-nm"'+rs+'><b>'+esc(o.n)+'</b>'+(A.t?'<small>'+esc(A.t)+'</small>':'')+'</td>')
     +'<td class="sp-it">'+esc(x.p)+'</td><td class="sp-q">'+(x.q||'')+'</td>'
-    +(i?'':'<td class="sp-w"'+rs+'><b>'+sjmFmt(o.sjm&&!o.sjmw?o.sjm:sjmEst(o))+'</b>m</td><td class="sp-x"'+rs+'>m</td>')+'</tr>'}).join('')+'</tbody>'}).join('')
+    +(i?'':'<td class="sp-w"'+rs+'><b>'+(o.sjm&&!o.sjmw?Math.round(o.sjc):sjcEst(o))+'</b>개</td><td class="sp-x"'+rs+'>개</td>')+'</tr>'}).join('')+'</tbody>'}).join('')
   +'</table><div class="sp-f">적은 사람 ________________</div></div>';
  const pst=document.createElement('style');pst.textContent='@media print{@page{size:A4 portrait;margin:10mm}}';document.head.appendChild(pst);
  document.body.classList.add('ycbprint');
@@ -1463,20 +1506,20 @@ function sjmPrint(d){const f=document.activeElement;if(f&&f.classList&&f.classLi
  window.addEventListener('afterprint',off);
  setTimeout(function(){window.print();setTimeout(off,400)},80)}
 function sjmIn(t){const k=t.dataset.k,o=ORDERS.filter(function(x){return x.key===k})[0];if(!o)return;
- const e=+t.dataset.est,v=sjmParse(t.value),had=SJM[k]?+SJM[k].m>0:o.sjm>0;let m=0;
- if(v&&(had||v!==e)){m=SJM[k]&&+SJM[k].m===v&&!o.sjmw?v:sjmSet(k,t.value)}   /* 어림과 같은 값 그대로면 저장하지 않는다 */
+ const e=+t.dataset.est,v=sjcParse(t.value,o.d),had=SJM[k]?(+SJM[k].c>0||+SJM[k].m>0):o.sjm>0;let c=0;
+ if(v&&(had||v!==e)){c=SJM[k]&&+SJM[k].c===v&&!o.sjmw?v:sjmSet(k,t.value)}   /* 어림과 같은 값 그대로면 저장하지 않는다 */
  else if(!v&&had)sjmSet(k,'');
- t.value=sjmFmt(m||e);t.classList.toggle('est',!m);
- const c=document.getElementById('sjmr'+t.dataset.n),r=document.getElementById('sjmt'+t.dataset.n);if(c)c.innerHTML=sjmRes(o,m,0);if(r)r.classList.toggle('has',!!m);sjmCnt()}
+ t.value=String(c||e);t.classList.toggle('est',!c);
+ const cc=document.getElementById('sjmr'+t.dataset.n),r=document.getElementById('sjmt'+t.dataset.n);if(cc)cc.innerHTML=sjmRes(o,c,0);if(r)r.classList.toggle('has',!!c);sjmCnt()}
 function sjmKey(ev,t){const c=ev.keyCode;if(c!==13&&c!==40&&c!==38)return;ev.preventDefault();
  const a=[].slice.call(document.querySelectorAll('#sjmpan input.sjmin')),i=a.indexOf(t)+(c===38?-1:1);if(a[i]){a[i].focus();a[i].select()}else t.blur()}
 function sjmEsc(ev){if(ev.keyCode===27)sjmClose()}
 function sjmClose(){const el=document.getElementById('sjmpan');if(!el)return;const f=document.activeElement;if(f&&f.classList&&f.classList.contains('sjmin'))f.blur();
  document.removeEventListener('keydown',sjmEsc);el.remove();render()}
 /* 「삼정 N」 거품 안 한 칸 */
-function sjmPopRow(o){if(!(o.sjE>0))return '';const v=SJM[o.key];
- return '<div style="margin-top:6px;padding:7px 9px;background:#fff6ef;border-radius:8px">📏 가구 길이 <input inputmode="decimal" autocomplete="off" data-k="'+esc(o.key)+'" value="'+(o.sjm&&!o.sjmw?sjmFmt(o.sjm):'')+'" placeholder="'+(o.sjmw&&v?'전 '+sjmFmt(v.m):'1.8')+'" style="width:64px;font-size:14px;font-weight:800;padding:3px 6px;border:1.5px solid #e5b08f;border-radius:7px;text-align:right" onkeydown="if(event.keyCode===13)this.blur()" onchange="sjmPop(this)"> m'
-  +'<div style="margin-top:3px;font-size:11.5px;color:#7a5a45">'+(o.sjm?sjmTxt(o.sjm,o.d)+(o.sjmw?' <b style="color:#c0392b">⚠ 적은 뒤 품목이 바뀜</b>':''):'비워 두면 품목 크기로 어림 (지금 '+Math.round(o.sjE*100)+'%)')+'</div></div>'}
+function sjmPopRow(o){if(!(o.sjE>0))return '';const v=SJM[o.key],e=sjcEst(o);
+ return '<div style="margin-top:6px;padding:7px 9px;background:#fff6ef;border-radius:8px">🪑 의자 환산 <input autocomplete="off" data-k="'+esc(o.key)+'" value="'+(o.sjm&&!o.sjmw?Math.round(o.sjc):'')+'" placeholder="'+(o.sjmw&&v?'전 '+Math.round(+v.c||+v.m*SJC_PER):e)+'" style="width:64px;font-size:14px;font-weight:800;padding:3px 6px;border:1.5px solid #e5b08f;border-radius:7px;text-align:right" onkeydown="if(event.keyCode===13)this.blur()" onchange="sjmPop(this)"> 개'
+  +'<div style="margin-top:3px;font-size:11.5px;color:#7a5a45">'+(o.sjm?sjcRow(o.sjc,o.d)+' · 한 차의 '+Math.round(o.sjc/capBase(o.d)*100)+'%'+(o.sjmw?' <b style="color:#c0392b">⚠ 적은 뒤 품목이 바뀜</b>':''):'비워 두면 품목 크기로 어림 — 지금 '+e+'개 ('+Math.round(o.sjE*100)+'%)')+'</div></div>'}
 function sjmPop(t){sjmSet(t.dataset.k,t.value);
  setTimeout(function(){const e=document.getElementById('sjpop');if(e)e.remove();render()},160)}
 let JNT=LSU('_jnt',{});   /* 직납내역서 시간 칸에 손으로 넣은 것 {주문key:{t,ts}} (2026-11-09) */
@@ -1842,7 +1885,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261130b';
+const APPVER='20261130c';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2223,9 +2266,50 @@ function sjOrdM(L,d){let up=0,ml=0,ot=0;
   if(!f){ot+=q*sjmFull(d)/(capOfIt0(it,d).c||60);return}
   if(f.k==='up'){up+=q*f.m;if(f.ml>ml)ml=f.ml}else ot+=q*f.m});
  return Math.max(up,ml)+ot}
+/* ===== 의자 환산 셈 (2026-11-30 강현아님 «삼정 m수말고 의자로환산해서 계산하기로함») — 12/2 전표부터
+   11/27 삼정 종이에 신부장님이 적어 준 11곳(2·한차·2·12·1·12·3·6·2·12·36개)에 맞춘 셈 — 11곳 합 148개 = 이 셈 합 148개:
+   바닥 넓이 1㎡ ≈ 의자 12개(짐칸 폭 1.67m × 0.6m = 1줄). 장류는 세워서 — 높이 900 이상은 안 쌓고, 600~900 은 2단, 더 낮으면 눕혀 3단까지.
+   서랍·이동서랍은 3단, 상판·도어·EP·유리·가림판은 옆으로 세워 두께만큼, 반조립 책상은 12단, 피스·다보·손잡이 같은 부속은 거의 0.
+   한 건 합은 6개까지는 1개 단위, 넘으면 6개(반 줄) 단위로 올림 — 신부장님도 락카장 2개를 8개라 썼다가 12개(1줄)로 고침.
+   (옛 m 셈의 «가장 깊은 장이 서는 길이보다 작지 않음» 은 뺐다 — 상부장 1개가 0.5m(10개)로 나오던 것, 신부장님은 1개) */
+const SJ_PART_RE=/피스|다보|손잡이|전선캡|경첩|브라켓|볼트|나사|부속|레일|열쇠|자석|발통|캐스터|바퀴|부품|키\s*추가|키\s*교체|실리콘|본드|테이프/;
+function sjItC(p){
+ const t=String(p||'');if(SIZE_SKIP.some(function(k){return t.replace(/받침대/g,'받침').indexOf(k)>=0}))return null;
+ const z=t.match(/(\d{2,4})\s*[*xX×]\s*(\d{1,4}(?:\.\d+)?)(?:\s*[*xX×]\s*(\d{1,4}(?:\.\d+)?)\s*[tT]?)?/);if(!z)return null;
+ const W=+z[1],D=+z[2],H=z[3]?+z[3]:0,mn=H>0?Math.min(W,D,H):Math.min(W,D);
+ if((SJ_PLATE_RE.test(t)&&(!H||mn<=100))||(H>0&&H<=60)){const T=(H>0||mn<=60)&&mn<=100?mn:(/상판/.test(t)?23:18);
+  return {k:'pl',c:T/1000*Math.max(W,D,H)/1000/SJ_BED_W*SJC_PER,W:W,D:D,H:H,l:'세움(두께 '+T+')'}}
+ const jg=SJ_JANG_RE.test(t)&&!/서랍|의자/.test(t);
+ if(jg?(W<150||D<150):(W<300||D<200))return null;
+ if(!jg&&SJ_SEMI_RE.test(t)&&!SJ_FULL_RE.test(t))return {k:'semi',c:W*D/1e6/SJ_BED_W/SJ_SEMI_LY*SJC_PER,W:W,D:D,H:H,l:'반조립 '+SJ_SEMI_LY+'단'};
+ const ly=jg?(!H||H>=900?1:H>=600?2:Math.min(3,Math.floor(1800/H))):(H>=200?Math.max(1,Math.min(3,Math.floor(2100/H))):/테이블|서랍/.test(t)?3:1);
+ return {k:'up',c:W*D/1e6/SJ_BED_W/ly*SJC_PER,W:W,D:D,H:H,l:'세움 '+ly+'단'}}
+/* 배우는 열쇠 — 종류(세움·판·반조립)+크기(큰 순, 10mm 단위). 크기가 없으면 품명 */
+function sjLK(p,f){if(f&&f.W){const a=[f.W,f.D].concat(f.H?[f.H]:[]).map(function(x){return Math.round(x/10)*10}).sort(function(x,y){return y-x});return f.k+':'+a.join('x')}
+ return 'n:'+String(p||'').replace(/\s+/g,'').slice(0,80)}
+/* 배운 값 — 고친 개수를 그 건 품목들에 어림 비율로 나눠 품목마다 «한 개 몇 개» 를 모은다(최근 6번). 혼자 고친 품목은 그 값 그대로, 여럿 중 하나면 어림과 섞음 */
+function sjLearn(){const S={};
+ const add=function(L,C,ts){const E=L.reduce(function(a,x){return a+(+x[1]||0)*(+x[2]||0)},0);if(!(E>0)||!(C>0))return;
+  L.forEach(function(x){const q=+x[1]||0,e=+x[2]||0;if(!(q>0)||!(e>0))return;(S[x[0]]=S[x[0]]||[]).push({u:C*e/E,w:q*e/E,ts:ts})})};
+ const t0=Date.parse('2026-11-27T12:00:00+09:00');
+ SJC_SEED.forEach(function(r){add(r[0].map(function(z){const f=sjItC(z[0]);return [sjLK(z[0],f),z[1],f?f.c:0]}),r[1],t0)});
+ Object.keys(SJM).forEach(function(k){const v=SJM[k];if(v&&+v.c>0&&Array.isArray(v.it))add(v.it,+v.c,+v.ts||0)});
+ const R={};Object.keys(S).forEach(function(k){const a=S[k].sort(function(x,y){return y.ts-x.ts}).slice(0,6),W=a.reduce(function(s,x){return s+x.w},0);
+  if(W>0)R[k]={u:a.reduce(function(s,x){return s+x.u*x.w},0)/W,w:W,n:a.length}});
+ return R}
+/* 품목 한 개가 의자 몇 개 자리 {c, b:크기 어림, lk:열쇠, f, ln:배운 횟수} */
+function sjUnitC(it,d){const p=String((it&&it.p)||''),f=sjItC(p);let b;
+ if(f)b=f.c;else if(SJ_PART_RE.test(p))b=0.05;else b=capBase(d)/(capOfIt0(it,d).c||60);
+ const lk=sjLK(p,f),r=SJL[lk];if(!r)return {c:b,b:b,lk:lk,f:f,ln:0};
+ const a=Math.min(1,r.w/0.5);return {c:a*r.u+(1-a)*b,b:b,lk:lk,f:f,ln:r.n}}
+function sjRound(x){if(!(x>0))return 0;if(x<=6)return Math.max(1,Math.ceil(x-0.15));return 6*Math.ceil((x-0.5)/6)}
+/* 한 건(삼정 품목들)의 의자 개수 */
+function sjOrdC(L,d){let s=0;(L||[]).forEach(function(it){const q=+it.q||0;if(q>0)s+=q*sjUnitC(it,d).c});return sjRound(s)}
 function capOfIt(it,d){
  const r0=capOfIt0(it,d);
  if(!(d&&String(d)>=SJ_M_D&&it&&sjItem(it)))return r0;
+ if(String(d)>=SJC_D){const u=sjUnitC(it,d);if(!(u.c>0))return r0;const f=u.f;
+  return {c:capBase(d)/u.c,l:'삼정 '+(f?f.W+'×'+f.D+(f.H?'×'+f.H:'')+' · '+f.l+' · ':'')+'한 개 의자 '+sjcF(u.c)+'개'+(u.ln?' (삼정이 고쳐 준 값으로 배움)':''),id:r0.id}}
  const f=sjItM(it.p);if(!f||!(f.m>0))return r0;
  return {c:sjmFull(d)/f.m,l:'삼정 '+f.W+'×'+f.D+(f.H?'×'+f.H:'')+' · '+f.l+' · 한 개 '+(Math.round(f.m*100)/100)+'m',m:f.m,id:r0.id}}
 function capOfIt0(it,d){
@@ -2750,11 +2834,12 @@ function build(fresh){
   o.qty=use.reduce((a,b)=>a+b.q,0);const ldI=String(o.d)>=NEWTRIP_D?use.filter(function(it){return !NOLOAD_RE.test(String(it.p||''))}):use;
   o.load=loadOf({items:ldI},o.d);
   o.loadY=String(o.d)>=CAP_BASE_D?loadOf({items:ldI}):o.load;   /* 용차·합바 계산은 60개 기준 그대로 (2026-11-24) */
-  /* 가구 m 을 적어 둔 건은 삼정 품목 어림 대신 그 m 으로 (2026-11-24 강현아님) */
-  o.sjE=0;o.sjm=0;o.sjmw=0;
-  if(String(o.d)>=NEWTRIP_D){const sl=ldI.filter(sjItem);o.sjE=loadOf({items:sl},o.d);
-   if(String(o.d)>=SJ_M_D&&sl.length){const e=sjOrdM(sl,o.d)/sjmFull(o.d);o.load=Math.max(0,o.load-o.sjE)+e;o.sjE=e}
-   if(o.sjE>0){const r=sjmGet(o);if(r){const k=r.m/sjmFull(o.d);o.sjm=r.m;o.sjmw=r.w;o.load=Math.max(0,o.load-o.sjE)+k;o.loadY=Math.max(0,o.loadY-loadOf({items:sl}))+k}}}
+  /* 가구 m 을 적어 둔 건은 삼정 품목 어림 대신 그 m 으로 (2026-11-24 강현아님) → 12/2 부터 의자 개수로 (2026-11-30) */
+  o.sjE=0;o.sjm=0;o.sjmw=0;o.sjc=0;o.sjCE=0;o.sjL=null;
+  if(String(o.d)>=NEWTRIP_D){const sl=ldI.filter(sjItem);o.sjE=loadOf({items:sl},o.d);o.sjL=sl;
+   if(String(o.d)>=SJC_D&&sl.length){const c=sjOrdC(sl,o.d),e=c/capBase(o.d);o.load=Math.max(0,o.load-o.sjE)+e;o.sjE=e;o.sjCE=c}
+   else if(String(o.d)>=SJ_M_D&&sl.length){const e=sjOrdM(sl,o.d)/sjmFull(o.d);o.load=Math.max(0,o.load-o.sjE)+e;o.sjE=e}
+   if(o.sjE>0){const r=sjmGet(o);if(r){const k=r.c/capBase(o.d);o.sjm=r.m;o.sjc=r.c;o.sjmw=r.w;o.load=Math.max(0,o.load-o.sjE)+k;o.loadY=Math.max(0,o.loadY-loadOf({items:sl}))+k}}}
   o.urg=/일찍|오전|새벽|아침/.test(o.memo||'')?0:1;
   o.sk=o.urg+'|'+((ADDR[o.n]||'힣힣').slice(0,14))});
  DATES=[];ORDERS.forEach(o=>{if(o.d&&DATES.indexOf(o.d)<0)DATES.push(o.d)});DATES.sort();
@@ -3101,8 +3186,12 @@ function setupHTML(){const a=Object.keys(ADDR).length;
  +'<div style="display:grid;gap:8px;margin-top:14px">'
  +'<button class="btn" onclick="f2.click()">📇 거래처정보 불러오기</button>'
  +'<button class="btn" onclick="f1.value=\'\';f1.click()">📁 명세서 불러오기</button></div></div>'}
-function capFactor(id){return id==='t35'?1.2:1}
-function capOfDrv(id,drv){const c=capFactor(id)||1;return drv&&vehOf(drv)==='3.5톤'?Math.max(1.2,c):c}   /* 2026-11-26 11/27 배진성 4동선 */
+/* 3.5톤 한 차 — 12/1 까지 1.2대(의자 72개), 12/2 전표부터 의자 80개 = 1.33대 (2026-11-30 강현아님 «3.5톤은 의자 80개까지 들어가고»).
+   날짜를 안 넘기면 보고 있는 날(SEL) */
+const CAP35_D='2026-12-02';
+function cap35(d){const x=String(d||SEL||'');return x>=CAP35_D?80/capBase(x):1.2}
+function capFactor(id,d){return id==='t35'?cap35(d):1}
+function capOfDrv(id,drv,d){const c=capFactor(id,d)||1;return drv&&vehOf(drv)==='3.5톤'?Math.max(cap35(d),c):c}   /* 2026-11-26 11/27 배진성 4동선 */
 /* 7/29 GPS 실측 보정: 회차당 왕복 주행시간(분) */
 const DRIVE_MIN={r1:87,r2:213,r3:290,r4:233,r5:233,r6:213,r7:327,rw:285,r9:411,r10:380,t35:300,etc:233};
 function fmtDur(m){m=Math.round(m/5)*5;const h=Math.floor(m/60),mm=m%60;return h?(h+'시간'+(mm?' '+mm+'분':'')):(mm+'분')}
@@ -3170,7 +3259,7 @@ let SM12=null;
 /* 그날 작은 1·2동선 {r1:1} — 짐이 반 차 이하이고 오전·일찍이 없을 때 */
 function small12(D){if(String(D||'')<R1ONLY_D)return {};if(!SM12)SM12={};if(SM12[D])return SM12[D];const m={},L={},early={};
  ORDERS.forEach(function(o){if(o.d!==D||ST[o.i]==='del')return;const r=ASSIGN[o.i];if(!SMALL12[r])return;L[r]=(L[r]||0)+loadOfFor(o);if(o.urg===0)early[r]=1});
- Object.keys(L).forEach(function(r){if(L[r]>0&&L[r]<=SMALL12_P*(capFactor(r)||1)+1e-9&&!early[r])m[r]=1});
+ Object.keys(L).forEach(function(r){if(L[r]>0&&L[r]<=SMALL12_P*(capFactor(r,D)||1)+1e-9&&!early[r])m[r]=1});
  return SM12[D]=m}
 function effDrv(o){if(DRVOV[o.key])return DRVOV[o.key];{const j=jdInst(o);if(j)return j}const a=a2Of(o);if(a)return a.d;const r=ASSIGN[o.i];if(SMALL12[r]&&small12(o.d)[r])return '';return CAR[r]||''}
 /* ===== 1차만 배정된 기사에게 2차 (2026-11-25 강현아님 «1차만 배정된 기사에게 2차를 배정해야지», 11/26 전표부터) =====
@@ -3197,7 +3286,7 @@ function a2Calc(D){const out={m:{},cn:{}};if(A2OFF)return out;A2OFF=1;const keep
   V.sort(function(a,b){return a.tr-b.tr||a.dur-b.dur||(a.n<b.n?-1:1)});
   /* 기사 없는 짐을 한 차씩 */
   const C=[];
-  const cut=function(rid,list,cn0){const cf=capFactor(rid)||1,LIM=cf*(1+TRIP_EPS),bx=[];
+  const cut=function(rid,list,cn0){const cf=capFactor(rid,D)||1,LIM=cf*(1+TRIP_EPS),bx=[];
    list.forEach(function(o){const L=loadOfFor(o);if(L>LIM)return;let b=bx.find(function(z){return z.L+L<=LIM});if(!b)bx.push(b={rid:rid,list:[],L:0,cf:cf});b.list.push(o);b.L+=L});
    bx.forEach(function(b,i){b.cn=cn0+i+1;b.list.forEach(function(o){out.cn[o.key]=b.cn});C.push(b)})};
   const bl={};car.forEach(function(o){if(!effDrv(o))(bl[ASSIGN[o.i]]=bl[ASSIGN[o.i]]||[]).push(o)});
@@ -3432,7 +3521,7 @@ const TRIP_EPS=0.02;
 function flatOnly(o){const L=(o.items||[]).filter(function(it){return it&&!it.x&&(+it.q||0)>0});
  return L.length>0&&L.every(function(it){return isPanelIt(it)||/상판|도어만|유리/.test(String(it.p||''))})}
 function tripSplit(rid,drv,list){
- const cf=capOfDrv(rid,drv),LIM=cf*(1+TRIP_EPS),pos=new Map();list.forEach(function(o,i){pos.set(o,i)});
+ const cf=capOfDrv(rid,drv,list[0]&&list[0].d),LIM=cf*(1+TRIP_EPS),pos=new Map();list.forEach(function(o,i){pos.set(o,i)});
  const hand=function(o){return Math.min(TRIP_MAX,+TRIP[o.key]||(a2Of(o)||{}).tr||0)},qOf=function(o){return DRV2[o.key]?Math.round(o.qty/2):o.qty};
  const mk=function(){return {list:[],L:0,q:0,sq:0}},b=[mk(),mk()],ovr=mk(),big=[];
  const put=function(t,o){t.list.push(o);t.L+=loadOfFor(o);t.q+=qOf(o)};
@@ -3646,7 +3735,7 @@ function driverTrips(list,drv){
  const rows=[];
  Object.keys(grp).forEach(rid=>{
   let g=grp[rid].slice().sort(bySeq);
-  const cf=capFactor(rid)||1;
+  const cf=capFactor(rid,g[0]&&g[0].d)||1;
   if(NT){const sp=tripSplit(rid,drv||ME||'',sortLocked(rid,grp[rid].slice()));   /* 11/24~ 화면·묶음과 같은 셈 (2026-11-23) */
    sp.b.forEach(function(x,i){if(x.list.length)rows.push({rid:rid,list:x.list,L:x.L,cont:[],tr:i+1})});
    const ov=sp.ovr.list.concat(sp.big);if(ov.length)rows.push({rid:rid,list:ov,L:ov.reduce(function(a,o){return a+loadOfFor(o)},0),cont:[],tr:3,over:1});
@@ -3672,7 +3761,7 @@ function driverTrips(list,drv){
   flush();
  });
  /* 꼬리 끼워싣기 — 같은 동선에서 갈린 뒷차가 0.15대분 이하면 앞 차에 (2026-11-18 강현아님) */
- if(!NT)for(let i=rows.length-1;i>0;i--){if(rows[i].rid===rows[i-1].rid&&rows[i].L<=0.15*(capFactor(rows[i].rid)||1)){rows[i-1].list=rows[i-1].list.concat(rows[i].list);rows[i-1].cont=(rows[i-1].cont||[]).concat(rows[i].cont||[]);rows[i-1].L+=rows[i].L;rows.splice(i,1)}}
+ if(!NT)for(let i=rows.length-1;i>0;i--){if(rows[i].rid===rows[i-1].rid&&rows[i].L<=0.15*(capFactor(rows[i].rid,rows[i].list[0]&&rows[i].list[0].d)||1)){rows[i-1].list=rows[i-1].list.concat(rows[i].list);rows[i-1].cont=(rows[i-1].cont||[]).concat(rows[i].cont||[]);rows[i-1].L+=rows[i].L;rows.splice(i,1)}}
  const ord=ROUTES.map(x=>x.id);
  rows.forEach(r=>r.ri=ord.indexOf(r.rid));
  rows.sort((a,b)=>a.ri-b.ri);
@@ -3743,7 +3832,7 @@ function tripFix(car){
  car.forEach(function(o){const d=effDrv(o);if(!d||d==='\uc6a9\ucc28')return;
   const k=d+'\u00a7'+ASSIGN[o.i];(grp[k]=grp[k]||[]).push(o)});
  Object.keys(grp).forEach(function(k){
-  const list=grp[k], cf=capFactor(ASSIGN[list[0].i])||1, tps={};
+  const list=grp[k], cf=capFactor(ASSIGN[list[0].i],list[0].d)||1, tps={};
   list.forEach(function(o){const t=Math.min(TRIP_MAX,TRIP[o.key]||1);(tps[t]=tps[t]||[]).push(o)});
   const ks=Object.keys(tps).map(Number).sort(function(a,b){return a-b});
   if(ks.length<2)return;
@@ -3767,7 +3856,7 @@ function drvRows(car){
  const rows=[];
  Object.values(grp).sort((a,b)=>(a.tp||9)-(b.tp||9)).forEach(g=>{
   g.list=sortLocked(g.rid,g.list);
-  const cf=capFactor(g.rid)||1;
+  const cf=capFactor(g.rid,g.list[0]&&g.list[0].d)||1;
   const tot=g.list.reduce((a,o)=>a+loadOfFor(o),0);
   const totq=g.list.reduce((a,o)=>a+(DRV2[o.key]?Math.round(o.qty/2):o.qty),0);
   if(NEWTRIP){
@@ -3795,10 +3884,10 @@ function drvRows(car){
   flush();
  });
  /* 꼬리 끼워싣기 (2026-11-18 강현아님) */
- if(!NEWTRIP)for(let i=rows.length-1;i>0;i--){if(rows[i].d===rows[i-1].d&&rows[i].rid===rows[i-1].rid&&!rows[i].tp&&!rows[i-1].tp&&rows[i].L<=0.15*(capFactor(rows[i].rid)||1)){rows[i-1].list=rows[i-1].list.concat(rows[i].list);rows[i-1].L+=rows[i].L;rows[i-1].q+=rows[i].q;rows.splice(i,1)}}
+ if(!NEWTRIP)for(let i=rows.length-1;i>0;i--){if(rows[i].d===rows[i-1].d&&rows[i].rid===rows[i-1].rid&&!rows[i].tp&&!rows[i-1].tp&&rows[i].L<=0.15*(capFactor(rows[i].rid,rows[i].list[0]&&rows[i].list[0].d)||1)){rows[i-1].list=rows[i-1].list.concat(rows[i].list);rows[i-1].L+=rows[i].L;rows[i-1].q+=rows[i].q;rows.splice(i,1)}}
  rows.forEach(a=>{
   a.tot=a.list.length;a.dn=a.list.filter(o=>ST[o.i]==='done').length;
-  a.cap=capOfDrv(a.rid,a.d);
+  a.cap=capOfDrv(a.rid,a.d,a.list&&a.list[0]&&a.list[0].d);
   a.rnm=(RID[a.rid]||{nm:a.rid}).nm.replace(/^[0-9]+\. |^수요일\. |^화·목\. /,'');
   a.ri=ROUTES.map(r=>r.id).indexOf(a.rid);
   {const z=a.list[0]&&a2Of(a.list[0]);if(z&&z.d===a.d){a.a2=1;a.cn=z.cn}else if(a.list[0]&&!DRVOV[a.list[0].key]&&jdInst(a.list[0])===a.d)a.jdi=1}});   /* 2차로 받은 짐 (2026-11-25) */
@@ -3834,7 +3923,7 @@ function loadPlan(D){
    else if(a.trip===1&&!a.jdi)(D1[a.d]=D1[a.d]||[]).push({r:a.rid,p:L/cf,m:estRoute(a.rid,a.list),q:a.q||0})});   /* 조달 설치하는 기사는 «2차 없는 기사» 에 안 넣음 (2026-11-26) */
   /* 기사 빈칸 동선 */
   const bl={};car.forEach(function(o){if(!effDrv(o)){const r=ASSIGN[o.i];(bl[r]=bl[r]||{L:0,n:0,os:[]});bl[r].L+=loadOfFor(o);bl[r].n++;bl[r].os.push(o)}});
-  Object.keys(bl).forEach(function(r){if(bl[r].L<0.005)return;const _cf=capFactor(r)||1,_big=bl[r].os.filter(function(z){return loadOfFor(z)>_cf*(1+TRIP_EPS)});res.blank.push({k:'기사 빈칸'+(_big.length&&_big.length===bl[r].os.length?'\n한 건이 한 차를 넘음':/^(r9|r10|rw)$/.test(r)&&bl[r].L<0.15*_cf?'\n적은 분량':small12(D)[r]?'\n작은 동선 — 2차로 줄 기사 없음':bl[r].os.some(function(z){return z.urg===0})?'\n오전·일찍 — 2차로 못 줌':''),rid:r,os:bl[r].os,L:bl[r].L,txt:nmR(r)+' 기사 빈칸 — '+bl[r].n+'건 '+f(Math.max(0.1,bl[r].L))+'대분'})});
+  Object.keys(bl).forEach(function(r){if(bl[r].L<0.005)return;const _cf=capFactor(r,D)||1,_big=bl[r].os.filter(function(z){return loadOfFor(z)>_cf*(1+TRIP_EPS)});res.blank.push({k:'기사 빈칸'+(_big.length&&_big.length===bl[r].os.length?'\n한 건이 한 차를 넘음':/^(r9|r10|rw)$/.test(r)&&bl[r].L<0.15*_cf?'\n적은 분량':small12(D)[r]?'\n작은 동선 — 2차로 줄 기사 없음':bl[r].os.some(function(z){return z.urg===0})?'\n오전·일찍 — 2차로 못 줌':''),rid:r,os:bl[r].os,L:bl[r].L,txt:nmR(r)+' 기사 빈칸 — '+bl[r].n+'건 '+f(Math.max(0.1,bl[r].L))+'대분'})});
   const used={};rows.forEach(function(a){used[a.d]=1});
   res.free=DRVS.map(function(d){return d[0]}).filter(function(n){return autoOK(n)&&!used[n]});
   res.idle=DRVS.filter(function(d){return d[2]==='3.5톤'&&!used[d[0]]}).map(function(d){return d[0]+'(3.5톤)'});
@@ -4641,7 +4730,7 @@ function addCap(){
  CAPU.push({nm:nm,k:kw.split(',').map(function(x){return x.trim()}).filter(Boolean),c:c});
  document.getElementById('cuNm').value='';document.getElementById('cuKw').value='';document.getElementById('cuC').value='';
  save();render();drawCapU();toast('적재 기준 추가: '+nm)}
-document.getElementById('capB').innerHTML='<tr style="background:#fff6ef"><td><b>우리 차 한 차 (의자)</b></td><td style="color:#8b9aab;font-size:11px">1인용 의자는 종류와 상관없이 이 개수 = 한 차 — 11/27 전표부터. 가구 m 도 이 개수로 (0.6m = 12개)</td><td style="text-align:right"><input type="number" id="capBaseIn" min="20" max="120" value="'+capBase()+'" onchange="capBaseSet(this.value)"></td></tr>'
+document.getElementById('capB').innerHTML='<tr style="background:#fff6ef"><td><b>우리 차 한 차 (의자)</b></td><td style="color:#8b9aab;font-size:11px">1인용 의자는 종류와 상관없이 이 개수 = 한 차 — 11/27 전표부터. 삼정 가구도 의자 개수로 환산 (1줄 = 12개)</td><td style="text-align:right"><input type="number" id="capBaseIn" min="20" max="120" value="'+capBase()+'" onchange="capBaseSet(this.value)"></td></tr>'
 +CAP_DEF.map(function(c){
  return '<tr><td><b>'+c.l+'</b>'+(CHAIR60_IDS[c.id]?'<span style="display:block;color:#b5651d;font-size:11px;font-weight:700">용차 계산에만 씀</span>':'')+'</td>'
  +'<td style="color:#8b9aab;font-size:11px">'+(c.k.join(', ')||'그 외 전부')+'</td>'
@@ -6230,7 +6319,9 @@ function hlAcct(k){const c=CTS.hl[k];if(!c||!c.co)return;const v=prompt(c.n+' �
    · 건수 = 같은 날 같은 거래처 한 건 (명세서가 광일인지 삼정인지로 나눔 — 섞인 건은 양쪽에 다 셈)
    · 부피 = 우리 1톤 적재 기준(신부장님 기준) 몇 대분. 삼정 명세서의 '광일체어' 앞 줄(공장 입고 자재)은 뺀다
    · 매출 = 광일·삼정 모두 자동으로 받아 오는 명세서 공급가액 (2026-10-29부터 삼정도 자동)
-   · 우리 차 = 그날 배송을 실은 기사 수. 배진성(3.5톤 동선) = 3.5톤, 나머지 = 1톤. 용차는 따로 */
+   · 우리 차 = 그날 배송을 실은 기사 수. 배진성(3.5톤 동선) = 3.5톤, 나머지 = 1톤. 용차는 따로
+   · 2026-11-30 강현아님 «여기도 의자로 환산해? m말고 … 1톤기준 몇대로» «우리차운행에 1톤하고 1톤 호로차하고 3.5톤으로 구분해봐»
+     → 짐 = 1톤 몇 대분(배차와 같은 셈 — 의자 60개 = 1대, 삼정은 의자 환산·고친 개수), 운행 = 1톤 / 1톤 호로 / 3.5톤(차종표), 검증도 대 단위 */
 let MSV='';try{MSV=localStorage.getItem(KEY+'_msv')||''}catch(e){}
 function msPad(n){return (n<10?'0':'')+n}
 function msToday(){const t=new Date();return t.getFullYear()+'-'+msPad(t.getMonth()+1)+'-'+msPad(t.getDate())}
@@ -6239,11 +6330,15 @@ function msMonths(){const s={};ORDERS.forEach(function(o){if(o.d>='2026-09-01')s
 function msSet(v){MSV=v;try{localStorage.setItem(KEY+'_msv',v)}catch(e){}render()}
 function msCalc(mon){
  const D={},BY={};
- const day=function(d){return D[d]||(D[d]={k:{n:0,v:0,a:0},s:{n:0,v:0,a:0},t1:{},t35:{},tr1:0,tr35:0,yc:0,ycv:0,ycf:0,ycc:0,yt:{}})};
+ const day=function(d){return D[d]||(D[d]={k:{n:0,v:0,a:0},s:{n:0,v:0,a:0},t1:{},tH:{},t35:{},tr1:0,trH:0,tr35:0,yc:0,ycv:0,ycf:0,ycc:0,yt:{}})};
  ORDERS.forEach(function(o){if(o.d.slice(0,7)!==mon||ST[o.i]==='del')return;
-  const r=day(o.d);let hk=0,hs=0;
-  (o.items||[]).forEach(function(it){if(!it||it.x)return;const v=(+it.q||0)/(capOfIt(it).c||60);
-   if(it.sj){if(/^광일체어/.test(o.n))return;hs=1;r.s.v+=v;r.s.a+=(+it.a||0)}else{hk=1;r.k.v+=v;r.k.a+=(+it.a||0)}});
+  const r=day(o.d);let hk=0,hs=0,kv=0,sv=0;
+  /* 짐 = 1톤 몇 대분 — 배차와 같은 셈(그날 기준, 11/27 부터 의자 60개 = 1대). 운임·설치비 같은 줄은 짐에서 뺌 (2026-11-30) */
+  (o.items||[]).forEach(function(it){if(!it||it.x)return;const v=NOLOAD_RE.test(String(it.p||''))?0:(+it.q||0)/(capOfIt(it,o.d).c||60);
+   if(it.sj){if(/^광일체어/.test(o.n))return;hs=1;sv+=v;r.s.a+=(+it.a||0)}else{hk=1;kv+=v;r.k.a+=(+it.a||0)}});
+  /* 삼정 가구는 배차 어림(의자 환산) · 삼정이 고쳐 준 개수 그대로 */
+  if(hs&&o.sjE>0&&(o.items||[]).every(function(it){return !it||it.x||!sjItem(it)||it.sj}))sv=o.sjm?(o.sjc||o.sjm*SJC_PER)/capBase(o.d):o.sjE;
+  r.k.v+=kv;r.s.v+=sv;
   if(hk)r.k.n++;if(hs)r.s.n++;
   if(hk||hs)(BY[o.d]=BY[o.d]||[]).push(o)});
  /* 우리 차 운행 — 그날 배차표(회차 나누기 포함)로 기사별 몇 번 나갔는지 센다 (2026-10-21: 2차로 돌면 2회) */
@@ -6254,8 +6349,8 @@ function msCalc(mon){
   BY[d].forEach(function(o){const L=lb[o.i];if(!L||L==='용차'||/초과$/.test(L))return;
    const nm=effDrv(o);if(!nm||/^용차/.test(nm))return;(tr[nm]=tr[nm]||{})[L]=1;
    if(DRV2[o.key]&&!/^용차/.test(DRV2[o.key]))(tr[DRV2[o.key]]=tr[DRV2[o.key]]||{})['동승']=1});
-  Object.keys(tr).forEach(function(nm){const n=Object.keys(tr[nm]).length,big=/^배진성/.test(nm)||BY[d].some(function(o){return ASSIGN[o.i]==='t35'&&effDrv(o)===nm});
-   if(big){r.t35[nm]=1;r.tr35+=n}else{r.t1[nm]=1;r.tr1+=n}})});
+  Object.keys(tr).forEach(function(nm){const n=Object.keys(tr[nm]).length,vh=vehOf(nm),big=vh==='3.5톤'||/^배진성/.test(nm)||BY[d].some(function(o){return ASSIGN[o.i]==='t35'&&effDrv(o)===nm});
+   if(big){r.t35[nm]=1;r.tr35+=n}else if(vh==='호로'){r.tH[nm]=1;r.trH+=n}else{r.t1[nm]=1;r.tr1+=n}})});
  }finally{CAR=keepCAR}
  /* 2026-10-29 삼정 매출도 자동으로 받아 온 명세서의 공급가액으로 센다(사장님 «올리기 할 필요 없잖아»).
     예전에 손으로 올린 판매현황(SJA)은 그날 자동 금액이 하나도 없을 때만 쓴다 (금액 붙기 전 9·10월 초). */
@@ -6270,7 +6365,7 @@ function msCalc(mon){
  /* 그 달 평일은 물량이 없어도 줄을 만든다 */
  const y=+mon.slice(0,4),m=+mon.slice(5,7),last=new Date(y,m,0).getDate();
  for(let i=1;i<=last;i++){const d=mon+'-'+msPad(i),w=new Date(y,m-1,i).getDay();if(w>0&&w<6)day(d)}
- Object.keys(D).forEach(function(d){const r=D[d];r.n1=Object.keys(r.t1).length;r.n35=Object.keys(r.t35).length});
+ Object.keys(D).forEach(function(d){const r=D[d];r.n1=Object.keys(r.t1).length;r.nH=Object.keys(r.tH).length;r.n35=Object.keys(r.t35).length});
  /* 검증 (2026-10-21) — 명세서에 용차로 나가야 하는 건(적요 용차·상차·차종 표기, 다른 날 상차, 우리 동선 없는 원거리)이
     그날 용차내역서에 다 들어갔는지 거래처 이름으로 맞춰 본다 */
  const VC={};
@@ -6292,16 +6387,17 @@ function msCalc(mon){
 const MS_YC_RE=/용차|상차|장축|다마스|라보|\d(?:\.\d)?\s*톤|\d+(?:\.\d+)?\s*m(?![a-z])/i;   /* 우리 동선에 안 잡힌 건 중 이 표기가 있으면 용차로 본다 */
 /* 2026-10-22 검증 — 그날 짐 길이(광일+삼정)를 나간 차 짐칸(우리 1톤·3.5톤 운행 + 용차)과 맞대 본다.
    모두 폭 2.3m 짐칸 기준 m. 1톤 1회 = 1.0대분(≈1.9m), 3.5톤 1회 = 2.15대분(≈4.2m), 용차 = 차종 적재량. */
-const MS_C1=1,MS_C35=(YC_TRUCK.filter(function(x){return x.t==='3.5'})[0]||{c:2.15}).c;
-function msFit(ld,t1,t35,ycv,sub){
- const cap=t1*MS_C1+t35*MS_C35+ycv;ld=+ld||0;
+/* 2026-11-30 m → «1톤 몇 대» — 우리 1톤·1톤 호로 1회 = 1대, 3.5톤 1회 = 의자 80개 = 1.33대(강현아님), 용차 = 차종 적재량(용차표) */
+const MS_C1=1,MS_CH=1,MS_C35=80/60;
+function msFit(ld,t1,tH,t35,ycv,sub){
+ const cap=t1*MS_C1+tH*MS_CH+t35*MS_C35+ycv;ld=+ld||0;
  if(ld<0.03&&cap<0.03)return '';
- const L=ycLen(ld),C=ycLen(cap),df=C-L;
- const tip='짐 '+L.toFixed(1)+'m (광일+삼정 명세서)\n차 '+C.toFixed(1)+'m = 1톤 '+(+t1.toFixed(1))+'회 '+ycLen(t1*MS_C1).toFixed(1)+'m + 3.5톤 '+(+t35.toFixed(1))+'회 '+ycLen(t35*MS_C35).toFixed(1)+'m + 용차 '+ycLen(ycv).toFixed(1)+'m'+(sub||'');
- const b=df>=0?'<b class="cko">✓ 여유 '+df.toFixed(1)+'m</b>':(df>-2?'<b class="ckw">빠듯 '+(-df).toFixed(1)+'m</b>':'<b class="ckx">넘침 '+(-df).toFixed(1)+'m</b>');
- return '<span title="'+esc(tip)+'">'+L.toFixed(1)+' / '+C.toFixed(1)+'m '+b+'</span>'}
-function msChk(r,fu){if(fu){const L=r.k.v+r.s.v;return L>=0.03?'<span class="ckf" title="오늘 이후는 차 배정 전이라 비교 안 함">짐 '+ycLen(L).toFixed(1)+'m · 배차 전</span>':''}
- return msFit(r.k.v+r.s.v,r.tr1,r.tr35,r.ycv,(r.miss&&r.miss.length)?'\n용차내역서에 없는 곳: '+r.miss.join(', '):'')}
+ const df=cap-ld,f1=function(x){return (+x).toFixed(1)};
+ const tip='짐 '+f1(ld)+'대 (광일+삼정 명세서 · 의자 '+Math.round(ld*60)+'개분)\n차 '+f1(cap)+'대 = 1톤 '+(+t1.toFixed(1))+'회 + 1톤 호로 '+(+tH.toFixed(1))+'회 + 3.5톤 '+(+t35.toFixed(1))+'회 × 1.33 + 용차 '+f1(ycv)+'대'+(sub||'');
+ const b=df>=0?'<b class="cko">✓ 여유 '+f1(df)+'</b>':(df>-1?'<b class="ckw">빠듯 '+f1(-df)+'</b>':'<b class="ckx">넘침 '+f1(-df)+'</b>');
+ return '<span title="'+esc(tip)+'">'+f1(ld)+' / '+f1(cap)+'대 '+b+'</span>'}
+function msChk(r,fu){if(fu){const L=r.k.v+r.s.v;return L>=0.03?'<span class="ckf" title="오늘 이후는 차 배정 전이라 비교 안 함">짐 '+L.toFixed(1)+'대 · 배차 전</span>':''}
+ return msFit(r.k.v+r.s.v,r.tr1,r.trH,r.tr35,r.ycv,(r.miss&&r.miss.length)?'\n용차내역서에 없는 곳: '+r.miss.join(', '):'')}
 /* 용차 차종을 짧게 — 다마스·라보·1톤·1.4톤·2.5톤·3.5톤·5톤·11톤·합바 */
 const MS_TON=['다마스','라보','1톤','1.4톤','2.5톤','3.5톤','5톤','11톤','합바'];
 function msTon(tk){tk=String(tk||'');if(tk[0]==='m')return '합바';
@@ -6311,6 +6407,9 @@ function msTonTxt(yt){const ks=Object.keys(yt||{}).sort(function(a,b){const ia=M
 function msWon(v){v=Math.round(+v||0);return v?won(v):'<span class="z">-</span>'}
 function msMan(v){v=+v||0;return v?won(Math.round(v/10000)):'<span class="z">-</span>'}
 function msLen(v){v=ycLen(+v||0);return v>=0.05?v.toFixed(1)+'m':'-'}
+/* 1톤 몇 대 (2026-11-30) — 칸에 마우스를 대면 의자 개수 */
+function msDae(v){v=+v||0;return v>=0.05?v.toFixed(1)+'대':'-'}
+function msTip(v){v=+v||0;return v>=0.05?' title="의자 '+Math.round(v*60)+'개분 (1대 = 의자 60개)"':''}
 function msN(v,f){v=+v||0;return v?(f?v.toFixed(f):String(v)):'-'}
 function tabMs(){
  const ms=msMonths();if(!MSV||ms.indexOf(MSV)<0)MSV=ms.length?ms[ms.length-1]:msToday().slice(0,7);
@@ -6320,46 +6419,46 @@ function tabMs(){
  h+='<div class="msbar"><select onchange="msSet(this.value)">'+ms.map(function(m){return '<option value="'+m+'"'+(m===MSV?' selected':'')+'>'+m.slice(0,4)+'년 '+(+m.slice(5))+'월</option>'}).join('')+'</select>'
   +'<span style="font-size:11.5px;color:#8b9aab">광일·삼정 매출은 자동으로 받아 오는 명세서의 공급가액으로 셉니다</span></div>';
  /* 합계 · 평균 — 평균은 오늘까지의 배송일(명세서 20건 이상)만 */
- const T={kn:0,kv:0,ka:0,sn:0,sv:0,sa:0,n1:0,tr1:0,tr35:0,yc:0,ycv:0,ycf:0,ycc:0,yt:{}},A={kn:0,kv:0,ka:0,sn:0,sv:0,sa:0,n1:0,tr1:0,tr35:0,yc:0,ycv:0,c:0};
- const PV={v:0,t1:0,t35:0,yc:0};   /* 검증 합계는 오늘까지만 */
+ const T={kn:0,kv:0,ka:0,sn:0,sv:0,sa:0,n1:0,tr1:0,trH:0,tr35:0,yc:0,ycv:0,ycf:0,ycc:0,yt:{}},A={kn:0,kv:0,ka:0,sn:0,sv:0,sa:0,n1:0,tr1:0,trH:0,tr35:0,yc:0,ycv:0,c:0};
+ const PV={v:0,t1:0,tH:0,t35:0,yc:0};   /* 검증 합계는 오늘까지만 */
  days.forEach(function(d){const r=D[d];
-  T.kn+=r.k.n;T.kv+=r.k.v;T.ka+=r.k.a;T.sn+=r.s.n;T.sv+=r.s.v;T.sa+=r.s.a;T.n1+=r.n1;T.tr1+=r.tr1;T.tr35+=r.tr35;T.yc+=r.yc;T.ycv+=r.ycv;T.ycf+=r.ycf;T.ycc+=r.ycc;
+  T.kn+=r.k.n;T.kv+=r.k.v;T.ka+=r.k.a;T.sn+=r.s.n;T.sv+=r.s.v;T.sa+=r.s.a;T.n1+=r.n1;T.tr1+=r.tr1;T.trH+=r.trH;T.tr35+=r.tr35;T.yc+=r.yc;T.ycv+=r.ycv;T.ycf+=r.ycf;T.ycc+=r.ycc;
   Object.keys(r.yt).forEach(function(k){T.yt[k]=(T.yt[k]||0)+r.yt[k]});
-  if(d<=td){PV.v+=r.k.v+r.s.v;PV.t1+=r.tr1;PV.t35+=r.tr35;PV.yc+=r.ycv}
-  if(d<=td&&r.k.n+r.s.n>=20){A.c++;A.kn+=r.k.n;A.kv+=r.k.v;A.ka+=r.k.a;A.sn+=r.s.n;A.sv+=r.s.v;A.sa+=r.s.a;A.n1+=r.n1;A.tr1+=r.tr1;A.tr35+=r.tr35;A.yc+=r.yc;A.ycv+=r.ycv}});
+  if(d<=td){PV.v+=r.k.v+r.s.v;PV.t1+=r.tr1;PV.tH+=r.trH;PV.t35+=r.tr35;PV.yc+=r.ycv}
+  if(d<=td&&r.k.n+r.s.n>=20){A.c++;A.kn+=r.k.n;A.kv+=r.k.v;A.ka+=r.k.a;A.sn+=r.s.n;A.sv+=r.s.v;A.sa+=r.s.a;A.n1+=r.n1;A.tr1+=r.tr1;A.trH+=r.trH;A.tr35+=r.tr35;A.yc+=r.yc;A.ycv+=r.ycv}});
  const av=function(x,f){return A.c?(x/A.c).toFixed(f==null?1:f):'-'};
  h+='<div class="mscards">'
-  +'<div class="mscard"><span>광일 매출 (공급가액)</span><b>'+won(Math.round(T.ka))+'원</b><i>하루 '+av(A.kn)+'건 · 짐 '+(A.c?msLen(A.kv/A.c):'-')+'</i></div>'
-  +'<div class="mscard"><span>삼정 매출 (공급가액)</span><b>'+(T.sa?won(Math.round(T.sa))+'원':'-')+'</b><i>하루 '+av(A.sn)+'건 · 짐 '+(A.c?msLen(A.sv/A.c):'-')+'</i></div>'
-  +'<div class="mscard"><span>우리 차 하루 평균</span><b>1톤 '+av(A.tr1)+'회 · 3.5톤 '+av(A.tr35)+'회</b><i>배송일 '+A.c+'일 기준 · 2차로 돌면 2회</i></div>'
-  +'<div class="mscard"><span>용차</span><b>'+T.yc+'대 · 짐칸 '+msLen(T.ycv)+' · '+won(T.ycf)+'원</b><i>'+msTonTxt(T.yt).replace(/<\/?b>/g,'')+(T.ycc?' · 착불 '+T.ycc+'대 포함':'')+'</i></div></div>';
+  +'<div class="mscard"><span>광일 매출 (공급가액)</span><b>'+won(Math.round(T.ka))+'원</b><i>하루 '+av(A.kn)+'건 · 짐 1톤 '+(A.c?msDae(A.kv/A.c):'-')+'</i></div>'
+  +'<div class="mscard"><span>삼정 매출 (공급가액)</span><b>'+(T.sa?won(Math.round(T.sa))+'원':'-')+'</b><i>하루 '+av(A.sn)+'건 · 짐 1톤 '+(A.c?msDae(A.sv/A.c):'-')+'</i></div>'
+  +'<div class="mscard"><span>우리 차 하루 평균</span><b>1톤 '+av(A.tr1)+' · 호로 '+av(A.trH)+' · 3.5톤 '+av(A.tr35)+'회</b><i>배송일 '+A.c+'일 기준 · 2차로 돌면 2회</i></div>'
+  +'<div class="mscard"><span>용차</span><b>'+T.yc+'대 · 짐칸 1톤 '+(+T.ycv||0).toFixed(1)+'대분 · '+won(T.ycf)+'원</b><i>'+msTonTxt(T.yt).replace(/<\/?b>/g,'')+(T.ycc?' · 착불 '+T.ycc+'대 포함':'')+'</i></div></div>';
  h+='<div class="msscroll"><table class="mstb"><tr><th rowspan="2">날짜</th>'
   +'<th class="gk bk" colspan="3">광일 명세서</th><th class="gs bk" colspan="3">삼정 명세서</th>'
-  +'<th class="gc bk" colspan="2">우리 차 운행</th><th class="gy bk" colspan="5">용차</th></tr>'
-  +'<tr><th class="gk bk">건수</th><th class="gk">짐 길이<small>폭 2.3m 짐칸</small></th><th class="gk">매출<small>만원</small></th>'
-  +'<th class="gs bk">건수</th><th class="gs">짐 길이<small>폭 2.3m 짐칸</small></th><th class="gs">매출<small>만원</small></th>'
-  +'<th class="gc bk">1톤<small>운행 (회)</small></th><th class="gc">3.5톤<small>운행 (회)</small></th>'
-  +'<th class="gy bk">차종<small>착불·선불 다 셈</small></th><th class="gy">대수</th><th class="gy">짐칸<small>m 환산</small></th><th class="gy">운임<small>원 · 착불 제외</small></th><th class="gy">검증<small>짐 길이 / 나간 차 짐칸</small></th></tr>';
+  +'<th class="gc bk" colspan="3">우리 차 운행</th><th class="gy bk" colspan="5">용차</th></tr>'
+  +'<tr><th class="gk bk">건수</th><th class="gk">짐<small>1톤 몇 대</small></th><th class="gk">매출<small>만원</small></th>'
+  +'<th class="gs bk">건수</th><th class="gs">짐<small>1톤 몇 대</small></th><th class="gs">매출<small>만원</small></th>'
+  +'<th class="gc bk">1톤<small>운행 (회)</small></th><th class="gc">1톤 호로<small>운행 (회)</small></th><th class="gc">3.5톤<small>운행 (회)</small></th>'
+  +'<th class="gy bk">차종<small>착불·선불 다 셈</small></th><th class="gy">대수</th><th class="gy">짐칸<small>1톤 몇 대</small></th><th class="gy">운임<small>원 · 착불 제외</small></th><th class="gy">검증<small>짐 / 나간 차 (대)</small></th></tr>';
  let zi=0;
  days.forEach(function(d){const r=D[d],w=new Date(d).getDay();
   const we=(w===0||w===6);if(!we)zi++;
   const cls=we?'we':(d===td?'td':(d>td?'fu':(zi%2?'':'zb')));
   h+='<tr class="'+cls+'"><td class="dt">'+(+d.slice(5,7))+'/'+(+d.slice(8))+' ('+'일월화수목금토'[w]+')'+(d===td?' 오늘':(d>td?' 예정':''))+'</td>'
-   +'<td class="bk n">'+msN(r.k.n)+'</td><td>'+msLen(r.k.v)+'</td><td class="w">'+msMan(r.k.a)+'</td>'
-   +'<td class="bk n">'+msN(r.s.n)+'</td><td>'+msLen(r.s.v)+'</td><td class="ws">'+msMan(r.s.a)+'</td>'
-   +'<td class="bk n'+(r.tr1>r.n1?' tr2':'')+'" title="'+r.n1+'대가 '+r.tr1+'회">'+msN(r.tr1)+'</td><td class="n'+(r.tr35>r.n35?' tr2':'')+'">'+msN(r.tr35)+'</td>'
-   +'<td class="bk yt">'+msTonTxt(r.yt)+'</td><td class="n">'+msN(r.yc)+(r.ycc?'<small class="cc">착불 '+r.ycc+'</small>':'')+'</td><td>'+msLen(r.ycv)+'</td><td>'+msWon(r.ycf)+'</td><td class="ck">'+msChk(r,d>td)+'</td></tr>'});
- h+='<tr class="sum"><td class="dt">합계</td><td class="bk">'+T.kn+'</td><td>'+msLen(T.kv)+'</td><td class="w">'+msMan(T.ka)+'</td>'
-  +'<td class="bk">'+T.sn+'</td><td>'+msLen(T.sv)+'</td><td class="ws">'+msMan(T.sa)+'</td>'
-  +'<td class="bk">'+T.tr1+'</td><td>'+T.tr35+'</td>'
-  +'<td class="bk yt">'+msTonTxt(T.yt)+'</td><td>'+T.yc+'</td><td>'+msLen(T.ycv)+'</td><td>'+won(T.ycf)+'</td><td class="ck">'+msFit(PV.v,PV.t1,PV.t35,PV.yc,'\n(오늘까지)')+(days.some(function(d){return d>td})?'<small class="cks">오늘까지</small>':'')+'</td></tr>';
- h+='<tr class="sum"><td class="dt">하루 평균</td><td class="bk">'+av(A.kn)+'</td><td>'+(A.c?msLen(A.kv/A.c):'-')+'</td><td class="w">'+(A.c?msMan(A.ka/A.c):'-')+'</td>'
-  +'<td class="bk">'+av(A.sn)+'</td><td>'+(A.c?msLen(A.sv/A.c):'-')+'</td><td class="ws">'+(A.c&&A.sa?msMan(A.sa/A.c):'-')+'</td>'
-  +'<td class="bk">'+av(A.tr1)+'</td><td>'+av(A.tr35)+'</td><td class="bk"></td><td>'+av(A.yc)+'</td><td>'+(A.c?msLen(A.ycv/A.c):'-')+'</td><td></td><td class="ck">'+(A.c?msFit((A.kv+A.sv)/A.c,A.tr1/A.c,A.tr35/A.c,A.ycv/A.c):'')+'</td></tr>';
+   +'<td class="bk n">'+msN(r.k.n)+'</td><td'+msTip(r.k.v)+'>'+msDae(r.k.v)+'</td><td class="w">'+msMan(r.k.a)+'</td>'
+   +'<td class="bk n">'+msN(r.s.n)+'</td><td'+msTip(r.s.v)+'>'+msDae(r.s.v)+'</td><td class="ws">'+msMan(r.s.a)+'</td>'
+   +'<td class="bk n'+(r.tr1>r.n1?' tr2':'')+'" title="'+r.n1+'대가 '+r.tr1+'회">'+msN(r.tr1)+'</td><td class="n'+(r.trH>r.nH?' tr2':'')+'" title="'+r.nH+'대가 '+r.trH+'회">'+msN(r.trH)+'</td><td class="n'+(r.tr35>r.n35?' tr2':'')+'">'+msN(r.tr35)+'</td>'
+   +'<td class="bk yt">'+msTonTxt(r.yt)+'</td><td class="n">'+msN(r.yc)+(r.ycc?'<small class="cc">착불 '+r.ycc+'</small>':'')+'</td><td>'+msDae(r.ycv)+'</td><td>'+msWon(r.ycf)+'</td><td class="ck">'+msChk(r,d>td)+'</td></tr>'});
+ h+='<tr class="sum"><td class="dt">합계</td><td class="bk">'+T.kn+'</td><td'+msTip(T.kv)+'>'+msDae(T.kv)+'</td><td class="w">'+msMan(T.ka)+'</td>'
+  +'<td class="bk">'+T.sn+'</td><td'+msTip(T.sv)+'>'+msDae(T.sv)+'</td><td class="ws">'+msMan(T.sa)+'</td>'
+  +'<td class="bk">'+T.tr1+'</td><td>'+T.trH+'</td><td>'+T.tr35+'</td>'
+  +'<td class="bk yt">'+msTonTxt(T.yt)+'</td><td>'+T.yc+'</td><td>'+msDae(T.ycv)+'</td><td>'+won(T.ycf)+'</td><td class="ck">'+msFit(PV.v,PV.t1,PV.tH,PV.t35,PV.yc,'\n(오늘까지)')+(days.some(function(d){return d>td})?'<small class="cks">오늘까지</small>':'')+'</td></tr>';
+ h+='<tr class="sum"><td class="dt">하루 평균</td><td class="bk">'+av(A.kn)+'</td><td'+(A.c?msTip(A.kv/A.c):'')+'>'+(A.c?msDae(A.kv/A.c):'-')+'</td><td class="w">'+(A.c?msMan(A.ka/A.c):'-')+'</td>'
+  +'<td class="bk">'+av(A.sn)+'</td><td'+(A.c?msTip(A.sv/A.c):'')+'>'+(A.c?msDae(A.sv/A.c):'-')+'</td><td class="ws">'+(A.c&&A.sa?msMan(A.sa/A.c):'-')+'</td>'
+  +'<td class="bk">'+av(A.tr1)+'</td><td>'+av(A.trH)+'</td><td>'+av(A.tr35)+'</td><td class="bk"></td><td>'+av(A.yc)+'</td><td>'+(A.c?msDae(A.ycv/A.c):'-')+'</td><td></td><td class="ck">'+(A.c?msFit((A.kv+A.sv)/A.c,A.tr1/A.c,A.trH/A.c,A.tr35/A.c,A.ycv/A.c):'')+'</td></tr>';
  h+='</table></div>';
- h+='<div class="ycnote" style="margin-top:10px">건수 = 같은 날 같은 거래처 한 건 · <b>짐 길이 = 그날 물량을 폭 2.3m 짐칸에 신부장님 적재 기준으로 깔면 몇 m 나오는지</b> (1톤 트럭 한 대분 = 약 1.9m · 합바차를 부를 때의 「3m」와는 다른 잣대) · 매출은 만원 단위 · 삼정 짐에서 광일체어 앞 자재는 뺌<br>'
-  +'<b>우리 차 운행</b> = 나간 횟수 (2차로 한 번 더 돌면 2회 — 배차표의 회차 나누기 기준, 빨간 숫자 = 2차 돈 차가 있음) · 배진성(3.5톤 동선) = 3.5톤<br>'
-  +'<b>용차</b> = 용차내역서 기준. 착불이든 선불이든 차 한 대는 한 대로 셈(같은 차로 묶인 줄은 한 대). <b>짐칸 m 환산</b> = 부른 차가 실을 수 있는 양을 짐 길이와 같은 잣대로 바꾼 것 (라보 0.9m · 1톤 1.9m · 1.4톤 2.6m · 2.5톤 3.4m · 3.5톤 4.2m · 5톤 6.2m · 합바는 실적 기준으로 합바 3m ≈ 0.9m, 1m 에 의자 10개쯤) — 명세서 짐 길이와 바로 비교. 운임은 우리가 내는 금액이라 착불은 뺌<br><b>검증</b> = 그날 <b>짐 길이(광일+삼정)</b> / <b>나간 차 짐칸 합</b>(우리 1톤 1회 1.9m · 3.5톤 1회 4.2m · 용차 짐칸 m 환산) — 차가 짐보다 길면 <b style="color:#1f8a4c">✓ 여유</b>, 2m 안쪽으로 모자라면 <b style="color:#b7791f">빠듯</b>, 그보다 모자라면 <b style="color:#d64541">넘침</b> · 오늘 이후(예정)는 차 배정 전이라 짐 길이만 · 합계 줄 검증은 오늘까지 · 마우스를 대면 계산 내역 · 하루 평균은 오늘까지 명세서 20건 이상인 날만</div>';
+ h+='<div class="ycnote" style="margin-top:10px">건수 = 같은 날 같은 거래처 한 건 · <b>짐 = 그날 물량이 1톤 트럭 몇 대분인지</b> (1대 = 의자 60개 — 배차와 같은 셈, 그날 기준 · 삼정 가구는 의자로 환산한 배차 어림·삼정이 고쳐 준 개수 그대로 · 칸에 마우스를 대면 의자 개수) · 매출은 만원 단위 · 삼정 짐에서 광일체어 앞 자재는 뺌<br>'
+  +'<b>우리 차 운행</b> = 나간 횟수 (2차로 한 번 더 돌면 2회 — 배차표의 회차 나누기 기준, 빨간 숫자 = 2차 돈 차가 있음) · 차종은 기사 차종표대로 — <b>1톤 호로</b> = 호로차(안정수·장세훈), <b>3.5톤</b> = 배진성 (의자 80개 = 1.33대)<br>'
+  +'<b>용차</b> = 용차내역서 기준. 착불이든 선불이든 차 한 대는 한 대로 셈(같은 차로 묶인 줄은 한 대). <b>짐칸</b> = 부른 차가 실을 수 있는 양을 1톤 몇 대분으로 (다마스 0.28 · 라보 0.45 · 1톤 1 · 1.4톤 1.35 · 2.5톤 1.75 · 3.5톤 2.15 · 5톤 3.2 · 합바는 실적 기준으로 합바 3m ≈ 0.4대) — 짐과 바로 비교. 운임은 우리가 내는 금액이라 착불은 뺌<br><b>검증</b> = 그날 <b>짐(광일+삼정)</b> / <b>나간 차 합</b>(우리 1톤·1톤 호로 1회 = 1대 · 3.5톤 1회 = 1.33대 · 용차 짐칸) — 차가 짐보다 크면 <b style="color:#1f8a4c">✓ 여유</b>, 1대 안쪽으로 모자라면 <b style="color:#b7791f">빠듯</b>, 그보다 모자라면 <b style="color:#d64541">넘침</b> · 오늘 이후(예정)는 차 배정 전이라 짐만 · 합계 줄 검증은 오늘까지 · 마우스를 대면 계산 내역 · 하루 평균은 오늘까지 명세서 20건 이상인 날만</div>';
  h+='</div>';
  return h}
 function msSjUp(f){if(!f)return;
