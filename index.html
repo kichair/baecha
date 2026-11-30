@@ -3164,7 +3164,7 @@ function jdInst(o){if(!o||String(o.d||'')<JDI_D)return '';
   const ok=DRVS.some(function(d){return d[0]===JDI_DRV})&&NOT_DRIVER.indexOf(JDI_DRV)<0;
   if(ok)Object.keys(g).forEach(function(k){const L=g[k];if(L.some(function(x){const m=String(x.memo||'');return /우리\s*설치/.test(m)}))L.forEach(function(x){JDI[x.key]=JDI_DRV})})}
  return JDI[o.key]||''}
-const R1ONLY_D='2026-12-01',R1ONLY={r4:1,r6:1,r7:1,rw:1,r9:1,r10:1},R1DAWN={r9:1,r10:1},SMALL12={r1:1,r2:1},SMALL12_P=0.5;
+const R1ONLY_D='2026-12-02',R1ONLY={r4:1,r6:1,r7:1,rw:1,r9:1,r10:1},R1DAWN={r9:1,r10:1},SMALL12={r1:1,r2:1},SMALL12_P=0.5;
 function only1(rid,d){return String(d||'')>=R1ONLY_D&&!!R1ONLY[rid]}
 let SM12=null;
 /* 그날 작은 1·2동선 {r1:1} — 짐이 반 차 이하이고 오전·일찍이 없을 때 */
