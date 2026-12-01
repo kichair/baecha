@@ -922,7 +922,7 @@ table.jpt tr.tot td{font-weight:800;border-top:.35mm solid #555;border-bottom:no
 .sjmhd button.pr{background:#2F7FE8}
 .sjmnt{margin:9px 0 11px;font-size:16px;color:#33475c;line-height:1.5}
 .sjmsc{overflow:auto;min-height:0;flex:1 1 auto;border:1px solid #9fb0c3}
-.sjmtb{width:100%;min-width:1060px;border-collapse:separate;border-spacing:0;table-layout:fixed;color:#111c28}
+.sjmtb{width:100%;min-width:1240px;border-collapse:separate;border-spacing:0;table-layout:fixed;color:#111c28}
 .sjmtb th{position:sticky;top:0;z-index:2;background:#0f5f37;color:#fff;font-size:18px;font-weight:800;padding:10px 8px;text-align:center;border-right:1px solid #3d8560}
 .sjmtb td{border-right:1px solid #c3cfdc;border-bottom:1px solid #d5dee8;padding:8px 10px;font-size:17.5px;text-align:left;vertical-align:middle;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 .sjmtb tr.sjmz1 td{background:#f4f8fb}
@@ -942,6 +942,9 @@ input.sjmin.est{border-color:#b8c5d3;color:#33475c;background:#fff}
 .sjmtb td em,.sjmc3 em{font-style:normal;margin-left:5px;font-size:18px;color:#33475c;font-weight:800}
 .sjmcd{border-bottom:2px solid #9fb0c3;padding:11px 12px}.sjmc1{font-size:15px;color:#33475c;font-weight:700}.sjmc2{display:flex;align-items:center;gap:10px;margin-top:5px}.sjmc2>div:first-child{flex:1;min-width:0}.sjmc2 b{font-size:18px}.sjmc2 small{display:block;font-size:14.5px;color:#4f6072}
 .sjmc3{white-space:nowrap}.sjmc4 .sjmpc{display:inline;font-size:18px;margin-right:8px}.sjmc4 small{display:inline;font-size:14.5px;color:#4f6072;margin-right:8px}.sjmc5{margin-top:5px;font-size:15px;color:#33475c;line-height:1.45}
+.sjit{display:flex;align-items:center}.sjin{flex:1;min-width:0}.sjai,.sjhu{flex:0 0 58px;border-left:1px solid #d5dee8;text-align:center;font-size:14.5px;color:#4f6072;padding:1px 4px;align-self:stretch;display:flex;align-items:center;justify-content:center}.sjai{font-weight:700}
+input.sjhi{width:56px;font-size:15.5px;font-weight:800;padding:2px 5px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;color:#0f5f37;background:#fff;box-sizing:border-box}input.sjhi.on{border-color:#0f8a5f;background:#ecfdf3}
+.sjhh{float:right;display:inline-flex;font-size:12.5px;font-weight:700}.sjhh i{font-style:normal;width:58px;text-align:center;border-left:1px solid rgba(255,255,255,.45)}
 .sjci{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:#eef3f8;color:#4f6072;font-size:14px;font-weight:700;white-space:nowrap;vertical-align:1px}.sjci.ln{background:#fff1d6;color:#a35a00}
 @media(max-width:720px){#sjmpan{padding:8px 6px}.sjmbx{padding:12px}.sjmhd{flex-wrap:wrap;gap:6px 10px;font-size:18px}.sjmhd span{font-size:14.5px;flex-basis:100%;order:3}.sjmhd button{padding:8px 16px;font-size:15px}.sjmnt{font-size:14px}}
 /* 반드시 .rthd 를 앞에 붙일 것 — .dcard span{font-size:11px;color:#8b9aab;display:block}
@@ -1378,6 +1381,7 @@ function padKey(n){return String(n||'').replace(/\s+/g,'')}
    가구(삼정 품목)만 m 로 세고 광일 의자는 개수 그대로. 안 적은 건은 지금처럼 품목 크기로 어림.
    {건열쇠:{m, s:적을 때 삼정 품목 지문, e:적을 때 어림 대수, ts}} — m 0 은 지운 것. 나중에 적은 쪽이 남는다 */
 let SJM=LSU('_sjm',{});
+let SJI=LSU('_sji',{});if(!SJI||typeof SJI!=='object'||Array.isArray(SJI))SJI={};   /* 품목마다 사람이 넣은 의자 환산 (2026-12-01) */
 const SJM_ROW=0.6,SJM_RQ=12,SJM_KEEP=200*864e5;
 function sjmFull(d){return capBase(d)/SJM_RQ*SJM_ROW}   /* 한 차 = 60개 → 3.0m (11/26 전표까지는 55개 → 2.75m) */
 if(!SJM||typeof SJM!=='object'||Array.isArray(SJM))SJM={};
@@ -1441,7 +1445,7 @@ function sjmSet(key,v){const o=ORDERS.filter(function(x){return x.key===key})[0]
  if(it.length){SJM[key].it=it;SJM[key].ce=ce}   /* 품목별로 배우게 — 어느 품목이 몇 개였는지 같이 남긴다 */
  save();return c}
 function sjmList(d){const ix=function(o){const k=ROUTES.findIndex(function(r){return r.id===ASSIGN[o.i]});return k<0?99:k};
- return ORDERS.filter(function(o){const r=ASSIGN[o.i];return o.d===d&&ST[o.i]!=='del'&&o.sjE>0&&r!=='x'&&r!=='nb'})
+ return ORDERS.filter(function(o){const r=ASSIGN[o.i];return o.d===d&&ST[o.i]!=='del'&&(o.sjE>0||(String(o.d)>=SJC_D&&o.sjL&&o.sjL.length))&&r!=='x'&&r!=='nb'})
   .sort(function(a,b){return ix(a)-ix(b)||String(a.n).localeCompare(String(b.n),'ko')})}
 function sjmBtn(d){const L=sjmList(d);if(!L.length)return '';const n=L.filter(function(o){return o.sjm}).length;
  return '<button class="btn g rlbtn'+(n===L.length?' on':'')+'" onclick="sjmOpen(\''+d+'\')" title="삼정 가구가 의자 몇 개 자리인지 — 삼정이 고쳐 준 개수를 적으면 적재가 그 개수로 바뀌고, 같은 품목의 다음 어림에도 반영됩니다">🪑 가구 의자 환산 '+n+'/'+L.length+'</button>'}
@@ -1455,6 +1459,23 @@ function sjmCnt(){const e=document.getElementById('sjmcnt'),a=[].slice.call(docu
  if(e)e.textContent='고쳐 적은 곳 '+a.filter(function(x){return !x.classList.contains('est')}).length+' / '+a.length+' · 나머지는 어림'}
 function sjmIts(o){const nw=String(o.d)>=SJC_D;return (o.items||[]).filter(function(it){return it&&!it.x&&sjItem(it)}).map(function(it){return {p:String(it.p||'').trim(),q:+it.q||0,u:nw&&!NOLOAD_RE.test(String(it.p||''))?sjUnitC(it,o.d):null}})}
 /* 품목 줄 끝 «≈ 몇 개» — ★ 는 삼정이 고쳐 준 개수로 배운 값 */
+/* 품목 칸 — 품목명 | AI(어림) | 사람(입력) 얇은 선으로 (2026-12-01) */
+function sjhCell(t,o,k,mob){if(!t.u)return esc(t.p)+(mob?' <b>×'+t.q+'</b>':'');
+ const q=t.q||0,h=SJI[t.u.lk],hv=h&&h.u!=null&&isFinite(+h.u)?String(Math.round(+h.u*q*10)/10):'';
+ return '<div class="sjit"><span class="sjin">'+esc(t.p)+(mob?' <b>×'+q+'</b>':'')+'</span>'
+  +'<span class="sjai" title="AI 어림 — 크기'+(t.u.ln?'·삼정이 고친 개수로 배운 값':'')+' · 한 개 의자 '+sjcF(t.u.ai)+'개">'+sjcF(t.u.ai*q)+(t.u.ln?'★':'')+'</span>'
+  +'<span class="sjhu"><input class="sjhi'+(hv!==''?' on':'')+'" inputmode="decimal" autocomplete="off" data-lk="'+esc(t.u.lk)+'" data-q="'+q+'" data-nm="'+esc(t.p)+'" value="'+hv+'" placeholder="·" title="사람이 넣는 의자 개수 (이 줄 '+q+'개 전체) — 넣으면 다음부터 이 품목은 이 값으로 셉니다. 지우면 다시 AI" onkeydown="sjhKey(event,this)" onchange="sjhIn(this)"></span></div>'}
+function sjhIn(el){const lk=el.dataset.lk,q=+el.dataset.q||0,t=String(el.value||'').replace(/,/g,'.').trim();
+ if(t===''){if(SJI[lk])SJI[lk]={u:null,nm:el.dataset.nm,ts:Date.now(),by:ME||''}}
+ else{const v=parseFloat(t.replace(/[^\d.]/g,''));if(!isFinite(v)||!(q>0)){el.value='';return}SJI[lk]={u:Math.round(v/q*1000)/1000,nm:el.dataset.nm,ts:Date.now(),by:ME||''}}
+ el.classList.toggle('on',t!=='');save();build();
+ /* 판의 건마다 의자 환산(어림)·적재 칸을 새 값으로 */
+ document.querySelectorAll('#sjmpan input.sjmin').forEach(function(inp){const o=ORDERS.filter(function(x){return x.key===inp.dataset.k})[0];if(!o)return;const e=sjcEst(o);inp.dataset.est=e;if(inp.classList.contains('est'))inp.value=e;
+  const c=document.getElementById('sjmr'+inp.dataset.n);if(c)c.innerHTML=sjmRes(o,o.sjm?Math.round(o.sjc):0,o.sjmw)});
+ /* 같은 품목 다른 줄의 사람 칸도 맞춤 */
+ document.querySelectorAll('#sjmpan input.sjhi').forEach(function(x){if(x!==el&&x.dataset.lk===lk){const h=SJI[lk],qq=+x.dataset.q||0;x.value=h&&h.u!=null?String(Math.round(h.u*qq*10)/10):'';x.classList.toggle('on',x.value!=='')}})}
+function sjhKey(ev,t){const c=ev.keyCode;if(c!==13&&c!==40&&c!==38)return;ev.preventDefault();
+ const a=[].slice.call(document.querySelectorAll('#sjmpan input.sjhi')),i=a.indexOf(t)+(c===38?-1:1);t.blur();if(a[i]){a[i].focus();a[i].select()}}
 function sjciTag(t){return t.u&&t.q?' <span class="sjci'+(t.u.ln?' ln':'')+'" title="'+(t.u.ln?'삼정이 고쳐 준 개수로 배운 값':'크기로 어림한 값')+' — 한 개 의자 '+sjcF(t.u.c)+'개">≈'+sjcF(t.u.c*t.q)+(t.u.ln?'★':'')+'</span>':''}
 function sjmInp(o,k){const ty=o.sjm>0,e=sjcEst(o);return '<input class="sjmin'+(ty?'':' est')+'" autocomplete="off" data-k="'+esc(o.key)+'" data-n="'+k+'" data-est="'+e+'" value="'+(ty?Math.round(o.sjc||o.sjm*SJC_PER):e)+'" onfocus="this.select()" onkeydown="sjmKey(event,this)" onchange="sjmIn(this)" title="의자 개수 — 12 · 1줄 · 3줄 · 한차 · 36(3줄) 다 됩니다. 1.8 처럼 소수로 적으면 m 로 알아듣습니다"><em>개</em>'}
 /* 그날 삼정 나가는 곳을 한 판에 — 어림 m 이 미리 적혀 있고 다른 곳만 고친다 */
@@ -1464,18 +1485,18 @@ function sjmOpen(d){const L=sjmList(d),nar=window.innerWidth<=720;let el=documen
  const X=L.map(function(o){const r=ASSIGN[o.i],A=rowAddr(o)||{};return {o:o,rl:RID[r]?msbRL(r):'미배차',rg:RID[r]?rgNm(r).replace(/[()]/g,''):'',dv:RID[r]?effDrv(o):'',ad:A.t||'',its:sjmIts(o)}});
  el.innerHTML='<div class="sjmbx"><div class="sjmhd"><b>🪑 가구 의자 환산 — '+(+d.slice(5,7))+'/'+(+d.slice(8))+' 삼정 '+L.length+'곳</b><span id="sjmcnt"></span><button class="pr" onclick="sjmPrint(\''+d+'\')" title="이 목록을 A4 로 뽑습니다 — 종이 번호와 이 판 번호가 같습니다">🖨 인쇄</button><button onclick="sjmClose()">닫기</button></div>'
   +'<div class="sjmnt">의자 칸에는 품목 크기로 어림한 <b>의자 몇 개 자리</b>가 미리 적혀 있습니다 (1줄 = 의자 12개 · 의자 '+capBase(d)+'개 = 1톤 한 대). 삼정이 적어 준 개수와 다르면 <b>그 칸만 고치세요</b>(주황색) — «2» «1줄» «3줄» «한차» «36(3줄)» 다 됩니다. 지우면 다시 어림으로 돌아갑니다.'
-   +(String(d)>=SJC_D?' 고친 개수는 같은 품목의 다음 어림에 반영됩니다 (<span class="sjci ln">★</span> 배운 값 · 지금 '+Object.keys(SJL).length+'가지). 한 건 합이 6개를 넘으면 6개(반 줄) 단위로 올립니다.':' <b>12/1 까지는 옛 m 어림을 의자로 바꾼 값</b>입니다(0.1m = 2개). 종이에 m 로 적혀 있으면 «1.8» 처럼 소수 그대로 넣으면 m 로 알아듣습니다.')+'</div>'
+   +(String(d)>=SJC_D?' 품목 칸 오른쪽 <b>«사람»</b> 칸에 그 줄 의자 개수를 넣으면 <b>다음부터 그 품목은 그 값</b>으로 셉니다(지우면 «AI» 값 · AI 의 ★ = 삼정이 고친 개수로 배운 값). 한 건 합은 사람 값은 그대로, 나머지만 6개(반 줄) 단위로 올립니다.':' <b>12/1 까지는 옛 m 어림을 의자로 바꾼 값</b>입니다(0.1m = 2개). 종이에 m 로 적혀 있으면 «1.8» 처럼 소수 그대로 넣으면 m 로 알아듣습니다.')+'</div>'
   +'<div class="sjmsc">'
   +(nar?X.map(function(x,k){const o=x.o;return '<div class="sjmcd'+(o.sjm?' has':'')+'" id="sjmt'+k+'"><div class="sjmc1"><b class="sjmno">'+(k+1)+'</b>'+esc(x.rl)+(x.rg?' ('+esc(x.rg)+')':'')+(x.dv?' · '+esc(x.dv):'')+'</div>'
     +'<div class="sjmc2"><div><b>'+esc(o.n)+'</b>'+(x.ad?'<small>'+esc(x.ad)+'</small>':'')+'</div><div class="sjmc3">'+sjmInp(o,k)+'</div></div><div class="sjmc4" id="sjmr'+k+'">'+sjmRes(o,o.sjm?Math.round(o.sjc):0,o.sjmw)+'</div>'
-    +'<div class="sjmc5">'+x.its.map(function(t){return '<div>'+esc(t.p)+' <b>×'+t.q+'</b>'+sjciTag(t)+'</div>'}).join('')+'</div></div>'}).join('')
+    +'<div class="sjmc5">'+x.its.map(function(t){return '<div>'+sjhCell(t,o,k,1)+'</div>'}).join('')+'</div></div>'}).join('')
    :'<table class="sjmtb"><colgroup><col style="width:56px"><col style="width:150px"><col style="width:290px"><col><col style="width:68px"><col style="width:150px"><col style="width:170px"></colgroup>'
-    +'<thead><tr><th>번호</th><th>동선 · 기사</th><th>거래처 · 배송지</th><th>삼정 품목</th><th>수량</th><th>의자 환산</th><th>적재</th></tr></thead><tbody>'
+    +'<thead><tr><th>번호</th><th>동선 · 기사</th><th>거래처 · 배송지</th><th>삼정 품목<span class="sjhh"><i>AI</i><i>사람</i></span></th><th>수량</th><th>의자 환산</th><th>적재</th></tr></thead><tbody>'
     +X.map(function(x,k){const o=x.o,T=x.its.length?x.its:[{p:'(품목 없음)',q:0}],n=T.length,z='sjmz'+(k%2);
      return T.map(function(t,i){const rs=n>1?' rowspan="'+n+'"':'';
       return '<tr class="'+z+(i?'':' sjmtop'+(o.sjm?' has':''))+'"'+(i?'':' id="sjmt'+k+'"')+'>'
        +(i?'':'<td class="s1"'+rs+'>'+(k+1)+'</td><td class="s2"'+rs+'><b>'+esc(x.rl)+'</b>'+(x.rg?'<small>'+esc(x.rg)+'</small>':'')+(x.dv?'<i>'+esc(x.dv)+'</i>':'')+'</td><td class="s3"'+rs+'><b>'+esc(o.n)+'</b>'+(x.ad?'<small>'+esc(x.ad)+'</small>':'')+'</td>')
-       +'<td class="s4">'+esc(t.p)+sjciTag(t)+'</td><td class="s5">'+(t.q||'')+'</td>'
+       +'<td class="s4">'+sjhCell(t,o,k)+'</td><td class="s5">'+(t.q||'')+'</td>'
        +(i?'':'<td class="s6"'+rs+'>'+sjmInp(o,k)+'</td><td class="s7"'+rs+' id="sjmr'+k+'">'+sjmRes(o,o.sjm?Math.round(o.sjc):0,o.sjmw)+'</td>')+'</tr>'}).join('')}).join('')+'</tbody></table>')
   +'</div></div>';
  document.addEventListener('keydown',sjmEsc);sjmCnt();
@@ -1877,7 +1898,7 @@ let SAVEERR=0;
 function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){SAVEERR++;console.warn('저장 실패',KEY+k,e)}};
  const SU=(k,v)=>{try{localStorage.setItem(UKEY+k,JSON.stringify(v))}catch(e){SAVEERR++;console.warn('저장 실패',UKEY+k,e)}};
  S('',ASSIGN);S('_s',ST);S('_card',CARD);rawStore();S('_rawv',RAWV);S('_op',OPEN);
- SU('_jbn',JBN);cdrvClear();SU('_drvh',DRVH);SU('_trph',TRPH);SU('_rt2',RT2);SU('_dov',DRVOV);SU('_l',LEARN);SU('_do',DOVR);SU('_cu',CUSTOM);SU('_dv',DRVS);SU('_c',CAPS);SU('_sq',SEQ);SU('_seqf',SEQF);SU('_sql',SEQL);SU('_fe',FEE);SU('_dv2',DRV2);SU('_capu',CAPU);SU('_trip',TRIP);SU('_wxd',WXD);SU('_wxr',WXR);SU('_rno',RNO);SU('_rwm',RWMK);SU('_as',ASV);SU('_note',NOTE);SU('_seen',SEEN);SU('_asg',ASGK);SU('_stk',STK);SU('_asgv',ASGV);SU('_inbs',INBS);SU('_itx',ITX);SU('_tagrt',TAGRT);SU('_padr',PADR);SU('_sjm',SJM);SU('_jnt',JNT);SU('_jnm',JNM);
+ SU('_jbn',JBN);cdrvClear();SU('_drvh',DRVH);SU('_trph',TRPH);SU('_rt2',RT2);SU('_dov',DRVOV);SU('_l',LEARN);SU('_do',DOVR);SU('_cu',CUSTOM);SU('_dv',DRVS);SU('_c',CAPS);SU('_sq',SEQ);SU('_seqf',SEQF);SU('_sql',SEQL);SU('_fe',FEE);SU('_dv2',DRV2);SU('_capu',CAPU);SU('_trip',TRIP);SU('_wxd',WXD);SU('_wxr',WXR);SU('_rno',RNO);SU('_rwm',RWMK);SU('_as',ASV);SU('_note',NOTE);SU('_seen',SEEN);SU('_asg',ASGK);SU('_stk',STK);SU('_asgv',ASGV);SU('_inbs',INBS);SU('_itx',ITX);SU('_tagrt',TAGRT);SU('_padr',PADR);SU('_sjm',SJM);SU('_sji',SJI);SU('_jnt',JNT);SU('_jnm',JNM);
  const diff=(cur,base)=>{const o={};for(const k in cur)if(cur[k]!==base[k])o[k]=cur[k];return o};
  const AB=Object.assign({},ADDR_DB,(typeof BUILTIN!=='undefined'?BUILTIN.A:{}));
  SU('_ad',diff(ADDR,AB));SU('_gp',diff(GRP,BUILTIN.G));SU('_tel',diff(TEL,BUILTIN.T));
@@ -1886,7 +1907,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261201e';
+const APPVER='20261201g';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -1908,10 +1929,10 @@ const SB_URL=localStorage.getItem('SB_URL')||'https://api.kwangilchair.com/p/sb'
 const SB_REAL=/\.supabase\.co/.test(SB_URL);   /* 진짜 Supabase 면 실시간(websocket), 우리 서버면 1분 되물음 */
 const SB_KEY=localStorage.getItem('SB_KEY')||'UOFDJ--4Oe3RFnlEbp5eOX9w';   /* 조회API 배차열쇠와 같아야 한다 */
 let SB=null,SB_ON=false,pushT=null,applying=false,NEEDPUSH=0;
-const SHARE=['','_s','_card','_dov','_l','_do','_cu','_dv','_c','_raw','_fe','_ad','_gp','_tel','_wxd','_rno','_rwm','_as','_note','_asg','_stk','_asgv','_inbs','_ycb','_seqf','_itx','_cts','_sja','_tagrt','_padr','_jnt','_jnm','_sjm'];
+const SHARE=['','_s','_card','_dov','_l','_do','_cu','_dv','_c','_raw','_fe','_ad','_gp','_tel','_wxd','_rno','_rwm','_as','_note','_asg','_stk','_asgv','_inbs','_ycb','_seqf','_itx','_cts','_sja','_tagrt','_padr','_jnt','_jnm','_sjm','_sji'];
 function snap(){const o={};
  o['']=ASSIGN;o['_s']=ST;o['_card']=CARD;o['_dov']=DRVOV;o['_l']=LEARN;o['_do']=DOVR;
- o['_jbn']=JBN;o['_drvh']=DRVH;o['_trph']=TRPH;o['_rt2']=RT2;o['_cu']=CUSTOM;o['_dv']=DRVS;o['_c']=CAPS;o['_raw']=window.MSB_TMP?RAW.filter(function(l){return !l._tmp}):RAW;o['_fe']=FEE;o['_dv2']=DRV2;o['_sq']=SEQ;o['_seqf']=SEQF;o['_sql']=SEQL;o['_capu']=CAPU;o['_trip']=TRIP;o['_wxd']=WXD;o['_wxr']=WXR;o['_rno']=RNO;o['_rwm']=RWMK;o['_as']=ASV;o['_note']=NOTE;o['_seen']=SEEN;o['_asg']=ASGK;o['_stk']=STK;o['_asgv']=ASGV;o['_inbs']=INBS;o['_ycb']=YCB;o['_cts']=CTS;o['_sja']=SJA;o['_itx']=ITX;o['_tagrt']=TAGRT;o['_padr']=PADR;o['_sjm']=SJM;o['_jnt']=JNT;o['_jnm']=JNM;
+ o['_jbn']=JBN;o['_drvh']=DRVH;o['_trph']=TRPH;o['_rt2']=RT2;o['_cu']=CUSTOM;o['_dv']=DRVS;o['_c']=CAPS;o['_raw']=window.MSB_TMP?RAW.filter(function(l){return !l._tmp}):RAW;o['_fe']=FEE;o['_dv2']=DRV2;o['_sq']=SEQ;o['_seqf']=SEQF;o['_sql']=SEQL;o['_capu']=CAPU;o['_trip']=TRIP;o['_wxd']=WXD;o['_wxr']=WXR;o['_rno']=RNO;o['_rwm']=RWMK;o['_as']=ASV;o['_note']=NOTE;o['_seen']=SEEN;o['_asg']=ASGK;o['_stk']=STK;o['_asgv']=ASGV;o['_inbs']=INBS;o['_ycb']=YCB;o['_cts']=CTS;o['_sja']=SJA;o['_itx']=ITX;o['_tagrt']=TAGRT;o['_padr']=PADR;o['_sjm']=SJM;o['_sji']=SJI;o['_jnt']=JNT;o['_jnm']=JNM;
  const diff=(cur,base)=>{const d={};for(const k in cur)if(cur[k]!==base[k])d[k]=cur[k];return d};
  o['_ad']=diff(ADDR,BUILTIN.A);o['_gp']=diff(GRP,BUILTIN.G);o['_tel']=diff(TEL,BUILTIN.T);o['_rawv']=RAWV;
  return o}
@@ -1950,6 +1971,10 @@ function applySnap(o){applying=true;try{
  {const T=o['_sjm']&&typeof o['_sjm']==='object'?o['_sjm']:{};
   for(const k in T){const a=T[k],b=SJM[k];if(a&&Date.now()-(+a.ts||0)<SJM_KEEP&&(+a.ts||0)>(+(b&&b.ts)||0))SJM[k]=a}
   for(const k in SJM){const a=T[k],b=SJM[k];if((+(b&&b.ts)||0)>(+(a&&a.ts)||0)){NEEDPUSH=1;break}}}
+ /* 품목마다 사람이 넣은 의자 환산 — 품목마다 나중에 적은 쪽 (2026-12-01) */
+ {const T=o['_sji']&&typeof o['_sji']==='object'?o['_sji']:{};
+  for(const k in T){const a=T[k],b=SJI[k];if(a&&(+a.ts||0)>(+(b&&b.ts)||0))SJI[k]=a}
+  for(const k in SJI){const a=T[k],b=SJI[k];if((+(b&&b.ts)||0)>(+(a&&a.ts)||0)){NEEDPUSH=1;break}}}
  /* 연락처도 칸(사내·운반)별로 나중에 고친 쪽만 남긴다 (2026-10-21) */
  if(o['_cts']&&typeof o['_cts']==='object'){const IC=o['_cts'],IV4=o['_asgv']||{};
   if(!CTS||typeof CTS!=='object')CTS={};
@@ -2302,11 +2327,14 @@ function sjLearn(){const S={};
 /* 품목 한 개가 의자 몇 개 자리 {c, b:크기 어림, lk:열쇠, f, ln:배운 횟수} */
 function sjUnitC(it,d){const p=String((it&&it.p)||''),f=sjItC(p);let b;
  if(f)b=f.c;else if(SJ_PART_RE.test(p))b=0.05;else b=capBase(d)/(capOfIt0(it,d).c||60);
- const lk=sjLK(p,f),r=SJL[lk];if(!r)return {c:b,b:b,lk:lk,f:f,ln:0};
- const a=Math.min(1,r.w/0.5);return {c:a*r.u+(1-a)*b,b:b,lk:lk,f:f,ln:r.n}}
+ const lk=sjLK(p,f),r=SJL[lk],a=r?Math.min(1,r.w/0.5):0,ai=r?a*r.u+(1-a)*b:b,h=SJI[lk];
+ /* 사람이 품목마다 넣은 값(서영씨, 2026-12-01)이 있으면 그 값 — AI(크기·배운 값)는 옆 칸에 */
+ if(h&&h.u!=null&&isFinite(+h.u))return {c:+h.u,ai:ai,b:b,lk:lk,f:f,ln:r?r.n:0,hu:1};
+ return {c:ai,ai:ai,b:b,lk:lk,f:f,ln:r?r.n:0}}
 function sjRound(x){if(!(x>0))return 0;if(x<=6)return Math.max(1,Math.ceil(x-0.15));return 6*Math.ceil((x-0.5)/6)}
 /* 한 건(삼정 품목들)의 의자 개수 */
-function sjOrdC(L,d){let s=0;(L||[]).forEach(function(it){const q=+it.q||0;if(q>0)s+=q*sjUnitC(it,d).c});return sjRound(s)}
+function sjOrdC(L,d){let s=0,h=0,nh=0;(L||[]).forEach(function(it){const q=+it.q||0;if(!(q>0))return;const u=sjUnitC(it,d);if(u.hu){h+=q*u.c;nh++}else s+=q*u.c});
+ return nh?Math.round(h+(s>0?sjRound(s):0)):sjRound(s)}   /* 사람 값은 그대로 더하고 나머지(AI)만 6개 단위 올림 */
 function capOfIt(it,d){
  const r0=capOfIt0(it,d);
  if(!(d&&String(d)>=SJ_M_D&&it&&sjItem(it)))return r0;
@@ -5409,7 +5437,7 @@ function ycbKakao(co,k){
 /* 2026-11-16 Supabase 무료 전송량 초과로 막혀서 → 우리 서버(api.kwangilchair.com/p/kk) 로 중계를 옮겼다.
    열쇠는 조회API.py 카톡열쇠 · 카톡보내기.py KK_KEY 와 같아야 한다. */
 const KK_API='https://api.kwangilchair.com/p/kk',KK_KEY='7Ji0LryxUpySAGgltx1zS_J8';
-const KK_ROOM={'대현물류':'박남','나눔물류':'나눔','명진로지텍':'명진로지텍'};   /* «명진» 만 쓰면 세무법인명진 방으로 갔다 (2026-11-05) */
+const KK_ROOM={'대현물류':'박남','나눔물류':'나눔물류','명진로지텍':'명진로지텍'};   /* «명진» 만 쓰면 세무법인명진 방으로 갔다 (2026-11-05) · «나눔» 으로는 방을 자꾸 못 열어 «나눔물류» 로 (2026-12-01 강현아님) */
 let KKX=null;
 function kkItems(x){if(x.kko&&x.kko.items)return x.kko.items.map(function(i){return Object.assign({},i)});const L=[];const ns=x.ns||[x.n];   /* ns = 한 장으로 합친 거래처들 — 품목·규격이 같으면 수량을 더한다 */
  ORDERS.forEach(function(o){if(ns.indexOf(o.n)<0||ST[o.i]==='del')return;
