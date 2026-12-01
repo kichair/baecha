@@ -1115,6 +1115,7 @@ A/S 기사는 짧은 동선에 배정하는 게 좋습니다. 아래 버튼으�
 <label>거래처명</label><input id="aN" list="custlist" placeholder="입력하면 자동완성" oninput="aNsug()" autocomplete="off">
 <label></label><div id="aAddr" style="font-size:11.5px;color:#03874a;font-weight:700;min-height:15px"></div>
 <label>적요</label><input id="aM" placeholder="예) 관악구 직납, 오전일찍">
+<label>무자료</label><div style="line-height:2"><label style="font-weight:700;cursor:pointer;white-space:nowrap"><input type="checkbox" id="aMu" style="width:auto;vertical-align:-2px;margin-right:4px">명세서묶기에 거래명세표를 그려 넣기</label><br>합계 <input id="aAmt" inputmode="numeric" placeholder="부가세 포함" style="width:130px;display:inline-block;padding:5px 8px"> 원 <small style="color:#8b9aab">(sERP 에 없는 건)</small></div>
 <label>동선</label><select id="aT"></select></div>
 <datalist id="custlist"></datalist>
 <div style="margin:12px 0 6px;font-weight:800;font-size:12.5px">품목 (의자명 · 색상 · 수량)</div><div id="aI"></div>
@@ -1885,7 +1886,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261130c';
+const APPVER='20261201a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2823,7 +2824,7 @@ function build(fresh){
    const ms=[];it.forEach(x=>{if(x.m&&ms.indexOf(x.m)<0)ms.push(x.m)});
    const erp=it.some(function(x){return ERP_RE.test(x.g||'')})?1:0;
    ORDERS.push({n:c.n,jd:c.jd||0,erp:erp,ex:c.ex,od:c.od,key:kk,d:DOVR[kk]||sd||c.od,sd:sd,items:it,memo:ms.join(' / '),dst:c.dst||''})})});
- CUSTOM.forEach((c,j)=>{const k='cu'+j;
+ CUSTOM.forEach((c,j)=>{const k=c.k||('cu'+j);
   ORDERS.push({n:c.n,ex:null,od:c.d||SEL,key:k,d:DOVR[k]||c.d||SEL,items:c.items,memo:c.memo||'',cu:1})});
  sjmIdx();
  ORDERS.forEach((o,i)=>{o.i=i;
@@ -4504,6 +4505,7 @@ function openAdd(){document.getElementById('aN').value='';document.getElementByI
  document.getElementById('aD').value=_tm.getFullYear()+'-'+String(_tm.getMonth()+1).padStart(2,'0')+'-'+String(_tm.getDate()).padStart(2,'0');
  document.getElementById('aAddr').textContent='';document.getElementById('custlist').innerHTML='';
  document.getElementById('aI').innerHTML='';irow();
+ {const mu=document.getElementById('aMu'),am=document.getElementById('aAmt');if(mu)mu.checked=false;if(am)am.value=''}
  document.getElementById('aT').innerHTML=[['_','배차 필요']].concat(ROUTES.map(r=>[r.id,r.nm])).concat([['x','제외']])
   .map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('');
  document.getElementById('add').showModal();document.getElementById('aN').focus()}
@@ -4515,10 +4517,12 @@ function doAdd(){const n=document.getElementById('aN').value.trim();
   const a=r.querySelectorAll('input');
   return{n:n,p:a[0].value.trim(),s:a[1].value.trim(),q:+a[2].value||0,m:m,d:dd}}).filter(x=>x.p&&x.q>0);
  if(!items.length)return alert('품목과 수량을 입력하세요');
- CUSTOM.push({n:n,items:items,memo:m,d:dd});
+ const _c={n:n,items:items,memo:m,d:dd,k:'cu'+Date.now().toString(36)};
+ {const mu=document.getElementById('aMu'),am=document.getElementById('aAmt');if(mu&&mu.checked){_c.mu=1;const a=+String((am&&am.value)||'').replace(/[^\d]/g,'');if(a)_c.amt=a}}   /* 무자료 — 묶음에 거래명세표를 그린다 (2026-12-01) */
+ CUSTOM.push(_c);
  const t=document.getElementById('aT').value;
  document.getElementById('add').close();save();build();
- for(let i=0;i<ORDERS.length;i++)if(ORDERS[i].cu&&ORDERS[i].n===n&&ORDERS[i].d===dd)ASSIGN[ORDERS[i].i]=t==='_'?guess(ORDERS[i]):t;
+ for(let i=0;i<ORDERS.length;i++)if(ORDERS[i].cu&&ORDERS[i].key===_c.k)setAsg(ORDERS[i].i,t==='_'?guess(ORDERS[i]):t);
  save();render();toast(dd.slice(5)+' 에 추가했습니다')}
 
 /* ============ 파일 ============ */
@@ -6548,7 +6552,7 @@ async function msbAdTrue(p,adw){const ol=await p.getOperatorList(),O=pdfjsLib.OP
   if(nz(t)===want)return t.replace(/\s+/g,' ').trim()}
  return ''}
 async function msbDlvRead(bytes,units){
- const L=units.filter(function(u){return u.ok&&u.g&&u.g!=='x'&&!u.adx&&/배송/.test(String(u.adw||'').replace(/\s+/g,''))&&msbDlvUp(u)});if(!L.length)return 0;
+ const L=units.filter(function(u){return u.ok&&!u.mu&&u.g&&u.g!=='x'&&!u.adx&&/배송/.test(String(u.adw||'').replace(/\s+/g,''))&&msbDlvUp(u)});if(!L.length)return 0;
  const doc=await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))}).promise;
  for(let i=0;i<L.length;i++){msbSt('거래처 주소의 배송지 읽는 중 '+(i+1)+'/'+L.length);
   try{L[i].adx=await msbAdTrue(await doc.getPage(L[i].pages[0]),L[i].adw)}catch(e){console.warn('배송지 다시 읽기 실패',L[i].n,e)}}
@@ -6649,6 +6653,7 @@ function msbSummary(){
   +(S.moved.length?'<div style="color:#c0392b;font-weight:800;margin-top:4px">⚠ 다른 날 묶음에 이미 찍은 전표 '+S.moved.length+'건 (날짜 바뀜) — '+S.moved.map(function(u){return esc(u.n)+' ('+md(u.moved)+' 묶음, 의자 '+(u.qty||0)+'개)'}).join(' · ')+'</div>':'')
   +((MSB.miss||[]).length?'<div style="color:#c0392b;font-weight:800;margin-top:4px">⚠ 이날 출고인데 전표가 없는 건 '+MSB.miss.length+'건 — '+MSB.miss.map(function(o){return esc(msbMissTxt(o))}).join(' · ')+' → sERP 에서 그 전표일자로 이 전표만 PDF 로 뽑아 «📄 이 파일 도장찍기» 로 올려 주세요 (출고일 동선으로 찍힙니다)</div>':'')
   +(MSB.pullN?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">전표일자가 다른 출고일 전표 '+MSB.pullN+'건을 그 날짜 명세표에서 찾아 넣었습니다</div>':'')
+  +(MSB.muN?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">무자료 직접 추가 '+MSB.muN+'건 — 사이트가 거래명세표를 그려 넣었습니다: '+esc(MSB.muTxt||'')+'</div>':'')
   +' · 같은 내용이 묶음 PDF 맨 앞 장(보고)에도 찍힙니다</div>';
 }
 function msbRL(id){if(id==='ov')return '용차 권장';if(id==='fo')return '전표만(배차 없음)';if(/^r\d+$/.test(id))return id.slice(1)+'동선';if(id==='pick')return '찾으러옴·차량입고';if(id==='un')return '미배차';const r=RID[id];return r?r.nm.split(/\.\s/)[0].trim():id}   /* «3.5톤 대형» 이 «3» 으로 잘리던 것 — 점 뒤 띄어쓰기에서만 자른다 (2026-11-02) */
@@ -6882,6 +6887,14 @@ async function msbBuild(bytes,groups,coversOnly){
  const idx=[];if(!coversOnly)groups.forEach(function(g){g.units.forEach(function(u){u.pages.forEach(function(p){idx.push(p-1)})})});
  msbSt('쪽 옮기는 중…');
  const copied=await out.copyPages(src,idx);let ci=0;
+ /* 무자료 전표 — 같은 PDF 의 한 장짜리(주소 짧은) sERP 전표를 틀로 (2026-12-01) */
+ const muN=coversOnly?0:groups.reduce(function(a,g){return a+g.units.filter(function(u){return u.mu}).length},0);
+ let muPg=[],muSp=[],mi=0;
+ if(muN){const all9=groups.reduce(function(a,g){return a.concat(g.units)},[]).concat(groups.x||[]).filter(function(u){return !u.mu&&u.ok&&(u.pages||[]).length===1});
+  const tu=all9.filter(function(u){return String(u.adw||u.ad||'').length<=34})[0]||all9[0];
+  if(tu){try{muPg=await out.copyPages(src,Array(muN).fill(tu.pages[0]-1));muSp=await msbTplSpans(bytes,tu.pages[0])}catch(e){console.warn('무자료 틀 베끼기 실패',e);muPg=[]}}
+  if(!muPg.length)MSB.muFail=1}
+ const muK={H:H,WHT:WHT,BLK:BLK,font:font,tw:tw,gl:gl,doc:out};
  const d0=((groups[0]||{units:[{}]}).units[0]||{}).date||SEL;
  const dtxt=function(d){return d?d+' ('+'일월화수목금토'[new Date(d+'T00:00:00').getDay()]+')':''};
  /* ===== 맨 앞 장 — 묶음 보고 (2026-11-03 사장님 «파악하는 보고서 프린트를 일자별 맨 앞에») =====
@@ -6900,6 +6913,7 @@ async function msbBuild(bytes,groups,coversOnly){
   {const cells=[['전표',S.total+'건'],['장수',S.inPages+'장'],['의자',S.qty+'개'],['동선 묶음',S.routed.length+'건'],['찾으러옴',S.pick.length+'건'],['미배차',S.un.length+'건'],['뺀 것',S.x.length+'건'],['장수 대조',S.good?'맞음':'!! '+(S.inPages-S.outPages)+'장 빠짐']],w=TWD/cells.length;
    cells.forEach(function(c,i){tBox(C.cv,LM+w*i,C.y,w,17,BGH,LND,.7);tTxt(C.cv,[c[0]],9.5,LM+w*i,C.y,w,17,'c');
     tBox(C.cv,LM+w*i,C.y-17,w,27,i===7?(S.good?rgb(.92,.98,.94):rgb(1,.93,.92)):WHT,LND,.7);let z=14;while(z>7&&tw(c[1],z)>w-6)z-=.5;tTxt(C.cv,[c[1]],z,LM+w*i,C.y-17,w,27,'c',i===7?(S.good?rgb(.05,.5,.25):RED):(i===5&&S.un.length?RED:BLK))});C.y-=44+9}
+  if(MSB.muN)C.cv.drawText(fit('무자료 직접 추가 '+MSB.muN+'건은 사이트가 거래명세표를 그려 넣었습니다'+(MSB.muFail?' — !! 틀로 쓸 전표가 없어 장은 못 그림':'')+' — '+(MSB.muTxt||''),8.5,TWD),{x:LM,y:C.y-4,size:8.5,font:font,color:MSB.muFail?RED:rgb(.12,.36,.72)}),C.y-=12;
   if(MSB.tmpN)C.cv.drawText('배차 자료에 아직 없던 전표 품목 '+MSB.tmpN+'줄도 적재에 넣어 나눴습니다 (묶을 때 PDF 기준).',{x:LM,y:C.y-4,size:8.5,font:font,color:GRY}),C.y-=12;
   if((MSB.miss||[]).length)box('!! '+md(d0)+' 출고인데 전표가 없는 건 '+MSB.miss.length+'건 — '+MSB.miss.map(msbMissTxt).join(', ')+' — sERP 에서 그 전표일자로 이 전표만 PDF 로 뽑아 «이 파일 도장찍기» 로 올려 주세요',rgb(1,.95,.94),RED);
   if(S.moved.length)box('이미 다른 날 묶음에 찍은 전표 '+S.moved.length+'건 (날짜 바뀜) — '+S.moved.map(function(u){return u.n+' ['+md(u.moved)+' 묶음 · 의자 '+(u.qty||0)+'개 · 지금 '+msbRL(u.g)+rgNm(u.g)+']'}).join(', '),rgb(1,.97,.88),RED);
@@ -7007,8 +7021,8 @@ async function msbBuild(bytes,groups,coversOnly){
   let _lastTrip=null;const _multi=false;   /* 2026-11-20 표지 한 장으로 — tripCover 안 씀 */
   if(!coversOnly)g.units.forEach(function(u){
    if(_multi&&(u.trip||1)!==_lastTrip){_lastTrip=(u.trip||1);tripCover(_lastTrip,g.units.filter(function(z){return (z.trip||1)===_lastTrip}))}
-   u.pages.forEach(function(_p,pi){
-    const pg=copied[ci++];out.addPage(pg);
+   (u.mu?(muPg[mi]?[1]:[]):u.pages).forEach(function(_p,pi){
+    const pg=u.mu?muPg[mi++]:copied[ci++];out.addPage(pg);if(u.mu)msbMuDraw(pg,u,muSp,muK);
     /* 아래 «10만 기업이 선택한 sERP» 를 지우고, 칸 밑·절취선 위(y432)에 계좌 줄 — 위·아래 반쪽 다 (2026-11-02) */
     [0,413].forEach(function(dy){
      pg.drawRectangle({x:460,y:441-dy,width:116,height:15,color:WHT});
@@ -7197,7 +7211,7 @@ function msbAdClean(t){const a=String(t||'').replace(/\[[^\]]*\]/g,' ').replace(
 function msbAdGuess(u,D){const a=msbAdClean(u.ad);if(!a)return '';try{return guess({n:u.n,d:D,od:D,memo:'',items:[],dst:a,i:-1,key:'~'+u.n})}catch(e){return ''}}
 /* 주소록에 없는 거래처의 주소를 전표에서 외운다 → 외운 수 */
 function msbLearnAd(units){const have={};Object.keys(ADDR).forEach(function(n){have[padKey(n)]=n});const hk=Object.keys(have),ex={};ORDERS.forEach(function(o){ex[padKey(o.n)]=1});let np=0;
- units.forEach(function(u){if(!u.ok)return;const k=padKey(u.n),a=msbAdClean(u.ad);if(!k||!a)return;
+ units.forEach(function(u){if(!u.ok||u.mu)return;const k=padKey(u.n),a=msbAdClean(u.ad);if(!k||!a)return;
   const old=PADR[k],nm=have[k];
   if(nm?!(old&&ADDR[nm]===old):(!ex[k]&&k.length>=6&&hk.some(function(x){return x.indexOf(k)===0})))return;   /* 원래 주소록에 있는 거래처(이름이 잘려 찍힌 것 포함)는 그대로 */
   if(old===a)return;
@@ -7260,12 +7274,97 @@ async function msbOutPull(bytes,D,units){
    g.u.pages=cp.map(function(p){a.addPage(p);np++;return np});g.u.od=g.u.date;g.u.sd=D;g.u.date=D;g.u.pull=1;units.push(g.u)}
   bytes=await a.save();MSB_NP=np}
  return {bytes:bytes,miss:miss,n:got.length}}
+/* ===== 무자료 거래명세표 (2026-12-01 강현아님) =====
+   직접 추가 창에서 «무자료» 를 고른 건(CUSTOM .mu, 합계 .amt = 부가세 포함가)을 그날 묶음에 전표 하나로 넣는다.
+   장은 같은 PDF 의 한 장짜리 sERP 전표를 틀로 베끼고(칸선·광일체어 칸은 그림이라 그대로), 공급받는자·품목·금액 글자만 하얗게 덮어 새로 쓴다.
+   단가·공급가액·세액은 모르면 비우고 합계금액·총합계만. 전미수·입금·총미수는 비움(sERP 밖 건) */
+function msbMuUnits(d){const out=[];
+ CUSTOM.forEach(function(c,j){if(!c||!c.mu||String(c.d||'')!==d)return;
+  const its=(c.items||[]).filter(function(it){return it&&it.p&&(+it.q||0)>0}).map(function(it){return {p:String(it.p).trim(),s:String(it.s||'').trim(),q:+it.q||0,u:+it.u||0,a:+it.a||0}});
+  if(!its.length)return;
+  const ad=ADDR[c.n]||'',raw=[c.n,d,its.map(function(x){return x.p+'/'+x.s+'x'+x.q}).join('|'),c.amt||0,c.memo||''].join('|');
+  out.push({n:c.n,ad:ad,adw:ad,adx:'',date:d,od:d,memo:String(c.memo||''),pre:null,tot:(+c.amt||null),tel:String(c.tel||''),qty:its.reduce(function(a,x){return a+x.q},0),its:its,rtag:0,ok:true,
+   sig:'mu'+msbHash(raw),sraws:[raw],core:'mu'+msbHash(c.n+'|'+its.map(function(x){return x.p+'x'+x.q}).join('|')),circs:[[]],pages:[],mu:1,muj:j,sugi:false})});
+ return out}
+/* 틀 장의 글자 자리 (pdf.js) */
+async function msbTplSpans(bytes,no){const doc=await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))}).promise;
+ try{const p=await doc.getPage(no),tc=await p.getTextContent();
+  return tc.items.filter(function(it){return it.str.trim()}).map(function(it){return {x:it.transform[4],y:it.transform[5],w:it.width||0,h:Math.abs(it.transform[3])||9,s:it.str}})}
+ finally{try{doc.destroy()}catch(e){}}}
+/* 틀 장에 무자료 전표를 쓴다 — 자리는 sERP 전표 실측(위 반쪽 글자 바닥선), 아래 반쪽(공급받는자용)은 412.6pt 아래 */
+/* sERP 전표 장은 글자마다 BT…ET 하나(1 0 0 -1 X Y Tm, 맨 앞 cm 0.75 0 0 -0.75 0 841.92) — 바꿀 칸 자리의 묶음만 빼고 다시 묶는다. 뺀 개수를 돌려준다 */
+function msbMuStrip(doc,pg){const P=PDFLib,one=function(o){return o instanceof P.PDFRef?doc.context.lookup(o):o};
+ const c=one(pg.node.get(P.PDFName.of('Contents'))),L=[];
+ if(c instanceof P.PDFArray){for(let i=0;i<c.size();i++)L.push(one(c.get(i)))}else if(c)L.push(c);
+ let txt='';L.forEach(function(st){const b=st instanceof P.PDFRawStream?P.decodePDFRawStream(st).decode():(st&&st.getContents?st.getContents():new Uint8Array(0));
+  let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));txt+=t+'\n'});
+ const H=841.92,DY=412.6;
+ const mul=function(m,k){return [m[0]*k[0]+m[1]*k[2],m[0]*k[1]+m[1]*k[3],m[2]*k[0]+m[3]*k[2],m[2]*k[1]+m[3]*k[3],m[4]*k[0]+m[5]*k[2]+k[4],m[4]*k[1]+m[5]*k[3]+k[5]]};
+ const six=function(t){const v=t.split(/\s+/).slice(0,6).map(Number);return v.length===6&&v.every(isFinite)?v:null};
+ const Ls=txt.split('\n'),kill=new Set(),stk=[],ims=[];let ctm=[1,0,0,1,0,0],bt=-1,n=0;
+ for(let i=0;i<Ls.length;i++){const t=Ls[i].trim();
+  if(t==='q')stk.push(ctm.slice());else if(t==='Q'){if(stk.length)ctm=stk.pop()}
+  else if(/\scm$/.test(t)){const v=six(t);if(v)ctm=mul(v,ctm)}
+  else if(t==='BT')bt=i;else if(t==='ET')bt=-1;
+  else if(/^\/\S+\s+Do$/.test(t)){   /* 그림 — 자리가 표(품목·합계) 띠면 뺀다 */
+   const xs=[ctm[4],ctm[0]+ctm[4],ctm[2]+ctm[4],ctm[0]+ctm[2]+ctm[4]],ys=[ctm[5],ctm[1]+ctm[5],ctm[3]+ctm[5],ctm[1]+ctm[3]+ctm[5]];
+   const x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),sh=y1<H/2?DY:0;
+   if(x0<30&&x1>560&&y0+sh>=455&&y1+sh<=670){kill.add(i);ims.push(t.split(/\s+/)[0].slice(1))}}
+  else if(/\sTm$/.test(t)&&bt>=0){const v=six(t);if(!v)continue;
+   const x=v[4]*ctm[0]+v[5]*ctm[2]+ctm[4],y0=v[4]*ctm[1]+v[5]*ctm[3]+ctm[5],y=y0>H/2?y0:y0+DY;
+   /* 왼쪽 거래처 값(이름표·팩스 이름표 빼고) · 합계금액 값 · 표 안 글자 전부(머리·합계 이름표는 다시 그림) · 맨 밑 줄 */
+   const drop=(x>=70&&x<296&&y>=698&&y<=765&&!(x>150&&x<205&&y<712))||(y>=670&&y<=698&&x>=100&&x<296)||(y>=459&&y<=667)||(y>=440&&y<459);
+   if(drop){let j=i;while(j<Ls.length&&Ls[j].trim()!=='ET')j++;for(let k=bt;k<=j;k++)kill.add(k);n++;i=j;bt=-1}}}
+ if(!n&&!ims.length)return {n:0,im:0};
+ txt=Ls.filter(function(_,i){return !kill.has(i)}).join('\n');
+ const b=new Uint8Array(txt.length);for(let i=0;i<txt.length;i++)b[i]=txt.charCodeAt(i)&255;
+ pg.node.set(P.PDFName.of('Contents'),doc.context.register(doc.context.flateStream(b)));
+ /* 뺀 그림은 내용도 흰 점 하나로 바꾼다 — 틀 전표의 금액 그림이 파일 속에 남지 않게 (개체 번호는 두어 다른 사전이 가리켜도 안 깨짐) */
+ try{const rs=pg.node.Resources(),xo=rs&&rs.lookup(P.PDFName.of('XObject'));
+  if(xo)ims.forEach(function(nm){const r=xo.get(P.PDFName.of(nm));
+   if(r instanceof P.PDFRef)doc.context.assign(r,doc.context.stream(new Uint8Array([255,255,255]),{Type:'XObject',Subtype:'Image',Width:1,Height:1,ColorSpace:'DeviceRGB',BitsPerComponent:8}))})}catch(e){console.warn('무자료 틀 그림 지우기',e)}
+ return {n:n,im:ims.length}}
+/* 품목 표·합계 칸 — sERP 칸 자리 실측(위 반쪽, 아래는 412.6pt 아래). 위는 빨강·분홍, 아래는 파랑·하늘 */
+function msbMuTable(pg,K,dy,LC,FC,TC){const WHT=K.WHT;
+ const box=function(x0,y0,x1,y1,f){pg.drawRectangle({x:x0,y:y0-dy,width:x1-x0,height:y1-y0,color:f})};
+ const ln=function(x0,y0,x1,y1,w){pg.drawLine({start:{x:x0,y:y0-dy},end:{x:x1,y:y1-dy},thickness:w,color:LC})};
+ box(20.4,461.2,573.5,666.4,WHT);
+ box(20.8,651.2,573.0,666.2,FC);
+ [[20.8,482.2,75.6,501.1],[284.8,482.2,394.1,501.1],[20.8,461.8,75.6,482.2],[158.0,461.8,213.6,482.2],[296.5,461.8,352.0,482.2],[435.7,461.8,491.2,482.2]].forEach(function(c){box(c[0],c[1],c[2],c[3],FC)});
+ [636.2,621.1,606.2,591.1,576.2,561.1,546.2,531.1,516.1].forEach(function(y){ln(20.8,y,573.0,y,0.3)});
+ ln(20.8,651.2,573.0,651.2,0.6);ln(20.8,501.1,573.0,501.1,1.2);ln(20.8,482.2,573.0,482.2,0.5);
+ [46.1,150.3,250.9,286.9,345.4,419.6,484.9].forEach(function(x){ln(x,501.1,x,666.2,0.3)});
+ [75.6,284.8,394.1,463.5,528.5].forEach(function(x){ln(x,482.2,x,501.1,0.4)});
+ [75.6,158.0,213.6,296.5,352.0,435.7,491.2].forEach(function(x){ln(x,461.8,x,482.2,0.4)});
+ pg.drawRectangle({x:20.8,y:461.8-dy,width:552.2,height:204.4,borderColor:LC,borderWidth:0.9});
+ [['월일',24.4,654.7],['품 목 명',81.6,654.7],['비 고',189.9,654.7],['수 량',258.3,654.7],['단 가',305.5,654.7],['공급가액',364.4,654.7],['세 액',441.8,654.7],['금 액',518.6,654.7],
+  ['전미수잔액',25.6,487.3],['합',324.4,487.3],['계',345.3,487.3],['총합계',34.6,467.4],['입 금 액',169.3,467.4],['총미수잔액',302.3,467.4],['인 수 자',446.8,467.4]].forEach(function(t){pg.drawText(t[0],{x:t[1],y:t[2]-dy,size:9,font:K.font,color:TC})})}
+/* 틀 장에 무자료 전표를 쓴다 — 자리는 sERP 전표 실측(위 반쪽 글자 바닥선), 아래 반쪽(공급받는자용)은 412.6pt 아래 */
+function msbMuDraw(pg,u,sp,K){const H=K.H,DY=412.6,rgb=PDFLib.rgb;
+ let st={n:0};try{st=msbMuStrip(K.doc,pg)||{n:0}}catch(e){console.warn('무자료 틀 글자 빼기 실패 — 하얗게 덮음',e)}
+ /* 못 뺐으면 왼쪽 거래처 값·합계금액·맨 밑 줄 글자를 하얗게(표 자리는 아래에서 통째로 덮음) */
+ if(!st.n)sp.forEach(function(t){const y=t.y>H/2?t.y:t.y+DY;
+  const vz=(t.x>=70&&t.x<296&&y>=698&&y<=765&&!/:/.test(t.s))||(y>=670&&y<=698&&t.x>=100&&t.x<296)||(y>=440&&y<459);
+  if(vz)pg.drawRectangle({x:t.x-1,y:t.y-0.16*t.h,width:t.w+2,height:1.06*t.h,color:K.WHT})});
+ msbMuTable(pg,K,0,rgb(.94,0,0),rgb(1,.851,.863),rgb(.94,0,0));
+ msbMuTable(pg,K,DY,rgb(.05,0,.96),rgb(.745,.843,1),rgb(.05,0,.96));
+ const T=function(v,x,y,sz,al,mw){const s=K.gl(String(v==null?'':v));if(!s)return;let z=sz;if(mw)while(z>6&&K.tw(s,z)>mw)z-=0.25;const w=K.tw(s,z),xx=al==='r'?x-w:x;
+  [0,DY].forEach(function(dy){pg.drawText(s,{x:xx,y:y-dy,size:z,font:K.font,color:K.BLK})})};
+ const md=String(u.date||'').slice(5).replace('-','/');
+ T(u.date,72.5,754.7,9);T(u.n,72.5,737.2,9,'l',222);T(u.ad,72.5,719.5,9,'l',222);if(u.tel)T(u.tel,72.5,701.8,9);
+ if(u.tot)T(won(u.tot),293.2,677.0,20,'r');
+ let ry=639.7;(u.its||[]).slice(0,9).forEach(function(x){T(md,22.1,ry,9);T(x.p,48.5,ry,9,'l',100);T(x.s,152.5,ry,9,'l',96);T(String(x.q),284.5,ry,9,'r');
+  if(x.u)T(won(x.u),343.4,ry,9,'r');if(x.a)T(won(x.a),571.4,ry,9,'r');ry-=15});
+ T('수량총계',48.5,ry,9);T(String(u.qty||0),284.5,ry,9,'r');
+ if(u.tot)T(won(u.tot),156.3,467.4,9,'r');
+ T(String(u.memo||'')+(u.tot?'  (합계 '+won(u.tot)+'원 · 부가세 포함)':''),24.4,447.5,9,'l',430);
+ return pg}
 function msbMissTxt(o){return o.n+' (전표일자 '+md(o.od)+', '+(o.qty||0)+'개'+(o.memo?', 적요 «'+String(o.memo).slice(0,40)+'»':'')+')'}
 /* PDF 전표의 품목 줄 중 배차 명세서(광일 줄)에 없는 것 — 거래처·날짜·품목·수량으로 맞추고 남는 줄 */
 function msbMissLines(units){
  const z=function(t){return String(t||'').replace(/\s+/g,'')},used=new Set(),out=[];
  const byD={};RAW.forEach(function(l){if(l&&!l.sj&&!l._tmp)(byD[l.d]=byD[l.d]||[]).push(l)});
- units.forEach(function(u){if(!u.ok||!u.n||!(u.its||[]).length)return;const D=u.date;if(!D)return;
+ units.forEach(function(u){if(!u.ok||u.mu||!u.n||!(u.its||[]).length)return;const D=u.date;if(!D)return;
   const un=z(u.n),same=function(n){const a=z(n);return a===un||(un.length>=6&&a.indexOf(un)===0)||(a.length>=6&&un.indexOf(a)===0)};
   const L=(byD[D]||[]).filter(function(l){return same(l.n)});
   const nm=L.length?L[0].n:(resolveCust(un)||u.n);
@@ -7284,6 +7383,9 @@ async function msbRun(bytes,name,onlyNew,coversOnly){
   /* 적요 «25일출고» — 전표일자가 아니라 출고일 묶음에 (2026-11-25) */
   const op=msbOutPrep(units),d=op.D||SEL;
   if(!op.only)try{const pl=await msbOutPull(bytes,d,units);bytes=pl.bytes;MSB.miss=pl.miss;MSB.pullN=pl.n}catch(e){console.warn('출고일 전표 붙이기 실패',e)}
+  /* 무자료 직접 추가 건 — sERP 에 없어 사이트가 거래명세표를 그려 넣는다 (2026-12-01). 그날 전체를 묶을 때만(한두 장 «도장찍기» 에는 안 넣음) */
+  MSB.muN=0;MSB.muTxt='';
+  if(/^sERP /.test(name||'')||units.filter(function(u){return u.ok}).length>=10){const mu=msbMuUnits(d);if(mu.length){units=units.concat(mu);MSB.muN=mu.length;MSB.muTxt=mu.map(function(u){return u.n+(u.tot?' '+won(u.tot)+'원':'')}).join(', ')}}
   const all=units.filter(function(u){return u.ok}).length;
   /* 주소 끝 번호표를 외운다 → 배차를 다시 짜서(자동으로 잡힌 것만 바뀜) 그 동선으로 찍는다 (2026-11-04 사장님 «번호표 써») */
   {let nt=0;units.forEach(function(u){if(!u.ok||!u.rtag)return;const r='r'+u.rtag;if(!RID[r])return;const k=String(u.n||'').replace(/\s+/g,'');if(TAGRT[k]!==r){TAGRT[k]=r;nt++}});
