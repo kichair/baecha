@@ -1420,7 +1420,24 @@ function padKey(n){return String(n||'').replace(/\s+/g,'')}
    {건열쇠:{m, s:적을 때 삼정 품목 지문, e:적을 때 어림 대수, ts}} — m 0 은 지운 것. 나중에 적은 쪽이 남는다 */
 let SJM=LSU('_sjm',{});
 let SJI=LSU('_sji',{});if(!SJI||typeof SJI!=='object'||Array.isArray(SJI))SJI={};
-let SJD=LSU('_sjd',{});if(!SJD||typeof SJD!=='object'||Array.isArray(SJD))SJD={};   /* 삼정 전표의 배송지 → 그 건의 목적지 (2026-12-01) */   /* 품목마다 사람이 넣은 의자 환산 (2026-12-01) */
+let SJD=LSU('_sjd',{});if(!SJD||typeof SJD!=='object'||Array.isArray(SJD))SJD={};
+let CATD=LSU('_catd',{});if(!CATD||typeof CATD!=='object'||Array.isArray(CATD))CATD={};   /* 카다로그 나간 곳 {거래처: {d:전표일자, ts}} (2026-12-01) */
+const CAT_D='2026-12-03',CAT_LIST=["(주)인퍼스(당진)1","(주)가구뱅크(시흥)","(주)그루터기","(주)유일사무용가구(안양)1","(주)코아테크코리아화성1공장","(주)하나로퍼니처(구-가구쇼)","(주)현대토탈퍼니처2","YES디자인(수원상사)","가구랑","가구랜드(안산)","가구클럽1","가온사무용가구(이천리드3)","국제사무용가구(이천)1","금강사무가구(안산)2","금강사무용가구(안양)","금성강철사무용가구(안산)3","기가퍼스(이팀스2)2","뉴플러스퍼니처(분당현대)","다빈치(안산)1","대광기업사2","대방사무용가구(시흥)","대성가구(동탄)","대성사무용가구(성남)1성남대성","대신사무용가구(춘천)","대신산업","대우가구산업(천안)","대한사무용가구(광주)3","대한사무용가구(구:음성우드메탈)","대한사무용가구(시흥)2","대한사무용가구(안양)","대한사무용가구(의왕)1","대한사무용중역가구","대한오에이(OA)","더블유퍼니처(구.메리트사무용가구)1","동방사무용가구","동양가구앤갤러리퍼니처(봉담)","동양기업(시흥)","동양사무용가구(광주)1","동양사무용가구(대전)1","동양사무용가구(수원)","동양사무용가구(의왕동양)1","동양사무용가구(청북동양)","동양퍼니처","디자인가구(시흥동양시흥디자인)","라인FS(군포라인)2","라인시스템가구(시디즈안양동안점)1","리드사무용가구(이천)1","모든퍼니처","비즈토탈사무용가구(봉담한국2)","빈센트가구(안산신금강제2매장)1","삼성OA가구","삼성사무용가구(평택삼성)","삼진종합가구-(구)삼진사무용(성남)1","새천년사무용가구(화성)3","선경사무용가구(안산)1","선진사무용가구(안산)2","숲애가구","시화가구공단1","시흥예스퍼니처1","신금강가구(안산)1","신동양사무유통(대전)","신진사무용가구(천안)","씨엘사무용가구","아산사무용유통","아시아사무용가구(춘천)","아이비시스템","압도적인제안(어정상일리베)","앤터산업(안산앤터)1","에스앤케이퍼니처(가구뱅크3)","에스에스가구(구:대전에스에스)","에이원사무용가구(광주)1","에이플러스디자인(어정)","예담","오산가구할인매장1","오피스플래너(안산이동동양)2","원주사무용가구(구:원주의자백화점)","월드사무용가구(구성남월드)","유진사무용가구","은창가구","이레사무용가구(대전)3","인토스사무용가구(봉담)2","인퍼스사무용가구(의왕)1","제일사무용가구(광주)1","제일사무용가구(수원)","제일종합사무용가구(안산)1","조셉하우스(바로크가구)","조아스가구(봉담)1","종합사무용가구(음성)","주식회사네오오피스","주식회사다온(봉담대한2)","주식회사버튼","주식회사아이콘가구","주식회사토템제이앤씨(구안산토템산업)1","주식회사파피아","주식회사퍼프(퍼니처프렌즈2)","주식회사제일가구플러스(천안)","주식회사퍼니쉬","중부사무용가구","중앙OA사무가구(여주)","청송사무용가구(청주)","크로바사무용가구(군포크로바)","킹사무용업소용가구(수원)1","태경시스템(수원)@","태광","태성사무용가구(안산)1","태평양사무용가구(화성)1","토템사무용가구(봉담)1","토투스(안양)1","파란(시흥)(구:개포파란)","파트너시스템가구(광주퍼스텍)","플렉스(구:어정삼익)","하나로사무용가구(광주하나로)1","한국사무용가구(봉담)1","한국인터넷가구생산자협동조합","한라사무용가구(시화)","한솔가구(홍성군)2","현대가구산업(평택)","현대사무용가구-(안산이동)","현대사무용가구(안산)","현대사무용가구(의왕)1","현대사무용가구(해창리)","현대사무용가구본사(예스)2","현대사무용가구본점2(구:시흥현대)2","현대종합사무용가구(봉담)","홍진ENG","(주)대산디에프","(주)동양오에이퍼니처(사당동양OA2)","(주)세종사무용가구(방배)1*","(주)시대사무용가구1","(주)텐데이즈1","(주)토퍼스퍼니쳐(역삼)","(주)현대오에이퍼니처(방배)1","DC금성가구(사당)","㈜리프오피스(사당)1","가구365(구;가구가격공정)","가구토피아","거목사무용가구(사당)1","고려eoa사무용가구(사당)","대교사무용가구(사당)","대림하이퍼스가구(영동)1","대한유통(도곡)1","더베스트사무용가구(역삼)1","동서사무용가구(구사당동서)","동송가구(사당)1","동양사무용가구(논현동)1","라노스사무용가구(도곡)*","멤버스디자인가구","몬드리안(주)","민성O.A(사당)","베스트가구(사당)1","보람가구(강동)","삼성사무용가구(사당)한미옆2","스마트오피스가구","스타사무용가구(광주)","아모스사무용가구(사당)","아성가구(사당)1","알투오에이퍼니처1","양성시스템퍼니처","에스앤제이가구(완두콩2)","에프시스템","에프엔씨퍼니처(가구복덕방)3","영광사무용가구(사당)2","오빙스토어(퍼니퍼니2)","오성사무용가구(양재)","오피스플랜","워커퍼니처*","유성사무용가구(내곡)2","유신디자인사무용가구(사당)","으뜸퍼니처(문정동)메일꼭넣어주세요","이루오에이퍼니처","이수가구주식회사1","주식회사공간오피씨(공간사무가구2)","주식회사모던오피스","주식회사심플즈(구:네오스코리아)","주식회사토탈지원(구:지원상사)","주식회사포인플랜","주식회사대신사무용가구(사당)1","지오퍼스(GIOFUS)","청풍대영1","퍼니퍼니","프라임I.F(면목동)1","플랜비3","하이템퍼니처(사당하이파)1","한미사무용가구(사당)2","한미시스템","한양가구(사당)","현대가구(사당대현대)1","(주)퍼니럭스","(주)퍼니처셀(이노스)","광일퍼니처(윤광)2","대우디자인가구(구:가좌대우)","대풍종합가구(학익)","더존퍼니처(구월)1","도레미가구공예(도레미가구)1","동양사무용가구(인천)","리바트사무용가구(인천)","삼정퍼시스(학익)2","새천년사무용가구(주안)","선우상사(서구)","성신(부천점)-도화성신1","성신(서구점)-도화성신21","성신(연수점)-도화성신","세이갤러리(Say갤러리)1","솔로몬가구(경서)1","시티가구(남동)","아이디에스(IDS)퍼니쳐","아이엠(IM)퍼니처","아이원퍼니처(인천)-구안산아이원","아이플러스","엔트라","월드사무용가구","월드사무용가구(남동)1","위드퍼스(동구점)","인성(계산)2","인천사무용가구1","인프라인(대곡동)","주식회사네오스페이스(송도)","주식회사더인","주식회사류씨은","주식회사월드사무용(가좌)1","주식회사진영가구(인천)1","주식회사베네치아가구(공촌동)","주식회사오성마이더스","파란들가구(계산)2","파트너사무가구(부평)","퍼시픽사무용가구1","한일코아스(경동)2","(주)가구밀라노1","(주)가구스토어","(주)유림리바트사무용가구","(주)퍼시스아일랜드","고려가구(포천)1","광명철재(중앙)","광진OA퍼니쳐","국제매니아(구-세레스가구)1","금자가구","나라퍼니처(주)","나이스가구(건영나이스)2","네티가구","다산디자인","다온씨앤에프","대영사무용가구(중앙)1","대한가구(중앙시장)","대한사무용가구(수색)1","동양사무용가구(아현)1","두산가구(중앙)","듀오백코리아의정부총판2","사동양철재(구:동양철재)","성원가구(중앙)","스마트코리아(능동광진)3","심플라인사무용가구","어반퍼니쉬(UrbanFurnish)","에이스침대광진점-(구광진듀오백)","우신가구(중앙)","율림가구(중앙)","주식회사신우티엠씨(구:신우바이오텍)","평화사무용가구(경기양주)","현대OA디자인가구(아현현대2매장)","현대가구산업(가평)@","형제가구(중앙)","(주)리싸이클오피스부천점1","(주)삼신양행(오류동)3","(주)티앤제이오피스디자인1","굿퍼니가구1","대진가구사(부천)2","동양O.A사무용가구(부천영림철재)@","동양오에이퍼니처(신월)","동양퍼니처가구(부천)2","동일사무용가구(영등포)1","민트인터내셔날","벤치1","삼신탈렌토가구(영등포)","아모스아인스가구(부천아모스)1","에스엔에스컴퍼니(구:홈앤오피스가구)","엔젤가구(부천1)","영림가구(독산)","온스마일(구:부천아모스)2","유엔씨사무용가구1","주식회사웰스라움(구:관악퍼스트)1","코아트","탈렌토가구","티앤제이오피스(2매장)","한국사무용가구(영등포)1@","한성강철가구(구로)","현대사무용가구(가양)1","(주)상도가구(김포)1","김포종합가구","대신사무용가구(일산)","대한사무용가구(일산3)","동서가구(식사리금강)","동양사무용가구(구:일산신동양)","사계절공간연출(파주)2","삼성가구(마송)@","승진사무용가구(김포)","아르누보가구(김포)1","아모스아인스가구(일산)2","전수현가구갤러리","제일사무용가구(김포)2","주식회사한국퍼니처","주식회사엠비가구","지오퍼니처(구:지오사무용가구)","파미무역","풍산시스템(화전)2","피닉스사무용가구(파주)@","하나로사무용가구(일산1)1","(주)퍼시스비전오씨센터","㈜영신퍼니처(을지)1","㈜평화가구(을지)","노루표가구(을지)","대명가구","동성철재1","동안시스템(주)/을지로","동양오에이퍼니처(을지)","박강일오피스컨설턴트","보배가구(을지)1","삼신토탈퍼니처(을지)2","서경가구(을지)1","엘퍼스(을지크로바)1","엠아이퍼니처","영신가구(을지)1","인트로가구(신당동)1","제이제이시스템","주식회사오피스랩(구:퍼스이앤피)2","주식회사을지리바트(구:을지퍼니엠)","화인퍼니처(을지)1","비즈니스사무용가구","신동양사무용가구(충주)","한양디자인가구(중앙)","월드가구(용현)","정도디자인가구"],CAT_SET=new Set(CAT_LIST);
+function catKey(n){const a=String(n||'').replace(/\s+/g,'');if(!a)return '';if(CAT_SET.has(a))return a;if(a.length<6)return '';
+ const m=CAT_LIST.filter(function(L){return L.indexOf(a)===0||(L.length>=6&&a.indexOf(L)===0)});return m.length===1?m[0]:''}   /* 전표에 이름이 잘려 찍힌 것 — 하나로만 맞을 때 */
+/* 이번 묶음에서 «카다로그 1» 을 적을 전표 — 거래처마다 첫 전표 하나 */
+function msbCatMark(units){const seen={},out=[],skip=[];
+ units.forEach(function(u){u.cat=0;if(!u.ok||u.mu||!u.date||u.date<CAT_D||u.g==='x'||u.jik)return;
+  const k=catKey((u.o&&u.o.n)||'')||catKey(u.n);if(!k||seen[k])return;
+  const c=CATD[k];if(c&&c.d&&c.d!==u.date&&!(u.moved&&u.moved===c.d))return;   /* 이미 다른 날 전표에 나감 */
+  const pi=u.pages.length-1,by=(u.botYs||[])[pi],sy=(u.sumYs||[])[pi];let pos=null;
+  if(by==null)pos={x:47.5,y:639.7};else if(by-15>=503)pos={x:47.5,y:by-15};else if(sy!=null)pos={x:151.7,y:sy};   /* 빈 줄이 없으면 «수량총계» 줄의 비고 칸 */
+  if(!pos){skip.push(u.n);return}
+  seen[k]=1;u.cat=1;u.catK=k;u.catPos=pos;out.push(u)});
+ MSB.cat=out.map(function(u){return u.n});MSB.catSkip=skip;
+ MSB.catN=Object.keys(CATD).filter(function(k){return CATD[k]&&CATD[k].d&&!seen[k]}).length+out.length;return out}
+function msbCatDone(units){let ch=false;units.forEach(function(u){if(!u.cat||!u.catK)return;const c=CATD[u.catK];if(!c||c.d!==u.date){CATD[u.catK]={d:u.date,ts:Date.now()};ch=true}});
+ if(ch){save();if(!window.NOPUSH)syncPush()}}   /* 삼정 전표의 배송지 → 그 건의 목적지 (2026-12-01) */   /* 품목마다 사람이 넣은 의자 환산 (2026-12-01) */
 const SJM_ROW=0.6,SJM_RQ=12,SJM_KEEP=200*864e5;
 function sjmFull(d){return capBase(d)/SJM_RQ*SJM_ROW}   /* 한 차 = 60개 → 3.0m (11/26 전표까지는 55개 → 2.75m) */
 if(!SJM||typeof SJM!=='object'||Array.isArray(SJM))SJM={};
@@ -1941,7 +1958,7 @@ let SAVEERR=0;
 function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){SAVEERR++;console.warn('저장 실패',KEY+k,e)}};
  const SU=(k,v)=>{try{localStorage.setItem(UKEY+k,JSON.stringify(v))}catch(e){SAVEERR++;console.warn('저장 실패',UKEY+k,e)}};
  S('',ASSIGN);S('_s',ST);S('_card',CARD);rawStore();S('_rawv',RAWV);S('_op',OPEN);
- SU('_jbn',JBN);cdrvClear();SU('_drvh',DRVH);SU('_trph',TRPH);SU('_rt2',RT2);SU('_dov',DRVOV);SU('_l',LEARN);SU('_do',DOVR);SU('_cu',CUSTOM);SU('_dv',DRVS);SU('_c',CAPS);SU('_sq',SEQ);SU('_seqf',SEQF);SU('_sql',SEQL);SU('_fe',FEE);SU('_dv2',DRV2);SU('_capu',CAPU);SU('_trip',TRIP);SU('_wxd',WXD);SU('_wxr',WXR);SU('_rno',RNO);SU('_rwm',RWMK);SU('_as',ASV);SU('_note',NOTE);SU('_seen',SEEN);SU('_asg',ASGK);SU('_stk',STK);SU('_asgv',ASGV);SU('_inbs',INBS);SU('_itx',ITX);SU('_tagrt',TAGRT);SU('_padr',PADR);SU('_sjm',SJM);SU('_sji',SJI);SU('_sjd',SJD);SU('_jnt',JNT);SU('_jnm',JNM);
+ SU('_jbn',JBN);cdrvClear();SU('_drvh',DRVH);SU('_trph',TRPH);SU('_rt2',RT2);SU('_dov',DRVOV);SU('_l',LEARN);SU('_do',DOVR);SU('_cu',CUSTOM);SU('_dv',DRVS);SU('_c',CAPS);SU('_sq',SEQ);SU('_seqf',SEQF);SU('_sql',SEQL);SU('_fe',FEE);SU('_dv2',DRV2);SU('_capu',CAPU);SU('_trip',TRIP);SU('_wxd',WXD);SU('_wxr',WXR);SU('_rno',RNO);SU('_rwm',RWMK);SU('_as',ASV);SU('_note',NOTE);SU('_seen',SEEN);SU('_asg',ASGK);SU('_stk',STK);SU('_asgv',ASGV);SU('_inbs',INBS);SU('_itx',ITX);SU('_tagrt',TAGRT);SU('_padr',PADR);SU('_sjm',SJM);SU('_sji',SJI);SU('_sjd',SJD);SU('_catd',CATD);SU('_jnt',JNT);SU('_jnm',JNM);
  const diff=(cur,base)=>{const o={};for(const k in cur)if(cur[k]!==base[k])o[k]=cur[k];return o};
  const AB=Object.assign({},ADDR_DB,(typeof BUILTIN!=='undefined'?BUILTIN.A:{}));
  SU('_ad',diff(ADDR,AB));SU('_gp',diff(GRP,BUILTIN.G));SU('_tel',diff(TEL,BUILTIN.T));
@@ -1950,7 +1967,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261201q';
+const APPVER='20261201r';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -1972,10 +1989,10 @@ const SB_URL=localStorage.getItem('SB_URL')||'https://api.kwangilchair.com/p/sb'
 const SB_REAL=/\.supabase\.co/.test(SB_URL);   /* 진짜 Supabase 면 실시간(websocket), 우리 서버면 1분 되물음 */
 const SB_KEY=localStorage.getItem('SB_KEY')||'UOFDJ--4Oe3RFnlEbp5eOX9w';   /* 조회API 배차열쇠와 같아야 한다 */
 let SB=null,SB_ON=false,pushT=null,applying=false,NEEDPUSH=0;
-const SHARE=['','_s','_card','_dov','_l','_do','_cu','_dv','_c','_raw','_fe','_ad','_gp','_tel','_wxd','_rno','_rwm','_as','_note','_asg','_stk','_asgv','_inbs','_ycb','_seqf','_itx','_cts','_sja','_tagrt','_padr','_jnt','_jnm','_sjm','_sji','_sjd'];
+const SHARE=['','_s','_card','_dov','_l','_do','_cu','_dv','_c','_raw','_fe','_ad','_gp','_tel','_wxd','_rno','_rwm','_as','_note','_asg','_stk','_asgv','_inbs','_ycb','_seqf','_itx','_cts','_sja','_tagrt','_padr','_jnt','_jnm','_sjm','_sji','_sjd','_catd'];
 function snap(){const o={};
  o['']=ASSIGN;o['_s']=ST;o['_card']=CARD;o['_dov']=DRVOV;o['_l']=LEARN;o['_do']=DOVR;
- o['_jbn']=JBN;o['_drvh']=DRVH;o['_trph']=TRPH;o['_rt2']=RT2;o['_cu']=CUSTOM;o['_dv']=DRVS;o['_c']=CAPS;o['_raw']=window.MSB_TMP?RAW.filter(function(l){return !l._tmp}):RAW;o['_fe']=FEE;o['_dv2']=DRV2;o['_sq']=SEQ;o['_seqf']=SEQF;o['_sql']=SEQL;o['_capu']=CAPU;o['_trip']=TRIP;o['_wxd']=WXD;o['_wxr']=WXR;o['_rno']=RNO;o['_rwm']=RWMK;o['_as']=ASV;o['_note']=NOTE;o['_seen']=SEEN;o['_asg']=ASGK;o['_stk']=STK;o['_asgv']=ASGV;o['_inbs']=INBS;o['_ycb']=YCB;o['_cts']=CTS;o['_sja']=SJA;o['_itx']=ITX;o['_tagrt']=TAGRT;o['_padr']=PADR;o['_sjm']=SJM;o['_sji']=SJI;o['_sjd']=SJD;o['_jnt']=JNT;o['_jnm']=JNM;
+ o['_jbn']=JBN;o['_drvh']=DRVH;o['_trph']=TRPH;o['_rt2']=RT2;o['_cu']=CUSTOM;o['_dv']=DRVS;o['_c']=CAPS;o['_raw']=window.MSB_TMP?RAW.filter(function(l){return !l._tmp}):RAW;o['_fe']=FEE;o['_dv2']=DRV2;o['_sq']=SEQ;o['_seqf']=SEQF;o['_sql']=SEQL;o['_capu']=CAPU;o['_trip']=TRIP;o['_wxd']=WXD;o['_wxr']=WXR;o['_rno']=RNO;o['_rwm']=RWMK;o['_as']=ASV;o['_note']=NOTE;o['_seen']=SEEN;o['_asg']=ASGK;o['_stk']=STK;o['_asgv']=ASGV;o['_inbs']=INBS;o['_ycb']=YCB;o['_cts']=CTS;o['_sja']=SJA;o['_itx']=ITX;o['_tagrt']=TAGRT;o['_padr']=PADR;o['_sjm']=SJM;o['_sji']=SJI;o['_sjd']=SJD;o['_catd']=CATD;o['_jnt']=JNT;o['_jnm']=JNM;
  const diff=(cur,base)=>{const d={};for(const k in cur)if(cur[k]!==base[k])d[k]=cur[k];return d};
  o['_ad']=diff(ADDR,BUILTIN.A);o['_gp']=diff(GRP,BUILTIN.G);o['_tel']=diff(TEL,BUILTIN.T);o['_rawv']=RAWV;
  return o}
@@ -2022,6 +2039,10 @@ function applySnap(o){applying=true;try{
  {const T=o['_sjd']&&typeof o['_sjd']==='object'?o['_sjd']:{};
   for(const k in T){const a=T[k],b=SJD[k];if(a&&(+a.ts||0)>(+(b&&b.ts)||0))SJD[k]=a}
   for(const k in SJD){const a=T[k],b=SJD[k];if((+(b&&b.ts)||0)>(+(a&&a.ts)||0)){NEEDPUSH=1;break}}}
+ /* 카다로그 나간 곳 — 거래처마다 나중에 적은 쪽 (2026-12-01) */
+ {const T=o['_catd']&&typeof o['_catd']==='object'?o['_catd']:{};
+  for(const k in T){const a=T[k],b=CATD[k];if(a&&(+a.ts||0)>(+(b&&b.ts)||0))CATD[k]=a}
+  for(const k in CATD){const a=T[k],b=CATD[k];if((+(b&&b.ts)||0)>(+(a&&a.ts)||0)){NEEDPUSH=1;break}}}
  /* 연락처도 칸(사내·운반)별로 나중에 고친 쪽만 남긴다 (2026-10-21) */
  if(o['_cts']&&typeof o['_cts']==='object'){const IC=o['_cts'],IV4=o['_asgv']||{};
   if(!CTS||typeof CTS!=='object')CTS={};
@@ -6817,6 +6838,8 @@ async function msbReadPage(p){
  u.tel='';tc.items.forEach(function(it){if(u.tel)return;const x=it.transform[4],y=it.transform[5];
   if(x>=200||y<694||y>712)return;const m=String(it.str||'').match(/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/);
   if(m)u.tel=m[0].replace(/\s+/g,'')});
+ /* 품목 칸(y500~652)의 맨 아래 글 줄 — 그 아랫줄에 «카다로그 1» 을 적는다 (2026-12-01) */
+ {let by=null,sy=null;tc.items.forEach(function(it){const y=it.transform[5],t=it.str.trim();if(!t||y<500||y>652)return;if(by==null||y<by)by=y;if(/수량\s*(총|합)\s*계/.test(t))sy=y});u.botY=by;u.sumY=sy}
  return u;
 }
 /* 쪽을 전표 단위로 묶는다 — PAGE 2/2 처럼 이어지는 쪽은 앞 전표에 붙인다 */
@@ -6826,8 +6849,8 @@ async function msbParse(bytes){
  for(let i=1;i<=doc.numPages;i++){msbSt('읽는 중 '+i+'/'+doc.numPages+'쪽');
   const u=await msbReadPage(await doc.getPage(i));
   const m=u.pg.match(/(\d+)\s*\/\s*(\d+)/);
-  if(m&&+m[1]>1&&last&&last.n===u.n){last.pages.push(i);last.circs.push(u.circ||[]);last.sig+='+'+u.sig;last.sraws.push(u.sraw);last.core+='+'+u.core;last.qty=(last.qty||0)+(u.qty||0);last.its=(last.its||[]).concat(u.its||[]);if(u.pre!=null)last.pre=u.pre;if(u.memo)last.memo=u.memo;continue}
-  last={n:u.n,ad:u.ad,adw:u.adw,adx:'',date:u.date,memo:u.memo,pre:u.pre,tot:u.tot,tel:u.tel||'',qty:u.qty||0,its:u.its||[],rtag:u.rtag||0,ok:/거래명세표/.test(u.title)&&!!u.n,sig:u.sig,sraws:[u.sraw],core:u.core,circs:[u.circ||[]],pages:[i],sugi:/수기\s*전표/.test((u.ad||'')+' '+(u.memo||''))};units.push(last)}   /* 주소뿐 아니라 적요의 «수기전표» 도 (2026-11-04 진성상사) */
+  if(m&&+m[1]>1&&last&&last.n===u.n){last.pages.push(i);last.circs.push(u.circ||[]);last.sig+='+'+u.sig;last.sraws.push(u.sraw);last.core+='+'+u.core;last.qty=(last.qty||0)+(u.qty||0);last.its=(last.its||[]).concat(u.its||[]);if(u.pre!=null)last.pre=u.pre;if(u.memo)last.memo=u.memo;last.botYs.push(u.botY);last.sumYs.push(u.sumY);continue}
+  last={n:u.n,ad:u.ad,adw:u.adw,adx:'',date:u.date,memo:u.memo,pre:u.pre,tot:u.tot,tel:u.tel||'',qty:u.qty||0,its:u.its||[],rtag:u.rtag||0,ok:/거래명세표/.test(u.title)&&!!u.n,sig:u.sig,sraws:[u.sraw],core:u.core,circs:[u.circ||[]],pages:[i],botYs:[u.botY],sumYs:[u.sumY],sugi:/수기\s*전표/.test((u.ad||'')+' '+(u.memo||''))};units.push(last)}   /* 주소뿐 아니라 적요의 «수기전표» 도 (2026-11-04 진성상사) */
  MSB_NP=doc.numPages;
  try{doc.destroy()}catch(e){}
  return units;
@@ -6860,6 +6883,8 @@ function msbSummary(){
   +((MSB.miss||[]).length?'<div style="color:#c0392b;font-weight:800;margin-top:4px">⚠ 이날 출고인데 전표가 없는 건 '+MSB.miss.length+'건 — '+MSB.miss.map(function(o){return esc(msbMissTxt(o))}).join(' · ')+' → sERP 에서 그 전표일자로 이 전표만 PDF 로 뽑아 «📄 광일 파일 도장찍기» 로 올려 주세요 (출고일 동선으로 찍힙니다)</div>':'')
   +(MSB.pullN?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">전표일자가 다른 출고일 전표 '+MSB.pullN+'건을 그 날짜 명세표에서 찾아 넣었습니다</div>':'')
   +((G.find(function(g){return g.id==='we'})||{units:[]}).units.length?'<div style="color:#b45309;font-weight:800;margin-top:4px">주말·휴일 도착 '+G.find(function(g){return g.id==='we'}).units.length+'건 — 동선 묶음과 따로 모았습니다 (차를 미리 잡을 것): '+G.find(function(g){return g.id==='we'}).units.map(function(u){return esc(u.n)+' ['+mdw(u.wk)+']'}).join(' · ')+'</div>':'')
+  +((MSB.cat||[]).length?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">카다로그 1 — '+MSB.cat.length+'곳 전표에 적었습니다 (지금까지 '+(MSB.catN||0)+'/'+CAT_LIST.length+'곳): '+esc(MSB.cat.join(' · '))+'</div>':'')
+  +((MSB.catSkip||[]).length?'<div style="color:#c0392b;font-weight:800;margin-top:4px">⚠ 카다로그 — 품목 칸이 꽉 차 못 적은 곳: '+esc(MSB.catSkip.join(' · '))+'</div>':'')
   +(MSB.muN?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">무자료 직접 추가 '+MSB.muN+'건 — 사이트가 거래명세표를 그려 넣었습니다: '+esc(MSB.muTxt||'')+'</div>':'')
   +' · 같은 내용이 묶음 PDF 맨 앞 장(보고)에도 찍힙니다</div>';
 }
@@ -7123,6 +7148,8 @@ async function msbBuild(bytes,groups,coversOnly){
   {const cells=[['전표',S.total+'건'],['장수',S.inPages+'장'],['의자',S.qty+'개'],['동선 묶음',S.routed.length+'건'],['찾으러옴',S.pick.length+'건'],['미배차',S.un.length+'건'],['뺀 것',S.x.length+'건'],['장수 대조',S.good?'맞음':'!! '+(S.inPages-S.outPages)+'장 빠짐']],w=TWD/cells.length;
    cells.forEach(function(c,i){tBox(C.cv,LM+w*i,C.y,w,17,BGH,LND,.7);tTxt(C.cv,[c[0]],9.5,LM+w*i,C.y,w,17,'c');
     tBox(C.cv,LM+w*i,C.y-17,w,27,i===7?(S.good?rgb(.92,.98,.94):rgb(1,.93,.92)):WHT,LND,.7);let z=14;while(z>7&&tw(c[1],z)>w-6)z-=.5;tTxt(C.cv,[c[1]],z,LM+w*i,C.y-17,w,27,'c',i===7?(S.good?rgb(.05,.5,.25):RED):(i===5&&S.un.length?RED:BLK))});C.y-=44+9}
+  if((MSB.cat||[]).length)box('카다로그 1 — '+MSB.cat.length+'곳 전표의 품목 칸 맨 아래에 적었습니다 (한 곳에 한 번 · 지금까지 '+(MSB.catN||0)+'/'+CAT_LIST.length+'곳): '+MSB.cat.join(', '),rgb(.93,.96,1),rgb(.1,.35,.75));
+  if((MSB.catSkip||[]).length)box('!! 카다로그 — 품목 칸이 꽉 차 못 적은 곳 (손으로 적어 주세요): '+MSB.catSkip.join(', '),rgb(1,.95,.94),RED);
   if(MSB.muN)C.cv.drawText(fit('무자료 직접 추가 '+MSB.muN+'건은 사이트가 거래명세표를 그려 넣었습니다'+(MSB.muFail?' — !! 틀로 쓸 전표가 없어 장은 못 그림':'')+' — '+(MSB.muTxt||''),8.5,TWD),{x:LM,y:C.y-4,size:8.5,font:font,color:MSB.muFail?RED:rgb(.12,.36,.72)}),C.y-=12;
   if(MSB.tmpN)C.cv.drawText('배차 자료에 아직 없던 전표 품목 '+MSB.tmpN+'줄도 적재에 넣어 나눴습니다 (묶을 때 PDF 기준).',{x:LM,y:C.y-4,size:8.5,font:font,color:GRY}),C.y-=12;
   {const we=(groups.find(function(g){return g.id==='we'})||{units:[]}).units;
@@ -7351,6 +7378,11 @@ async function msbBuild(bytes,groups,coversOnly){
     if(u.jik){const w=tw('직납',11)+12;
      pg.drawRectangle({x:fx,y:792+SUP,width:w,height:23,borderColor:BLU,borderWidth:1.5});
      pg.drawText('직납',{x:fx+6,y:799+SUP,size:11,font:font,color:BLU})}
+    /* 카다로그 1 — 품목 칸 맨 아래 빈 줄에, 위·아래 반쪽 다 (2026-12-01 강현아님) */
+    if(u.cat&&u.catPos&&!u.mu&&pi===u.pages.length-1){const P=u.catPos,t='카다로그',w9=tw(t,9);
+     [0,413].forEach(function(dy){pg.drawText(t,{x:P.x,y:P.y-dy,size:9,font:font,color:BLK});
+      if(P.x<100)pg.drawText('1',{x:286-tw('1',9),y:P.y-dy,size:9,font:font,color:BLK});else pg.drawText('1',{x:P.x+w9+6,y:P.y-dy,size:9,font:font,color:BLK});
+      pg.drawEllipse({x:P.x+w9/2,y:P.y+3.2-dy,xScale:w9/2+4,yScale:7.5,borderColor:RED,borderWidth:1.3})})}
    })});
  });
  /* 맨 뒤 — 뺀 전표 */
@@ -7628,6 +7660,7 @@ async function msbRun(bytes,name,onlyNew,coversOnly){
   window.MSB_WD=d;let groups;try{groups=msbClass(units)}finally{window.MSB_WD=null}
   try{await msbDlvRead(bytes,units)}catch(e){console.warn('배송지 읽기 실패',e)}
   try{await msbMarkMoved(units)}catch(e){console.warn('이미 찍은 전표 찾기 실패',e)}
+  try{msbCatMark(units)}catch(e){console.warn('카다로그 표시 실패',e)}
   var pdf=await msbBuild(bytes,groups,coversOnly);
   MSB.units=units;MSB.groups=groups;
   }finally{if(window.MSB_TMP){RAW=RAW.filter(function(l){return !l._tmp});window.MSB_TMP=0;build();if(window.MSB_TMPQ){window.MSB_TMPQ=0;if(!window.NOPUSH)syncPush()}}}MSB.coversOnly=!!coversOnly;MSB.outName=(coversOnly?'거래명세표_보고_':'거래명세표_동선별_')+d+(onlyNew?'_추가':'')+'.pdf';
@@ -7636,6 +7669,7 @@ async function msbRun(bytes,name,onlyNew,coversOnly){
   msbSt('');render();msbDown();
   /* 내려받은 뒤 지문을 적어 둔다 — 전체 묶기는 새로 쓰고, 추가분은 보탠다. 보고서만 뽑은 것은 기록 안 함 */
   if(!coversOnly)try{const oks=units.filter(function(u){return u.ok});await msbDoneSet(d,oks.map(function(u){return u.sig}),!onlyNew&&!op.only,oks.map(function(u){return String(u.n||'').replace(/\s+/g,'')}),oks.reduce(function(m,u){if(u.g!=='x'&&u.core)m[u.core]=u.pre==null?null:u.pre;return m},{}))}catch(e){console.warn('묶은 기록 저장 실패',e)}
+  if(!coversOnly)try{msbCatDone(units)}catch(e){console.warn('카다로그 기록 실패',e)}
  }catch(e){console.error(e);msbSt('⚠ '+(e&&e.message||e))}
 }
 /* ===== 삼정 거래명세서 도장찍기 (2026-12-01 강현아님) =====
