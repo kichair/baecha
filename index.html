@@ -974,6 +974,7 @@ input.sjmin.est{border-color:#b8c5d3;color:#33475c;background:#fff}
 .rptb.rpsp2 .rpsok{color:#0f7a43;font-weight:800}
 .rptb.rpsp2 tr.rpsf td{background:#effaf3}.rptb.rpsp2 tr.rpsfn td{background:#f4f6f8;color:#6b7c8c}
 .rpsnt{font-size:11.5px;color:#6b7c8c;margin-top:5px;line-height:1.5}
+.rptb.rpsp2 th small.rpsth{display:block;font-size:10.5px;font-weight:700;opacity:.9}
 .sjit{display:flex;align-items:center}.sjin{flex:1;min-width:0}.sjai,.sjhu{flex:0 0 58px;border-left:1px solid #d5dee8;text-align:center;font-size:14.5px;color:#4f6072;padding:1px 4px;align-self:stretch;display:flex;align-items:center;justify-content:center}.sjai{font-weight:700}
 input.sjhi{width:56px;font-size:15.5px;font-weight:800;padding:2px 5px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;color:#0f5f37;background:#fff;box-sizing:border-box}input.sjhi.on{border-color:#0f8a5f;background:#ecfdf3}
 .sjhh{float:right;display:inline-flex;font-size:12.5px;font-weight:700}.sjhh i{font-style:normal;width:58px;text-align:center;border-left:1px solid rgba(255,255,255,.45)}
@@ -1939,7 +1940,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261201j';
+const APPVER='20261201k';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -4192,6 +4193,8 @@ function vehNm(n){const v=vehOf(n);return v==='3.5톤'?'3.5톤':v==='호로'?'1�
 function vehCap(n,d){const v=vehOf(n);return v==='3.5톤'?Math.round(cap35(d)*capBase(d)):v==='호로'?HORO_CHAIR_CAP:capBase(d)}
 /* 남는 기사 · 2차 자리 */
 function rpSpare(today){const D=SEL,used={};
+ const rn=ROUTES.filter(function(r){return /^r\d+$|^rw$/.test(r.id)}),r2t=String(D)>=R1ONLY_D?rn.filter(function(r){return !R1ONLY[r.id]}).map(function(r){return r.id.slice(1)}).join('·')+'동선':'',
+  r1t=rn.filter(function(r){return R1ONLY[r.id]}).map(function(r){return r.id==='rw'?'수요일':r.id.slice(1)}).join('·')+'동선';
  today.forEach(function(o){const r=ASSIGN[o.i];if(!r||!RID[r]||r==='jn'||r==='nb'||ST[o.i]==='del')return;const d=effDrv(o);if(d)used[d]=1});
  const kOf=function(n){return DRV_NOTE[n]?3:vehOf(n)==='3.5톤'?2:vehOf(n)==='호로'?1:0};
  const free=DRVS.map(function(d){return d[0]}).filter(function(n){return n&&!/^용차/.test(n)&&!used[n]}).sort(function(a,b){return kOf(a)-kOf(b)});
@@ -4208,9 +4211,9 @@ function rpSpare(today){const D=SEL,used={};
    +'<td class="rpsl">'+(z.rt2.length?rt(z.rt2):'<span class="rpsok">없음</span>')+'</td>'
    +'<td class="rpsrm">'+Math.round(room*100)+'%<small>의자 약 '+ch+'개'+(vehOf(z.n)==='호로'?' · 가구 위주':'')+'</small></td></tr>'});
  if(!rows)return '';
- const nt=[];if(LP){if((LP.no2||[]).length)nt.push('2차 안 도는 기사: '+LP.no2.join('·'));if((LP.dawn||[]).length)nt.push('9·10동선 기사(새벽 출발, 2차 없음): '+LP.dawn.join('·'));if((LP.jdi||[]).length)nt.push('조달 설치하는 기사: '+LP.jdi.join('·'))}
+ const nt=[];if(r2t)nt.push('2차는 '+r2t+'만 갈 수 있어요 — '+r1t+'은 1차만 (11/30 규칙)');if(LP){if((LP.no2||[]).length)nt.push('2차 안 도는 기사: '+LP.no2.join('·'));if((LP.dawn||[]).length)nt.push('9·10동선 기사(새벽 출발, 2차 없음): '+LP.dawn.join('·'));if((LP.jdi||[]).length)nt.push('조달 설치하는 기사: '+LP.jdi.join('·'))}
  return '<div class="rpovh rpsh">남는 기사 · 2차 자리</div><div class="rpwrap"><table class="rptb rpov rpsp2"><colgroup><col style="width:128px"><col style="width:76px"><col><col><col style="width:128px"></colgroup>'
-  +'<tr><th>기사</th><th>차</th><th>1차 (동선 · 적재)</th><th>2차 (동선 · 적재)</th><th>남는 자리</th></tr>'+rows+'</table></div>'
+  +'<tr><th>기사</th><th>차</th><th>1차 (동선 · 적재)</th><th>2차 (동선 · 적재)</th><th>남는 자리'+(r2t?'<small class="rpsth">2차는 '+r2t+'만</small>':'')+'</th></tr>'+rows+'</table></div>'
   +'<div class="rpsnt">짐 없는 기사가 맨 위, 그다음 1차만 있거나 2차가 덜 찬 기사 (남는 자리 많은 차례 · 묶음 보고와 같은 셈)'+(nt.length?' · '+esc(nt.join(' · ')):'')
   +' · 명단은 ⋯ → 👤 기사 명단 관리 에 있는 분만 나옵니다</div>'}
 /* 맨 위 — 동선별 한눈에 (묶음 보고 첫 장과 같은 칸) */
@@ -4223,7 +4226,7 @@ function rpOverview(by,tl,today){let rows='';
     +'<td'+(g.ov||!g.nm?' class="rpred"':'')+'>'+(g.ov?'용차 필요':esc(g.nm||'기사 빈칸'))+'</td>'
     +'<td>'+g.items.length+'건</td><td>'+g.q+'개</td>'
     +'<td'+(g.p>100?' class="rpred"':'')+'>'+(g.p==null?'':g.p+'%')+'</td>'
-    +'<td class="rpo7">'+(g.ov?'1차·2차에 못 싣는 분량':g.trip==='2'?'2차':'')+'</td></tr>'})});
+    +'<td class="rpo7">'+(g.ov?(only1(x.id,(list[0]||{}).d||SEL)?'1차만 가는 동선 — 넘친 분량':'1차·2차에 못 싣는 분량'):g.trip==='2'?'2차':'')+'</td></tr>'})});
  return rows?'<div class="dcard rpbox" style="cursor:default"><div class="rpovh">동선별 한눈에</div><div class="rpwrap"><table class="rptb rpov">'
   +'<colgroup><col style="width:168px"><col style="width:66px"><col style="width:96px"><col style="width:58px"><col style="width:64px"><col style="width:58px"><col></colgroup>'
   +'<tr><th>동선</th><th>차</th><th>기사</th><th>전표</th><th>의자</th><th>적재</th><th>비고</th></tr>'+rows+'</table></div>'+rpSpare(today||[])+'</div>':''}
@@ -4238,7 +4241,7 @@ function rpRoute(x,list,tl){if(!list||!list.length)return '';
  let no=0;
  G.forEach(function(g){
   h+='<tr class="rpbar'+(g.ov?' ov':'')+'"><td colspan="6">'
-   +(g.ov?'<b>초과분 (용차 필요)</b>':'<b>'+esc(g.lab)+'</b><span class="rpsp"></span>'+(g.nm?'<b class="rpdv">'+esc(g.nm)+'</b>':'<b class="rpred">기사 빈칸</b>'))
+   +(g.ov?'<b>초과분 (용차 필요)</b>'+(only1(x.id,(list[0]||{}).d||SEL)?'<span class="rpdot">·</span>'+esc(msbRL(x.id))+'은 1차만 가는 동선':''):'<b>'+esc(g.lab)+'</b><span class="rpsp"></span>'+(g.nm?'<b class="rpdv">'+esc(g.nm)+'</b>':'<b class="rpred">기사 빈칸</b>'))
    +'<span class="rpdot">·</span>'+g.items.length+'건<span class="rpdot">·</span>의자 '+g.q+'개'+(g.p==null?'':'<span class="rpdot">·</span>적재 약 '+g.p+'%')
    +(g.ov||x.id==='as'?'':'<span class="rpdur">⏱ 약 '+fmtDur(estRoute(x.id,g.items))+'</span>')+'</td></tr>';
   g.items.forEach(function(o){no++;
