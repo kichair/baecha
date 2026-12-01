@@ -1886,7 +1886,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261201b';
+const APPVER='20261201c';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -5175,7 +5175,7 @@ function ycbCand(all){
  const L=ORDERS.filter(function(o){
   if(ST[o.i]==='del'||ASSIGN[o.i]==='nb')return false;
   if(o.d===D)return true;
-  if(String(D)>=ARR_D&&o.d>D&&o.d<=mnNextBiz(D))return true;   /* 도착일 기준(2026-12) — 그날 상차해 다음 날(금요일이면 토·일·월) 도착하는 건 */
+  if(String(D)>=ARR_D&&o.d<D&&o.d>=arrStartOf(D))return true;   /* 도착일 기준(2026-12) — 월요일 것을 고르면 토·일(휴일) 도착분도 같이 (금요일에 차를 미리 잡게) */
   if(Math.abs(new Date(o.d+'T00:00:00')-new Date(D+'T00:00:00'))>40*864e5)return false;
   return shipDate(o)===D;});
  /* 용차·상차 표기가 있거나, 적요에 적힌 출고일 때문에 다른 날에서 넘어온 건
@@ -5237,10 +5237,23 @@ function ycbRowOf(o){
  const reg=ycRegion(o.memo)||ycGeo(o.memo)||(DD.src==='적요'?ycRegionAny(DD.t):null)||(o.dst?ycRegionAny(o.dst):null)||ycRegion(ADDR[o.n]||'')||ycRegion(o.n)||'';   /* 적요의 도+고을이 거래처 주소보다 먼저 (2026-11-17) */
  const tk=ycbTruckOf(o.memo,o.loadY), f=ycFee(reg,tk.t);
  /* 장부에 그 지역·그 차 실적이 없으면 추정치 — 화면에 표시해 준다 */
- return {d:ycbDate(),ad:o.d,n:o.n,reg:reg,tk:tk.t,tnm:tk.nm,mm:String(o.memo||'').slice(0,120),co:'광일',fee:f.v,est:(f.how==='실적'?0:1),hw:f.how}}   /* d = 상차일(고른 날짜) · ad = 도착일(전표일자, 2026-12~) */
+ const _D=ycbDate(),_rd=(String(_D)>=ARR_D&&o.d&&o.d<_D&&o.d>=arrStartOf(_D))?o.d:_D;   /* 토·일 도착분은 그 도착일로 */
+ return {d:_rd,ad:o.d,n:o.n,reg:reg,tk:tk.t,tnm:tk.nm,mm:String(o.memo||'').slice(0,120),co:'광일',fee:f.v,est:(f.how==='실적'?0:1),hw:f.how}}   /* d = 도착일(고른 날짜, 2026-12~ 전표일자) · ad = 전표일자 */
 /* 용차 날짜 옆 — «2일 상차 → 3일 도착분 · 2일 당착» (2026-12-01 강현아님 «2일상차 3일도착분 or 3일당착 이렇게 써줘 안헤깔리게») */
-function ycbArrTxt(D){if(!D||String(D)<ARR_D)return '';const nb=mnNextBiz(D),a=arrStartOf(nb);
- return mdw(D)+' 상차 → '+(a<nb?mdw(a)+'~'+mdw(nb):mdw(nb))+' 도착분 · '+mdw(D)+' 당착'}
+function ycbArrTxt(D){if(!D||String(D)<ARR_D)return '';const a=arrStartOf(D),p=new Date(a+'T00:00:00');p.setDate(p.getDate()-1);
+ return mdw(ymdOf(p))+' 상차 → '+(a<D?mdw(a)+'~'+mdw(D):mdw(D))+' 도착분 · '+mdw(D)+' 당착'}
+/* 아직 안 잡은(내역서에 안 담은) 용차 — 카드 밑에 말풍선과 함께 (2026-12-01 강현아님 «안잡은 용차내역이 밑에뜨게 부르셔야해요! 이런식으로 말풍선 뜨면서») */
+function ycbTodo(cand){const L=YCBALL?ycbCand(false):cand;if(!L.length)return '';const D=ycbDate();
+ return '<div class="dcard" style="border:2px solid #f59e0b;background:#fffbeb">'
+  +'<div style="position:relative;display:inline-block;background:#f59e0b;color:#fff;font-weight:900;font-size:16px;padding:8px 16px;border-radius:16px;margin:2px 0 14px">🗨 아직 안 잡은 용차 '+L.length+'건 — 부르셔야 해요!'
+  +'<span style="position:absolute;left:26px;bottom:-9px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:9px solid #f59e0b"></span></div>'
+  +'<table style="width:100%;border-collapse:collapse;font-size:13.5px">'
+  +L.map(function(o){const k=cand.indexOf(o),m=String(o.memo||''),st=shipTag(o),tg=m.match(YCB_RE)?m.match(YCB_RE)[0]:(ycbFar(o)?'원거리':'');
+   return '<tr style="border-top:1px solid #fde68a"><td style="padding:6px 4px;white-space:nowrap;color:#b45309;font-weight:800;vertical-align:top">'+mdw(o.d)+' 도착'+(st?'<br><small>'+esc(st)+'</small>':'')+'</td>'
+    +'<td style="padding:6px 4px;vertical-align:top"><b>'+esc(o.n)+'</b>'+(tg?' <span style="display:inline-block;width:auto;font-size:11.5px;background:#fde68a;color:#7a4a00;border-radius:6px;padding:0 5px;margin-left:4px">'+esc(tg)+'</span>':'')+(m?'<div style="font-size:12px;color:#7a5a45;margin-top:2px">'+esc(m.slice(0,90))+'</div>':'')+'</td>'
+    +'<td style="padding:6px 4px;white-space:nowrap;text-align:right;vertical-align:top">'+o.qty+'개 · '+(o.load||0).toFixed(2)+'대</td>'
+    +'<td style="padding:6px 4px;text-align:right;vertical-align:top;white-space:nowrap">'+(k>=0?'<button class="btn" style="padding:4px 10px" onclick="ycbAdd(\''+k+'\')">＋ 담기 ('+esc(ycbCo())+')</button>':'')+'</td></tr>'}).join('')
+  +'</table></div>'}
 function ycbRows(co){ycbFix();return YCB[co||ycbCo()]}
 /* ===== 되돌리기용 자동 보관 (2026-09-02) =====
    내역서를 고치기 직전 상태를 이 PC에만 20번까지 남겨 둔다.
@@ -8099,13 +8112,13 @@ function tabYcb(){
  h+='<div class="ycnote">적요에 <b>용차·상차</b>라고 적힌 건과, 우리 동선이 없는 <b>원거리(강릉·부산·여수 등) 미배차 건</b>을 골라 보여 줍니다. <b>이미 담은 건은 목록에서 빠집니다.</b> 거래일이 달라도 적요에 <b>3일 출고</b> 처럼 적혀 있으면 그날 목록으로 끌어옵니다(★ 표시). 담으면 지역·차종·운임이 자동으로 채워지고, 한 주씩 묶여 <b>결재완료 합계</b>가 붙습니다.<br>'
   +'<span style="color:#a8791d">노란 운임 칸 = 장부에 그 지역·그 차 실적이 없어 <b>추정한 값</b>입니다. 실제 부른 금액으로 고쳐 주세요. 적요를 <b>착불</b>로 바꾸면 운임은 <b>0원</b>이 됩니다 — 차만 불러 주고 돈은 받는 곳에서 내는 건입니다.</span></div>';
  h+='<div class="dcard">'
-  +'<div class="ycrow"><label>① 상차일</label><input type="date" value="'+ycbDate()+'" onchange="ycbSetDate(this.value)">'
+  +'<div class="ycrow"><label>① 도착일</label><input type="date" value="'+ycbDate()+'" onchange="ycbSetDate(this.value)">'
    +(ycbArrTxt(ycbDate())?'<span style="font-size:13px;color:#b45309;font-weight:800;margin-left:8px">🚚 '+ycbArrTxt(ycbDate())+'</span>':'')
    +'<span style="font-size:12px;color:#8b9aab;white-space:nowrap;margin-left:6px">기본 = 내일</span></div>'
   +'<div class="ycrow"><label>② 담을 건</label><select onchange="ycbAdd(this.value);this.value=\'\'">'
    +'<option value="">— '+(YCBALL?'그날 전체':'용차·상차·원거리')+' '+cand.length+'건'+(ycbCand.hid?' · 이미 담은 '+ycbCand.hid+'건 뺌':'')+' —</option>'
    +cand.map(function(o,k){const st=shipTag(o);
-     const at=String(ycbDate())>=ARR_D?(o.d>ycbDate()?' ['+mdw(o.d)+' 도착]':o.d===ycbDate()?' [당착]':''):'';
+     const at=String(ycbDate())>=ARR_D&&o.d<ycbDate()&&o.d>=arrStartOf(ycbDate())?' ['+mdw(o.d)+' 도착]':'';
      return '<option value="'+k+'">'+(st?'★ ':'')+o.n.slice(0,20)+at+' · '+o.qty+'개 · '+(o.load||0).toFixed(2)+'대'
      +(st?' ['+st+']':'')
      +(String(o.memo||'').match(YCB_RE)?' ['+String(o.memo).match(YCB_RE)[0]+']':(ycbFar(o)?' [원거리]':''))+'</option>'}).join('')
@@ -8125,6 +8138,7 @@ function tabYcb(){
   +'<div style="margin-top:8px"><button class="btn g" onclick="ycbBlank()">＋ 빈 줄 ('+ycbCo()+')</button> '
   +'<button class="btn g" onclick="window.print()">🖨️ 인쇄</button> '
   +'<button class="btn g" onclick="ycbUndo()" title="이 PC에 남은 직전 상태로 되돌립니다">↩︎ 되돌리기</button></div></div>';
+ h+=ycbTodo(cand);   /* 아직 안 잡은 용차 — 말풍선 (2026-12-01) */
  h+=ycbBlock('대현물류');
  h+=ycbBlock('나눔물류');
  h+=ycbBlock('명진로지텍');
