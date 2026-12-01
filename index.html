@@ -1886,7 +1886,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261201a';
+const APPVER='20261201b';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2174,6 +2174,7 @@ async function syncInit(){
    }catch(e){}},60000)}
   SB_ON=true;setDot('#03C75A');
   if(인박스바뀜)setTimeout(syncPush,2000);
+  if(/[?&#]automsb\b/.test(location.href))setTimeout(function(){msbAuto().catch(function(e){console.error(e);msbSt('⚠ 자동 묶기 오류 '+(e&&e.message||e))})},2500);   /* 평일 14:29 자동 묶기 (2026-12-01) */
   if(SB_REAL)setInterval(async function(){try{
    const r=await fetch(SB_URL+'/rest/v1/board?id=eq.3&select=ts:data->ts',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}}).then(function(r){return r.json()});
    const ts=+((r&&r[0]&&r[0].ts)||0);if(ts>INBOX_TS)await 인박스받기()}catch(e){}},180000);
@@ -5108,7 +5109,7 @@ function ycbFix(){
 }
 /* 담을 날짜 — 기본은 내일 (토·일이면 다음 월요일) */
 function ycbTmr(){const t=new Date();t.setDate(t.getDate()+1);
- while(t.getDay()===0||t.getDay()===6)t.setDate(t.getDate()+1);
+ while(t.getDay()===0||t.getDay()===6||(typeof MN_HOLI!=='undefined'&&MN_HOLI[ymdOf(t)]))t.setDate(t.getDate()+1);
  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function ycbDate(){return YCD||(YCD=ycbTmr())}
 function ycbSetDate(v){YCD=v||ycbTmr();localStorage.setItem(KEY+'_ycd',YCD);render()}
@@ -5174,6 +5175,7 @@ function ycbCand(all){
  const L=ORDERS.filter(function(o){
   if(ST[o.i]==='del'||ASSIGN[o.i]==='nb')return false;
   if(o.d===D)return true;
+  if(String(D)>=ARR_D&&o.d>D&&o.d<=mnNextBiz(D))return true;   /* 도착일 기준(2026-12) — 그날 상차해 다음 날(금요일이면 토·일·월) 도착하는 건 */
   if(Math.abs(new Date(o.d+'T00:00:00')-new Date(D+'T00:00:00'))>40*864e5)return false;
   return shipDate(o)===D;});
  /* 용차·상차 표기가 있거나, 적요에 적힌 출고일 때문에 다른 날에서 넘어온 건
@@ -5183,10 +5185,10 @@ function ycbCand(all){
  const use=(all||!hit.length)?L:hit;
  /* 2026-10-19: 이미 내역서에 담은 건은 목록에서 뺀다 — 같은 건이 또 보여 겹쳐 담기던 문제.
     같은 거래처·같은 수량이 두 줄로 잡힌 것(적요만 다른 명세서 줄)도 하나만 남긴다. */
- const done={};YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(x){if(x&&x.d===D&&x.n)done[x.n]=1})});
+ const done={},doneA={};YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(x){if(!x||!x.n)return;if(x.d===D)done[x.n]=1;doneA[x.n+'\u0001'+(x.ad||x.d)]=1})});
  const seen={};let hid=0;
  const out=use.filter(function(o){
-  if(done[o.n]){hid++;return false}
+  if(done[o.n]||doneA[o.n+'\u0001'+o.d]){hid++;return false}   /* 전날 상차로 담은 도착분은 도착일에 또 안 뜨게 */
   const k=o.n+'\u0001'+o.qty;if(seen[k]){hid++;return false}seen[k]=1;return true});
  ycbCand.hid=hid;
  return out.sort(function(a,b){return (b.load||0)-(a.load||0)});
@@ -5235,7 +5237,10 @@ function ycbRowOf(o){
  const reg=ycRegion(o.memo)||ycGeo(o.memo)||(DD.src==='적요'?ycRegionAny(DD.t):null)||(o.dst?ycRegionAny(o.dst):null)||ycRegion(ADDR[o.n]||'')||ycRegion(o.n)||'';   /* 적요의 도+고을이 거래처 주소보다 먼저 (2026-11-17) */
  const tk=ycbTruckOf(o.memo,o.loadY), f=ycFee(reg,tk.t);
  /* 장부에 그 지역·그 차 실적이 없으면 추정치 — 화면에 표시해 준다 */
- return {d:ycbDate(),n:o.n,reg:reg,tk:tk.t,tnm:tk.nm,mm:String(o.memo||'').slice(0,120),co:'광일',fee:f.v,est:(f.how==='실적'?0:1),hw:f.how}}
+ return {d:ycbDate(),ad:o.d,n:o.n,reg:reg,tk:tk.t,tnm:tk.nm,mm:String(o.memo||'').slice(0,120),co:'광일',fee:f.v,est:(f.how==='실적'?0:1),hw:f.how}}   /* d = 상차일(고른 날짜) · ad = 도착일(전표일자, 2026-12~) */
+/* 용차 날짜 옆 — «2일 상차 → 3일 도착분 · 2일 당착» (2026-12-01 강현아님 «2일상차 3일도착분 or 3일당착 이렇게 써줘 안헤깔리게») */
+function ycbArrTxt(D){if(!D||String(D)<ARR_D)return '';const nb=mnNextBiz(D),a=arrStartOf(nb);
+ return mdw(D)+' 상차 → '+(a<nb?mdw(a)+'~'+mdw(nb):mdw(nb))+' 도착분 · '+mdw(D)+' 당착'}
 function ycbRows(co){ycbFix();return YCB[co||ycbCo()]}
 /* ===== 되돌리기용 자동 보관 (2026-09-02) =====
    내역서를 고치기 직전 상태를 이 PC에만 20번까지 남겨 둔다.
@@ -6653,11 +6658,12 @@ function msbSummary(){
   +(S.moved.length?'<div style="color:#c0392b;font-weight:800;margin-top:4px">⚠ 다른 날 묶음에 이미 찍은 전표 '+S.moved.length+'건 (날짜 바뀜) — '+S.moved.map(function(u){return esc(u.n)+' ('+md(u.moved)+' 묶음, 의자 '+(u.qty||0)+'개)'}).join(' · ')+'</div>':'')
   +((MSB.miss||[]).length?'<div style="color:#c0392b;font-weight:800;margin-top:4px">⚠ 이날 출고인데 전표가 없는 건 '+MSB.miss.length+'건 — '+MSB.miss.map(function(o){return esc(msbMissTxt(o))}).join(' · ')+' → sERP 에서 그 전표일자로 이 전표만 PDF 로 뽑아 «📄 이 파일 도장찍기» 로 올려 주세요 (출고일 동선으로 찍힙니다)</div>':'')
   +(MSB.pullN?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">전표일자가 다른 출고일 전표 '+MSB.pullN+'건을 그 날짜 명세표에서 찾아 넣었습니다</div>':'')
+  +((G.find(function(g){return g.id==='we'})||{units:[]}).units.length?'<div style="color:#b45309;font-weight:800;margin-top:4px">주말·휴일 도착 '+G.find(function(g){return g.id==='we'}).units.length+'건 — 동선 묶음과 따로 모았습니다 (차를 미리 잡을 것): '+G.find(function(g){return g.id==='we'}).units.map(function(u){return esc(u.n)+' ['+mdw(u.wk)+']'}).join(' · ')+'</div>':'')
   +(MSB.muN?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">무자료 직접 추가 '+MSB.muN+'건 — 사이트가 거래명세표를 그려 넣었습니다: '+esc(MSB.muTxt||'')+'</div>':'')
   +' · 같은 내용이 묶음 PDF 맨 앞 장(보고)에도 찍힙니다</div>';
 }
-function msbRL(id){if(id==='ov')return '용차 권장';if(id==='fo')return '전표만(배차 없음)';if(/^r\d+$/.test(id))return id.slice(1)+'동선';if(id==='pick')return '찾으러옴·차량입고';if(id==='un')return '미배차';const r=RID[id];return r?r.nm.split(/\.\s/)[0].trim():id}   /* «3.5톤 대형» 이 «3» 으로 잘리던 것 — 점 뒤 띄어쓰기에서만 자른다 (2026-11-02) */
-function msbCL(id){if(id==='ov')return '#E04B45';if(id==='fo')return '#7C3AED';if(id==='pick')return '#475569';if(id==='un')return '#9CA3AF';return (RID[id]||{}).cl||'#94A3B8'}
+function msbRL(id){if(id==='ov')return '용차 권장';if(id==='we')return '주말·휴일 도착';if(id==='fo')return '전표만(배차 없음)';if(/^r\d+$/.test(id))return id.slice(1)+'동선';if(id==='pick')return '찾으러옴·차량입고';if(id==='un')return '미배차';const r=RID[id];return r?r.nm.split(/\.\s/)[0].trim():id}   /* «3.5톤 대형» 이 «3» 으로 잘리던 것 — 점 뒤 띄어쓰기에서만 자른다 (2026-11-02) */
+function msbCL(id){if(id==='ov')return '#E04B45';if(id==='we')return '#B45309';if(id==='fo')return '#7C3AED';if(id==='pick')return '#475569';if(id==='un')return '#9CA3AF';return (RID[id]||{}).cl||'#94A3B8'}
 /* 전표마다 그날 배차와 맞춰 동선·기사·도장을 정하고, 동선별(배차 방문순서)로 묶는다 */
 /* 동선 안 차례 — 1번째 차, 2번째 차 … 맨 뒤 초과분 */
 function msbTk(u){return u.jdi?50:(u.trip||1)===3?99:(u.cn||u.trip||1)}
@@ -6687,6 +6693,8 @@ function msbClass(units){
     if(!(am&&looksAddr(am[0]))){if(force)u.fw=u.fw||'소비자';else{u.g='x';u.why='거래처 소비자';return}}
     u.cons=1}   /* 적요에 배송 주소가 있는 소비자 — 묶음에 넣는다 (2026-11-20 강현아님) */
    if(/엠비가구/.test(String(u.n||''))){if(force)u.fw=u.fw||'엠비가구';else{u.g='x';u.why='거래처 엠비가구';return}}   /* 2026-11-03 사장님 «주식회사 엠비가구는 아예 빼» */
+   /* 주말·휴일 도착 (2026-12 도착일 기준) — 금요일 묶음의 토·일(휴일) 전표는 월요일 동선에 안 섞고 따로 모은다 (강현아님 «차를 미리 잡아야하니까») */
+   if(window.MSB_WD&&u.date&&u.date<window.MSB_WD&&!u.sd&&!u.mu){u.g='we';u.wk=u.date;u.drv='';u.trip=1;return}
    const D=u.date||keepSEL;
    if(D!==SEL){SEL=D;CAR=CARD[D]||DAY_DRV[D]||autoRotate(D)}
    /* 2026-10-29 «으뜸퍼니처(문정동)  메일 꼭 넣어주세요» 처럼 거래처명에 띄어쓰기 두 칸이 있으면 PDF 에는 한 칸·뒤가 잘려 찍혀
@@ -6755,7 +6763,7 @@ function msbClass(units){
    by[g].sort(function(a,b){return ((a.trip||1)-(b.trip||1))||(pos[a.o.i]-pos[b.o.i])||(a._i-b._i)});
   });
  }finally{SEL=keepSEL;CAR=keepCAR}
- const ids=ROUTES.map(function(r){return r.id}).filter(function(id){return id!=='nb'}).concat(['fo','pick','un']);
+ const ids=ROUTES.map(function(r){return r.id}).filter(function(id){return id!=='nb'}).concat(['we','fo','pick','un']);
  const groups=[];ids.forEach(function(id){if(by[id]&&by[id].length)groups.push({id:id,units:by[id]})});
  groups.x=by.x||[];
  /* 어느 묶음에도 못 들어간 전표가 있으면 조용히 빼먹지 말고 미배차로 (2026-11-03 평택삼성 사고 뒤 안전장치) */
@@ -6915,6 +6923,8 @@ async function msbBuild(bytes,groups,coversOnly){
     tBox(C.cv,LM+w*i,C.y-17,w,27,i===7?(S.good?rgb(.92,.98,.94):rgb(1,.93,.92)):WHT,LND,.7);let z=14;while(z>7&&tw(c[1],z)>w-6)z-=.5;tTxt(C.cv,[c[1]],z,LM+w*i,C.y-17,w,27,'c',i===7?(S.good?rgb(.05,.5,.25):RED):(i===5&&S.un.length?RED:BLK))});C.y-=44+9}
   if(MSB.muN)C.cv.drawText(fit('무자료 직접 추가 '+MSB.muN+'건은 사이트가 거래명세표를 그려 넣었습니다'+(MSB.muFail?' — !! 틀로 쓸 전표가 없어 장은 못 그림':'')+' — '+(MSB.muTxt||''),8.5,TWD),{x:LM,y:C.y-4,size:8.5,font:font,color:MSB.muFail?RED:rgb(.12,.36,.72)}),C.y-=12;
   if(MSB.tmpN)C.cv.drawText('배차 자료에 아직 없던 전표 품목 '+MSB.tmpN+'줄도 적재에 넣어 나눴습니다 (묶을 때 PDF 기준).',{x:LM,y:C.y-4,size:8.5,font:font,color:GRY}),C.y-=12;
+  {const we=(groups.find(function(g){return g.id==='we'})||{units:[]}).units;
+   if(we.length)box('주말·휴일 도착 '+we.length+'건 (도착일 기준 · 동선 묶음과 따로) — '+we.map(function(u){return u.n+' ['+mdw(u.wk)+' 도착]'}).join(', ')+' — 차를 미리 잡아 주세요',rgb(1,.96,.88),rgb(.7,.33,.03))}
   if((MSB.miss||[]).length)box('!! '+md(d0)+' 출고인데 전표가 없는 건 '+MSB.miss.length+'건 — '+MSB.miss.map(msbMissTxt).join(', ')+' — sERP 에서 그 전표일자로 이 전표만 PDF 로 뽑아 «이 파일 도장찍기» 로 올려 주세요',rgb(1,.95,.94),RED);
   if(S.moved.length)box('이미 다른 날 묶음에 찍은 전표 '+S.moved.length+'건 (날짜 바뀜) — '+S.moved.map(function(u){return u.n+' ['+md(u.moved)+' 묶음 · 의자 '+(u.qty||0)+'개 · 지금 '+msbRL(u.g)+rgNm(u.g)+']'}).join(', '),rgb(1,.97,.88),RED);
   /* 동선별 한눈에 */
@@ -7002,6 +7012,7 @@ async function msbBuild(bytes,groups,coversOnly){
    else tks.forEach(function(t){const dn=tDrv(g.units.filter(function(z){return msbTk(z)===t}));C.cv.drawText(lab+'-'+msbTkL(t)+(dn?'  '+dn:'')+'   인수 확인:  ______________________  (서명)',{x:40,y:C.y-8,size:11,font:font,color:BLK});C.y-=20})}
   const cv=C.cv,y=C.y;
   if(g.id==='ov')cv.drawText('기사님이 1차·2차로 실어도 못 싣는 분량입니다 — 용차를 부르거나 다른 기사를 넣어 주세요.',{x:40,y:Math.max(44,y-6),size:11,font:font,color:RED});
+  if(g.id==='we')cv.drawText('토·일·휴일에 도착하는 전표입니다 (도착일 기준) — 용차·택배·화물을 미리 잡아 주세요.',{x:40,y:Math.max(44,y-6),size:11,font:font,color:hex(msbCL('we'))});
   if(g.id==='fo')cv.drawText('적요에 «전표o» 가 적혀 찍은 전표입니다 — 택배·상차처럼 동선이 없는 건입니다.',{x:40,y:Math.max(44,y-6),size:11,font:font,color:hex(msbCL('fo'))});
   if(g.id==='un')cv.drawText('※ 배차 사이트에서 이 날짜 배차가 안 된 거래처입니다. 배차를 마친 뒤 다시 올리면 동선에 들어갑니다.',{x:40,y:40,size:10,font:font,color:GRY});
   /* 전표들 — 공급자 보관용 오른쪽 위: 동선(색) + 기사 / 왼쪽 위: 선입금·ERP 도장 */
@@ -7031,7 +7042,7 @@ async function msbBuild(bytes,groups,coversOnly){
     /* 품목명의 좌판만·링사발… 에 빨간 동그라미 — 위·아래 반쪽 다 (2026-11-02) */
     (u.circs&&u.circs[pi]||[]).forEach(function(c){[0,413].forEach(function(dy){
      pg.drawEllipse({x:c.x+c.w/2,y:c.y+3.2-dy,xScale:c.w/2+4,yScale:7.5,borderColor:RED,borderWidth:1.3})})});
-    const lb=g.id==='jn'?msbRL(u.g)+((u.trip||1)>1?'-'+(u.trip||1):''):g.id==='ov'?msbRL(u.g)+'-초과':g.id==='fo'?(u.fw||'전표o'):labOf(u),bw=Math.max(66,tw(lb,13)+16),uc=(g.id==='jn'||g.id==='ov')?hex(msbCL(u.g)):col;
+    const lb=g.id==='we'?md(u.wk)+' 도착':g.id==='jn'?msbRL(u.g)+((u.trip||1)>1?'-'+(u.trip||1):''):g.id==='ov'?msbRL(u.g)+'-초과':g.id==='fo'?(u.fw||'전표o'):labOf(u),bw=Math.max(66,tw(lb,13)+16),uc=(g.id==='jn'||g.id==='ov')?hex(msbCL(u.g)):col;
     pg.drawRectangle({x:396,y:789,width:bw,height:27,color:uc});
     pg.drawText(lb,{x:396+(bw-tw(lb,13))/2,y:797,size:13,font:font,color:WHT});
     if(u.drv)pg.drawText(fit(u.drv+(u.a2&&u.trip===2?'(2차)':''),15,572-(400+bw)),{x:400+bw,y:797,size:15,font:font,color:BLK});
@@ -7248,7 +7259,8 @@ async function msbMarkMoved(units){
 /* 이 묶음의 날짜를 정하고, 적요가 «그날 출고» 인 전표는 그 날짜로 본다. 다른 날 출고인 전표는 u.outx (그날 묶음에서 찍음) */
 function msbOutPrep(units){const ok=units.filter(function(u){return u.ok&&u.date});
  ok.forEach(function(u){u.od=u.date;u.sd=outDate(u.memo,u.date)});
- const f=ok.find(function(u){return !u.sd}),D=f?f.date:(ok[0]?ok[0].sd:'');
+ /* 2026-12 도착일 기준 — 금요일 PDF 에는 토·일·월 전표가 같이 온다 → 묶음 날짜 = 맨 끝 날짜(월) */
+ const nd=ok.filter(function(u){return !u.sd}).map(function(u){return u.date}).sort(),f=nd.length,D=f?nd[nd.length-1]:(ok[0]?ok[0].sd:'');
  ok.forEach(function(u){if(!u.sd)return;if(u.sd===D)u.date=D;else u.outx=1});
  return {D:D,only:ok.length>0&&!f}}
 /* 그날 출고인데 전표일자가 달라 이 PDF 에 없는 전표 — 그 전표일자에 뽑아 둔 PDF(보관함)에서 찾아 붙이고, 없으면 알린다 */
@@ -7405,7 +7417,7 @@ async function msbRun(bytes,name,onlyNew,coversOnly){
   let tmpN=0;try{const ml=msbMissLines(units);if(ml.length){window.MSB_TMP=1;RAW=RAW.concat(ml);build();tmpN=ml.length}}catch(e){console.warn('배차에 없는 전표 줄 넣기 실패',e)}
   MSB.tmpN=tmpN;
   try{
-  const groups=msbClass(units);
+  window.MSB_WD=d;let groups;try{groups=msbClass(units)}finally{window.MSB_WD=null}
   try{await msbDlvRead(bytes,units)}catch(e){console.warn('배송지 읽기 실패',e)}
   try{await msbMarkMoved(units)}catch(e){console.warn('이미 찍은 전표 찾기 실패',e)}
   var pdf=await msbBuild(bytes,groups,coversOnly);
@@ -7432,6 +7444,35 @@ let MSBD='';   /* 2026-11-02 열 때마다 내일(다음 평일)로 — 전에 �
 function msbH(){return {apikey:MSB_KEY,Authorization:'Bearer '+MSB_KEY}}
 async function msbBoard12(){const r=await fetch(MSB_SB+'/rest/v1/board?id=eq.12&select=data',{headers:msbH()});const j=await r.json();return (j&&j[0]&&j[0].data)||{}}
 async function msbFile(d){const r=await fetch(MSB_SB+'/storage/v1/object/statements/'+d+'.pdf?t='+Date.now(),{headers:msbH(),cache:'no-store'});if(!r.ok)return null;return await r.arrayBuffer()}
+/* 묶음 날짜 옆 — 그 묶음에 같이 들어가는 도착일 (도착일 기준 2026-12) */
+function msbArrTxt(d){if(!d||String(d)<ARR_D)return '';const a=arrStartOf(d);return a<d?' 🚚 '+mdw(a)+'~'+mdw(d)+' 도착분을 같이 묶음 (주말·휴일 도착은 따로)':' 🚚 '+mdw(d)+' 도착분'}
+function msbArrUp(d){const e=document.getElementById('msbarr');if(e)e.textContent=msbArrTxt(d)}
+/* ===== 자동 묶기 (2026-12-01 강현아님 «명세서묶기를 이pc에서 14:29에 묶어줘 · 묶을 때 도착일 감안 · 동선은 삼정 거래명세서도 끌고와서»)
+   이 PC 작업 스케줄러 «광일_명세서묶기_자동» 이 평일 14:29 에 이 사이트를 «?automsb=1» 로 연다 →
+   자동실행컴이 14:25 수집(광일 판매명세서·삼정 판매현황 → 받은함) 뒤 14:29 에 뽑은 다음 영업일 명세서가 board 12 에 «끝» 으로 적히길 기다린다(최대 50분) →
+   받은함·배차판을 새로 받아(삼정 짐까지 동선 계산) 묶고 PDF 를 내려받는다. 이 브라우저에서 하루 한 번 */
+async function msbAuto(){
+ const d=mnNextBiz(),fk=KEY+'_msbauto';
+ try{if(localStorage.getItem(fk)===d){toast('오늘('+md(d)+') 자동 묶기는 이미 했습니다');return}}catch(e){}
+ TAB=12;MSBD=d;try{localStorage.setItem(KEY+'_msbd',d)}catch(e){}render();
+ const t0=new Date();t0.setHours(14,20,0,0);const since=t0.getTime(),end=Date.now()+50*60000;
+ msbSt('⏳ 자동 묶기 — '+md(d)+' 명세서를 기다립니다 (14:25 수집 → 14:29 자동실행컴 뽑기) …');
+ while(Date.now()<end){
+  let st={};try{st=(await msbBoard12()).st||{}}catch(e){}
+  if(st.d===d&&(+st.ts||0)>=since){
+   if(st.state==='실패'){msbSt('⚠ 자동 묶기 — 자동실행컴이 못 뽑았습니다: '+(st.msg||'')+' — 「📥 자동실행컴에서 묶기」를 눌러 주세요');return}
+   if(st.state==='끝'){
+    msbSt('📥 받은함·배차판 새로 받는 중 (광일·삼정 명세서) …');
+    try{const b1=await SB.from('board').select('data').eq('id',1).maybeSingle();if(b1&&b1.data&&b1.data.data)applySnap(b1.data.data)}catch(e){}
+    try{const b3=await SB.from('board').select('data').eq('id',3).maybeSingle();if(b3&&b3.data&&b3.data.data)inboxApply(b3.data.data)}catch(e){}
+    try{build()}catch(e){}
+    const b=await msbFile(d);if(!b){msbSt('⚠ 자동 묶기 — 뽑았다는데 파일이 없습니다');return}
+    await msbRun(b,'sERP '+d+'.pdf');
+    if(MSB.out){try{localStorage.setItem(fk,d)}catch(e){}toast('✅ '+md(d)+' 자동 묶기 끝 — PDF 를 내려받았습니다')}
+    return}
+   msbSt('⏳ 자동 묶기 — 자동실행컴: '+(st.msg||'하는 중')+' …')}
+  await new Promise(function(r){setTimeout(r,20000)})}
+ msbSt('⚠ 자동 묶기 — 50분을 기다려도 '+md(d)+' 명세서가 안 나왔습니다. 자동실행컴을 확인해 주세요')}
 function msbSetD(v){MSBD=v;try{localStorage.setItem(KEY+'_msbd',v)}catch(e){}}
 function msbMine(){return msbByDate(1,false,false,'mine')}   /* 항상 새로 뽑는다 (2026-11-17 강현아님) */
 async function msbByDate(force,onlyNew,coversOnly,pc){
@@ -7460,7 +7501,7 @@ async function msbByDate(force,onlyNew,coversOnly,pc){
 }
 function tabMsb(){
  let h='<div class="hd2">📄 명세서 묶기 <span style="font-weight:600;color:#8b9aab;font-size:11.5px">sERP 거래명세표 PDF → 동선·기사 찍고 동선별로 다시 묶기</span></div>';
- h+='<div class="ycnote"><b>날짜를 고르고 「📥 자동실행컴에서 묶기」·「💻 이 PC에서 묶기」</b>를 누르면 그 컴의 sERP 일별영업현황에 들어가 그날 거래명세표를 <b>그 자리에서 새로 뽑아</b>(2~5분) 가져와 묶습니다. 평일 <b>14:35</b> 에 다음 영업일 것이 저절로 뽑힙니다(일별영업현황 → 거래명세표 → 미발행·개별발행·통합발행을 모아 PDF, 수집이 돌고 있으면 끝난 뒤) — 원본은 공유폴더 <b>\\\\Kic-server2\\새공유문서\\거래명세표PDF\\&lt;날짜&gt;.pdf</b>. <b>16:20</b> 에는 14:35 뒤 들어온 전표만 다시 뽑아 같은 곳 <b>&lt;날짜&gt;_추가.pdf</b> (새 장 목록·빼야 할 옛 장은 <b>&lt;날짜&gt;_추가.txt</b>) — «➕ 이 파일 추가분만 도장찍기» 로 올리세요. 직납 전표는 맨 앞에 <b>직납 묶음</b>으로 따로 모입니다(도장은 원래 동선). sERP 에서 직접 받은 PDF 는 <b>「📄 이 파일 도장찍기」</b>(전부) · <b>「➕ 이 파일 추가분만 도장찍기」</b>. 장마다 그날 배차와 맞춰 <b>공급자 보관용 오른쪽 위에 동선(동선 색)·기사 이름</b>을 찍고 <b>1동선부터 차례로</b> 다시 묶어 내려줍니다(동선마다 표지 한 장). '
+ h+='<div class="ycnote"><b>날짜를 고르고 「📥 자동실행컴에서 묶기」·「💻 이 PC에서 묶기」</b>를 누르면 그 컴의 sERP 일별영업현황에 들어가 그날 거래명세표를 <b>그 자리에서 새로 뽑아</b>(2~5분) 가져와 묶습니다. 평일 <b>14:25</b> 에 광일·삼정 명세서를 새로 받고 <b>14:29</b> 에 다음 영업일 것이 저절로 뽑힌 뒤 이 PC 가 <b>저절로 묶어</b> PDF 를 내려받습니다(12/1~ · 금요일은 토·일 도착분까지)(일별영업현황 → 거래명세표 → 미발행·개별발행·통합발행을 모아 PDF, 수집이 돌고 있으면 끝난 뒤) — 원본은 공유폴더 <b>\\\\Kic-server2\\새공유문서\\거래명세표PDF\\&lt;날짜&gt;.pdf</b>. <b>16:20</b> 에는 14:35 뒤 들어온 전표만 다시 뽑아 같은 곳 <b>&lt;날짜&gt;_추가.pdf</b> (새 장 목록·빼야 할 옛 장은 <b>&lt;날짜&gt;_추가.txt</b>) — «➕ 이 파일 추가분만 도장찍기» 로 올리세요. 직납 전표는 맨 앞에 <b>직납 묶음</b>으로 따로 모입니다(도장은 원래 동선). sERP 에서 직접 받은 PDF 는 <b>「📄 이 파일 도장찍기」</b>(전부) · <b>「➕ 이 파일 추가분만 도장찍기」</b>. 장마다 그날 배차와 맞춰 <b>공급자 보관용 오른쪽 위에 동선(동선 색)·기사 이름</b>을 찍고 <b>1동선부터 차례로</b> 다시 묶어 내려줍니다(동선마다 표지 한 장). '
   +'적요에 <b>택배·용차·상차·화물·퀵·맞교환·회수</b> 가 있는 장은 빼고(맨 뒤에 목록), <b>찾으러옴·차량입고</b>는 따로 모읍니다. 적요에 <b>전표o</b>(전표ㅇ·전표0)가 있으면 무조건 찍고, <b>전표x</b> 면 안 찍습니다. 왼쪽 위 도장: <b>선입금</b> = 전미수잔액이 마이너스 · <b>ERP수시</b> = ERP수시 거래처(주소 끝 # 표시) · 적요에 <b>기사님 바로 전화·도착 전 연락·기사님 정보</b> 같은 부탁이 있으면 빨간 동그라미 <b>«기사님 전화»·«기사님 정보»</b>(공급자용에만). 공급받는자 보관용에는 적요와 동선 색 칸만 찍힙니다(동선·기사 글자와 선입금·ERP수시 도장은 공급자용에만). '
   +'적요에 <b>25일출고</b>·<b>11/27출고</b> 처럼 전표일자보다 뒤 날짜를 적으면 배차도 묶음도 <b>그 출고일</b> 것으로 갑니다(세금계산서를 먼저 끊은 건). '
   +'거래처 주소 칸에 <b>배송…</b> 이 적혀 있으면 그 글을 왼쪽 위에 노란 칠로 찍습니다(직납·찾으러옴이거나 적요에 갈 곳이 적혀 있으면 안 찍음). '
@@ -7469,7 +7510,8 @@ function tabMsb(){
  /* 이 날짜를 마지막으로 묶은 때 — 추가분이 «언제 뒤» 인지 보이게 (2026-11-02 사장님 «몇시에 올리는건지 알꺼아냐») */
  if(!MSB.doneAt||Date.now()-MSB.doneAt>30000){MSB.doneAt=Date.now();msbDoneAll().then(function(a){MSB.doneAll=a;const e=document.getElementById('msbdone');if(e)e.innerHTML=msbDoneTxt(md0)})}
  h+='<div style="margin:10px 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
-  +'<b>📅 날짜</b><input type="date" id="msbd" value="'+esc(md0)+'" onchange="msbSetD(this.value);sjmBtnUp(this.value)" style="font-size:15px;padding:4px 6px">'
+  +'<b>📅 날짜</b><input type="date" id="msbd" value="'+esc(md0)+'" onchange="msbSetD(this.value);sjmBtnUp(this.value);msbArrUp(this.value)" style="font-size:15px;padding:4px 6px">'
+  +'<span id="msbarr" style="font-size:12.5px;color:#b45309;font-weight:800">'+msbArrTxt(md0)+'</span>'
   +'<button class="btn" style="background:#2F7FE8;color:#fff" onclick="msbByDate(1)" title="자동실행컴 sERP 일별영업현황에서 그 자리에서 새로 뽑아 묶습니다 — 원장팩스 대기가 켜져 있어야 합니다">📥 자동실행컴에서 묶기</button>'
   +'<button class="btn" style="background:#7c5cd6;color:#fff" onclick="msbMine()" title="이 PC의 sERP로 뽑아 묶습니다 — 누른 뒤 바탕화면 「거래명세표뽑기(이PC)」를 누르면 날짜가 자동으로 잡힙니다 (2026-11-17)">💻 이 PC에서 묶기</button>'
   +'<span id="msbsjm">'+sjmBtn(md0)+'</span></div>';   /* 추가분만·보고서만·새로 뽑기 단추는 뺐다 (2026-11-10 사장님 «ERP에서 묶기만 빼고 없애») */
@@ -7500,7 +7542,15 @@ function tabMsb(){
    명세서묶기 도장: 입금 확인 안 된 곳은 공급자용 왼쪽 위 «입금 전», 출고정지는 «출고정지». */
 let SJN={notes:[],paid:{}};
 let MND='';   /* 2026-11-02 열 때마다 내일(다음 평일)로 — 전에 고른 날짜는 기억하지 않는다 */
-function mnNextBiz(d){const x=d?new Date(d+'T00:00:00'):new Date();x.setDate(x.getDate()+1);while(x.getDay()===0||x.getDay()===6)x.setDate(x.getDate()+1);
+/* 다음 영업일·조회 시작일에서 건너뛰는 공휴일 — 자동실행컴 거래명세표PDF.py «공휴일들» 과 같게 (2026-12-01). 설·추석은 정해지면 더할 것 */
+const MN_HOLI={'2026-12-25':1,'2027-01-01':1};
+const ARR_D='2026-12-01';   /* 이날부터 sERP 전표일자 = 도착일 */
+function ymdOf(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function isBizD(d){const x=new Date(d+'T00:00:00'),w=x.getDay();return w!==0&&w!==6&&!MN_HOLI[d]}
+/* 그 날짜 앞 영업일의 다음 날 — 평일이면 그날, 월요일이면 토요일 (금요일 묶음에 토·일 도착분을 같이) */
+function arrStartOf(d){const x=new Date(d+'T00:00:00');x.setDate(x.getDate()-1);for(let i=0;i<14&&!isBizD(ymdOf(x));i++)x.setDate(x.getDate()-1);x.setDate(x.getDate()+1);return ymdOf(x)}
+function mdw(d){return d?md(d)+'('+'일월화수목금토'[new Date(d+'T00:00:00').getDay()]+')':''}
+function mnNextBiz(d){const x=d?new Date(d+'T00:00:00'):new Date();x.setDate(x.getDate()+1);while(x.getDay()===0||x.getDay()===6||MN_HOLI[ymdOf(x)])x.setDate(x.getDate()+1);
  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function mnToday(){const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 async function sjnLoad(){try{const r=await fetch(MSB_SB+'/rest/v1/board?id=eq.13&select=data',{headers:msbH()});const j=await r.json();if(j&&j[0]&&j[0].data){SJN=j[0].data;SJN.notes=SJN.notes||[];SJN.paid=SJN.paid||{}}}catch(e){}}
@@ -8049,12 +8099,14 @@ function tabYcb(){
  h+='<div class="ycnote">적요에 <b>용차·상차</b>라고 적힌 건과, 우리 동선이 없는 <b>원거리(강릉·부산·여수 등) 미배차 건</b>을 골라 보여 줍니다. <b>이미 담은 건은 목록에서 빠집니다.</b> 거래일이 달라도 적요에 <b>3일 출고</b> 처럼 적혀 있으면 그날 목록으로 끌어옵니다(★ 표시). 담으면 지역·차종·운임이 자동으로 채워지고, 한 주씩 묶여 <b>결재완료 합계</b>가 붙습니다.<br>'
   +'<span style="color:#a8791d">노란 운임 칸 = 장부에 그 지역·그 차 실적이 없어 <b>추정한 값</b>입니다. 실제 부른 금액으로 고쳐 주세요. 적요를 <b>착불</b>로 바꾸면 운임은 <b>0원</b>이 됩니다 — 차만 불러 주고 돈은 받는 곳에서 내는 건입니다.</span></div>';
  h+='<div class="dcard">'
-  +'<div class="ycrow"><label>① 날짜</label><input type="date" value="'+ycbDate()+'" onchange="ycbSetDate(this.value)">'
+  +'<div class="ycrow"><label>① 상차일</label><input type="date" value="'+ycbDate()+'" onchange="ycbSetDate(this.value)">'
+   +(ycbArrTxt(ycbDate())?'<span style="font-size:13px;color:#b45309;font-weight:800;margin-left:8px">🚚 '+ycbArrTxt(ycbDate())+'</span>':'')
    +'<span style="font-size:12px;color:#8b9aab;white-space:nowrap;margin-left:6px">기본 = 내일</span></div>'
   +'<div class="ycrow"><label>② 담을 건</label><select onchange="ycbAdd(this.value);this.value=\'\'">'
    +'<option value="">— '+(YCBALL?'그날 전체':'용차·상차·원거리')+' '+cand.length+'건'+(ycbCand.hid?' · 이미 담은 '+ycbCand.hid+'건 뺌':'')+' —</option>'
    +cand.map(function(o,k){const st=shipTag(o);
-     return '<option value="'+k+'">'+(st?'★ ':'')+o.n.slice(0,20)+' · '+o.qty+'개 · '+(o.load||0).toFixed(2)+'대'
+     const at=String(ycbDate())>=ARR_D?(o.d>ycbDate()?' ['+mdw(o.d)+' 도착]':o.d===ycbDate()?' [당착]':''):'';
+     return '<option value="'+k+'">'+(st?'★ ':'')+o.n.slice(0,20)+at+' · '+o.qty+'개 · '+(o.load||0).toFixed(2)+'대'
      +(st?' ['+st+']':'')
      +(String(o.memo||'').match(YCB_RE)?' ['+String(o.memo).match(YCB_RE)[0]+']':(ycbFar(o)?' [원거리]':''))+'</option>'}).join('')
    +'</select>'
