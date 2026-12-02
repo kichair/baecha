@@ -1574,26 +1574,37 @@ function sjmOpen(d){const L=sjmList(d),nar=window.innerWidth<=720;let el=documen
   +'</div></div>';
  document.addEventListener('keydown',sjmEsc);sjmCnt();
  if(!nar){const f=el.querySelector('input.sjmin');if(f)f.focus()}}
-/* A4 세로 — 품목 한 줄씩, 어림 의자 개수를 적어 두고 «고칠 개수» 칸은 비워 둔다 (2026-11-30 m → 의자) */
+/* A4 세로 — 화면 판과 같은 칸 그대로: 품목 줄마다 AI · 사람 · 수량, 건마다 의자 환산 · 적재
+   (2026-12-02 강현아님 «이대로 인쇄되게 해줘야지 의자환산만 나오면 어떻게해?» — 전에는 품목·수량·의자 환산·빈 «고칠 개수» 칸만 나왔다).
+   사람 값이 없는 줄은 빈 네모 — 종이에 적어 와서 화면 «사람» 칸에 넣는다 */
 function sjmPrint(d){const f=document.activeElement;if(f&&f.classList&&f.classList.contains('sjmin'))sjmIn(f);   /* 적던 값부터 저장 */
  build();const L=sjmList(d);if(!L.length)return;
  const t=new Date(d+'T00:00:00'),dt=(t.getMonth()+1)+'/'+t.getDate()+'('+'일월화수목금토'[t.getDay()]+')',nw=new Date();
  const P=function(n){return ('0'+n).slice(-2)};
+ /* 사람 칸 — 화면 «사람» 입력칸과 같은 값 (그 줄 수량 전체의 의자 개수). 셈에서 빠지는 줄(설치비 등)은 칸 없음 */
+ const hv=function(x){if(!x.u)return null;const h=SJI[x.u.lk];return h&&h.u!=null&&isFinite(+h.u)?String(Math.round(+h.u*(x.q||0)*10)/10):''};
+ const nTy=L.filter(function(o){return o.sjm>0}).length;
  let el=document.getElementById('ycbprt');if(!el){el=document.createElement('div');el.id='ycbprt';document.body.appendChild(el)}
  el.innerHTML='<style>.sjmp{color:#000;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sjmp .sp-h{display:flex;align-items:baseline;gap:12px;border-bottom:2.5px solid #000;padding-bottom:5px}'
-  +'.sjmp .sp-h b{font-size:23px}.sjmp .sp-h span{font-size:13px;margin-left:auto}.sjmp .sp-n{font-size:13px;margin:6px 0 8px;line-height:1.5}'
+  +'.sjmp .sp-h b{font-size:23px}.sjmp .sp-h span{font-size:13px;margin-left:auto}.sjmp .sp-n{font-size:12.5px;margin:6px 0 8px;line-height:1.5}'
   +'.sjmp table{width:99.4%;border-collapse:collapse;table-layout:fixed;border:2px solid #000}.sjmp th,.sjmp td{border:1px solid #444;padding:3.5px 6px;vertical-align:middle;text-align:left;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}'
-  +'.sjmp th{background:#e6e6e6;font-weight:800;text-align:center;font-size:13.5px;border-bottom:2px solid #000;white-space:nowrap;padding:5px 2px}.sjmp td small{display:block;font-size:11.5px;color:#222;margin-top:1px}.sjmp td.sp-no{text-align:center;font-weight:800;font-size:15px}'
-  +'.sjmp td.sp-c{text-align:center}.sjmp td.sp-c b{font-size:14px}.sjmp td.sp-nm b{font-size:14.5px}.sjmp td.sp-it{font-size:12.5px}.sjmp td.sp-q{text-align:center;font-weight:800;font-size:14px}'
-  +'.sjmp td.sp-w{text-align:center;font-size:13px;white-space:nowrap;padding:3px 2px}.sjmp td.sp-w b{font-size:20px;margin-right:2px}.sjmp td.sp-x{border:2px solid #000;text-align:right;vertical-align:bottom;font-size:13px}'
-  +'.sjmp tbody{break-inside:avoid;page-break-inside:avoid;border-top:2px solid #000}.sjmp thead{display:table-header-group}.sjmp .sp-f{margin-top:12px;text-align:right;font-size:14px;break-inside:avoid}</style>'
-  +'<div class="sjmp"><div class="sp-h"><b>삼정 가구 의자 환산 — '+dt+' 배송</b><span>'+L.length+'곳 · 출력 '+(nw.getMonth()+1)+'/'+nw.getDate()+' '+P(nw.getHours())+':'+P(nw.getMinutes())+'</span></div>'
-  +'<div class="sp-n">의자 환산은 품목 크기로 어림한 <b>의자 몇 개 자리</b>입니다. 1톤에 실을 때 다르면 <b>«고칠 개수»</b> 칸에 적어 주세요 — 예: 2개 · 12개(1줄) · 36개(3줄) · 한차. &nbsp;(1줄 = 의자 12개 · 의자 '+capBase(d)+'개 = 1톤 한 대)</div>'
-  +'<table><colgroup>'+[5.4,14,23,29.4,6,10.6,11.6].map(function(w){return '<col style="width:'+w+'%">'}).join('')+'</colgroup><thead><tr><th>번호</th><th>동선 · 기사</th><th>거래처 · 배송지</th><th>삼정 품목</th><th>수량</th><th>의자 환산</th><th>고칠 개수</th></tr></thead>'
-  +L.map(function(o,k){const r=ASSIGN[o.i],A=rowAddr(o)||{},dv=RID[r]?effDrv(o):'',T0=sjmIts(o),T=T0.length?T0:[{p:'(품목 없음)',q:0}],rs=T.length>1?' rowspan="'+T.length+'"':'';
-   return '<tbody>'+T.map(function(x,i){return '<tr>'+(i?'':'<td class="sp-no"'+rs+'>'+(k+1)+'</td><td class="sp-c"'+rs+'><b>'+esc(RID[r]?msbRL(r):'미배차')+'</b>'+(RID[r]&&rgNm(r)?'<small>'+esc(rgNm(r).replace(/[()]/g,''))+'</small>':'')+(dv?'<small>'+esc(dv)+'</small>':'')+'</td><td class="sp-nm"'+rs+'><b>'+esc(o.n)+'</b>'+(A.t?'<small>'+esc(A.t)+'</small>':'')+'</td>')
-    +'<td class="sp-it">'+esc(x.p)+'</td><td class="sp-q">'+(x.q||'')+'</td>'
-    +(i?'':'<td class="sp-w"'+rs+'><b>'+(o.sjm&&!o.sjmw?Math.round(o.sjc):sjcEst(o))+'</b>개</td><td class="sp-x"'+rs+'>개</td>')+'</tr>'}).join('')+'</tbody>'}).join('')
+  +'.sjmp th{background:#0f5f37;color:#fff;font-weight:800;text-align:center;font-size:13px;border-bottom:2px solid #000;white-space:nowrap;padding:5px 1px}.sjmp td small{display:block;font-size:11.5px;color:#222;margin-top:1px}.sjmp td.sp-no{text-align:center;font-weight:800;font-size:15px}'
+  +'.sjmp td.sp-c{text-align:center;padding:3.5px 3px}.sjmp td.sp-c b{font-size:14px}.sjmp td.sp-c i{display:block;font-style:normal;font-size:12px;font-weight:700;color:#1e5bb8;margin-top:1px}.sjmp td.sp-nm b{font-size:14.5px}.sjmp td.sp-it{font-size:12.5px}.sjmp td.sp-q{text-align:center;font-weight:800;font-size:14px;padding:3.5px 2px}'
+  +'.sjmp td.sp-ai{text-align:center;font-size:12.5px;font-weight:700;color:#333;white-space:nowrap;padding:3.5px 2px}.sjmp td.sp-hu{text-align:center;padding:2px 2px}'
+  +'.sjmp .sp-hv{display:inline-block;width:38px;height:18px;line-height:16px;border:1px solid #8a97a6;border-radius:4px;font-size:13px;font-weight:800;text-align:right;padding:0 4px;box-sizing:border-box;vertical-align:middle}.sjmp .sp-hv.on{border-color:#0f8a5f;background:#ecfdf3;color:#0f5f37}'
+  +'.sjmp td.sp-w{text-align:center;font-size:13px;white-space:nowrap;padding:3px 2px}.sjmp td.sp-w b{font-size:19px;margin-right:2px}.sjmp td.sp-w.ty b{color:#c2410c}'
+  +'.sjmp td.sp-r{text-align:center;padding:3px 2px}.sjmp td.sp-r .sjmpc{font-size:16px}.sjmp td.sp-r small{font-size:11px;margin-top:0}'
+  +'.sjmp tbody{break-inside:avoid;page-break-inside:avoid;border-top:2px solid #000}.sjmp tbody.z1 td{background:#f4f8fb}.sjmp thead{display:table-header-group}.sjmp .sp-f{margin-top:12px;text-align:right;font-size:14px;break-inside:avoid}</style>'
+  +'<div class="sjmp"><div class="sp-h"><b>삼정 가구 의자 환산 — '+dt+' 배송</b><span>삼정 '+L.length+'곳'+(nTy?' · 고쳐 적은 곳 '+nTy:'')+' · 출력 '+(nw.getMonth()+1)+'/'+nw.getDate()+' '+P(nw.getHours())+':'+P(nw.getMinutes())+'</span></div>'
+  +'<div class="sp-n">의자 환산은 삼정 가구가 <b>의자 몇 개 자리</b>인지 센 값입니다 (1줄 = 의자 12개 · 의자 '+capBase(d)+'개 = 1톤 한 대). <b>AI</b> = 품목 크기로 어림한 값(★ = 삼정이 고쳐 준 개수로 배운 값) · <b>사람</b> = 사람이 넣은 값(그 줄 수량 전체). 다르면 «사람» 칸에 적어 주세요 — 다음부터 그 품목은 그 값으로 셉니다.</div>'
+  +'<table><colgroup>'+[5,11.5,21,26,6,7,5.5,9.5,8.5].map(function(w){return '<col style="width:'+w+'%">'}).join('')+'</colgroup><thead><tr><th>번호</th><th>동선 · 기사</th><th>거래처 · 배송지</th><th>삼정 품목</th><th>AI</th><th>사람</th><th>수량</th><th>의자 환산</th><th>적재</th></tr></thead>'
+  +L.map(function(o,k){const r=ASSIGN[o.i],A=rowAddr(o)||{},dv=RID[r]?effDrv(o):'',T0=sjmIts(o),T=T0.length?T0:[{p:'(품목 없음)',q:0}],rs=T.length>1?' rowspan="'+T.length+'"':'',ty=o.sjm>0;
+   return '<tbody class="z'+(k%2)+'">'+T.map(function(x,i){const h=hv(x);return '<tr>'+(i?'':'<td class="sp-no"'+rs+'>'+(k+1)+'</td><td class="sp-c"'+rs+'><b>'+esc(RID[r]?msbRL(r):'미배차')+'</b>'+(RID[r]&&rgNm(r)?'<small>'+esc(rgNm(r).replace(/[()]/g,''))+'</small>':'')+(dv?'<i>'+esc(dv)+'</i>':'')+'</td><td class="sp-nm"'+rs+'><b>'+esc(o.n)+'</b>'+(A.t?'<small>'+esc(A.t)+'</small>':'')+'</td>')
+    +'<td class="sp-it">'+esc(x.p)+'</td>'
+    +'<td class="sp-ai">'+(x.u?sjcF(x.u.ai*(x.q||0))+(x.u.ln?'★':''):'')+'</td>'
+    +'<td class="sp-hu">'+(h===null?'':'<span class="sp-hv'+(h!==''?' on':'')+'">'+esc(h)+'</span>')+'</td>'
+    +'<td class="sp-q">'+(x.q||'')+'</td>'
+    +(i?'':'<td class="sp-w'+(ty?' ty':'')+'"'+rs+'><b>'+(ty?Math.round(o.sjc||o.sjm*SJC_PER):sjcEst(o))+'</b>개</td><td class="sp-r"'+rs+'>'+sjmRes(o,o.sjm?Math.round(o.sjc):0,o.sjmw)+'</td>')+'</tr>'}).join('')+'</tbody>'}).join('')
   +'</table><div class="sp-f">적은 사람 ________________</div></div>';
  const pst=document.createElement('style');pst.textContent='@media print{@page{size:A4 portrait;margin:10mm}}';document.head.appendChild(pst);
  document.body.classList.add('ycbprint');
@@ -2006,7 +2017,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261202f';
+const APPVER='20261202h';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2494,7 +2505,18 @@ function looksAddr(t){
  if(/(?:동|리|읍|면)(?:\s|\)|$)/.test(t)&&/(?:시|군|구)/.test(t))return true;
  return false;
 }
+/* 찾은 곳이 이름에 «사용안함»·«폐업» 이 붙은 옛 거래처면 — 같은 낱말이 이름에 든 지금 거래처가 있을 때 그쪽으로 (2026-12-02).
+   «대전성신» 이 별명표로 «대전성신(2)--사용안함»(옛 주소 오정동)에 묶여 있어 지금 «성신종합가구 주식회사(대전성신)1*»(대흥동)을 못 찾던 것.
+   «영등포» 처럼 동선 낱말(동네 이름)만 적은 말은 거래처 이름이 아니니 그대로 둔다 */
 function resolveCust(t){
+ const r0=resolveCust0(t),DEAD=/사용\s*안\s*함|폐업/;
+ if(!r0||!DEAD.test(r0))return r0;
+ const z=String(t||'').replace(/\s/g,'');
+ if(z.length<3||ROUTES.some(function(r){return (r.k||[]).indexOf(z)>=0}))return r0;
+ let first=null;
+ for(const k in ADDR){if(DEAD.test(k)||k.replace(/[\s()（）:;·.\-]/g,'').indexOf(z)<0)continue;if(k.replace(/\s/g,'').indexOf('('+z+')')>=0)return k;if(!first)first=k}
+ return first||r0}
+function resolveCust0(t){
  if(!t)return null;t=t.replace(/\s/g,'');
  if(ALIAS_DB[t]&&ADDR[ALIAS_DB[t]])return ALIAS_DB[t];
  if(ADDR[t])return t;
@@ -2506,7 +2528,9 @@ function destOf(o){
  if(o&&o.dst)return{t:o.dst,src:'적요'};
  const m=memoSp(o.memo||'');
  const a=m.match(ADRE);if(a&&looksAddr(a[0]))return{t:trimAd(a[0]),src:'적요'};
- const b=m.match(/([가-힣A-Za-z0-9]{2,12})\s*(?:으로|로)\s*(?:배송|배달)/);
+ /* «○○으로 배송» — 이름을 짧게 잡아 «으로» 의 «으» 가 이름에 붙지 않게(대전성신으 → 대전성신), 적요에 여러 번 나오면 거래처로 찾아지는 것이 나올 때까지 본다
+    (2026-12-02 한국OA가구(김천) «삼정) 대전으로 배송? 확인 / … / 삼정과같이 대전성신으로 배송» 이 택배로 빠짐) */
+ let b=null;{const reB=/([가-힣A-Za-z0-9]{2,12}?)\s*(?:으로|로)\s*(?:배송|배달)/g;let x;while((x=reB.exec(m))){if(resolveCust(x[1])){b=x;break}}}
  if(b){const c=resolveCust(b[1]);if(c)return{t:ADDR[c]+' ◂'+c.replace(/\(.*$/,'').slice(0,8),src:'적요'}}
  const d=m.match(/([가-힣A-Za-z0-9()]{2,})\s*(?:으로|로)?\s*(?:직납|직배|직접배송)/);
  if(d){const c=resolveCust(d[1].replace(/[()]/g,''));if(c)return{t:ADDR[c]+' ◂'+c.replace(/\(.*$/,'').slice(0,8)+' 직납',src:'적요'};return{t:d[1]+' 직납',src:'적요'}}
@@ -4491,9 +4515,9 @@ function rpOverview(by,tl,today){let rows='';
     +'<td>'+g.items.length+'건</td><td title="품목 개수 '+g.q+'개">'+g.eq+'개</td>'
     +'<td'+(g.p>100?' class="rpred"':'')+'>'+(g.p==null?'':g.p+'%')+'</td>'
     +'<td class="rpo7">'+(g.ov?ycNote(g)+(only1(x.id,(list[0]||{}).d||SEL)?'1차만 가는 동선 — 넘친 분량':'1차·2차에 못 싣는 분량'):g.blank&&/오전/.test(g.why||'')?'오전·일찍 — 2차로 못 줌':g.cf?esc(g.why):g.trip==='2'?'2차':'')+'</td></tr>'})});
- return rows?'<div class="dcard rpbox" style="cursor:default"><div class="rpovh">동선별 한눈에</div><div class="rpwrap"><table class="rptb rpov">'
+ return rpHold(today)+(rows?'<div class="dcard rpbox" style="cursor:default"><div class="rpovh">동선별 한눈에</div><div class="rpwrap"><table class="rptb rpov">'
   +'<colgroup><col style="width:168px"><col style="width:66px"><col style="width:96px"><col style="width:58px"><col style="width:64px"><col style="width:58px"><col></colgroup>'
-  +'<tr><th>동선</th><th>차</th><th>기사</th><th>전표</th><th>의자 환산</th><th>적재</th><th>비고</th></tr>'+rows+'</table></div>'+rpSpare(today||[])+'</div>':''}
+  +'<tr><th>동선</th><th>차</th><th>기사</th><th>전표</th><th>의자 환산</th><th>적재</th><th>비고</th></tr>'+rows+'</table></div>'+rpSpare(today||[])+'</div>':'')}
 /* 동선 하나 — 색 띠 + 회차 띠 + 번호 | 거래처 | 의자이름 | 개수 | 총계 | 바꾸기 */
 function rpRoute(x,list,tl){if(!list||!list.length)return '';
  const G=rpGroups(x,list,tl),dn=list.filter(function(o){return ST[o.i]==='done'}).length,tq=Math.round(list.reduce(function(a,o){return a+loadOfFor(o)},0)*capBase((list[0]||{}).d||SEL));
@@ -5010,12 +5034,14 @@ function parseSheet(rows){
   let dd='';const dv=r[iD];
   if(dv instanceof Date)dd=new Date(dv.getTime()-dv.getTimezoneOffset()*60000).toISOString().slice(0,10);
   else{const mm=String(dv||'').match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
-   if(mm)dd=mm[1]+'-'+('0'+mm[2]).slice(-2)+'-'+('0'+mm[3]).slice(-2)}
+   if(mm)dd=mm[1]+'-'+('0'+mm[2]).slice(-2)+'-'+('0'+mm[3]).slice(-2);
+   /* 이카운트 «20261203-1» 처럼 붙여 쓴 날짜 (2026-12-02 손으로 올린 삼정 판매현황 52줄이 날짜 없이 들어감) */
+   else{const m8=String(dv||'').match(/^\s*(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)/);if(m8)dd=m8[1]+'-'+m8[2]+'-'+m8[3]}}
   const row={n:n,p:p,s:String(r[iS]||'').trim(),q:q,m:String(r[iM]||'').trim().slice(0,80),d:dd};
   [['u',iU],['a',iA],['v',iV],['t',iT]].forEach(function(fk){
    if(fk[1]>=0){const fv=Math.round(parseFloat(String(r[fk[1]]||'').replace(/,/g,''))||0);if(fv)row[fk[0]]=fv}});
   if(iG>=0){const gv=String(r[iG]||'').trim();if(gv)row.g=gv.slice(0,20)}
-  if(SJFILE)row.sj=1;
+  if(SJFILE){row.sj=1;if(!/^\s*삼정\)/.test(row.m))row.m=('삼정) '+row.m).trim().slice(0,80)}
   out.push(row)});
  return {rows:out, sj:SJFILE};
 }
@@ -5059,6 +5085,8 @@ function onOrders(fs){
   });
  });
  function finish(){
+  /* 날짜를 못 읽은 줄은 어느 날에도 안 뜨는 죽은 줄이 된다 — 넣지 않고 알려 준다 (2026-12-02) */
+  {const n0=ALL.length;for(let i=ALL.length-1;i>=0;i--)if(!ALL[i].d)ALL.splice(i,1);if(n0-ALL.length)bad+='날짜를 못 읽은 줄 '+(n0-ALL.length)+'개는 넣지 않았습니다 (일자 칸을 확인해 주세요)\n'}
   if(bad)alert(bad);
   if(!ALL.length)return alert('읽을 수 있는 주문이 없습니다.');
   const nd=[],cs={};let cn=0;
@@ -7159,7 +7187,9 @@ function msbClass(units){
    if((o&&o.erp)||/#\s*\]/.test(u.ad||''))u.flags.push('ERP수시');
    /* 2026-10-29 사장님 — 직납: 적요에 직납·직배, 또는 거래처와 다른 시·구 주소(o.dst, 예: «안산시 …»)가 있으면 직납.
       파란 네모 도장 + 아래 반쪽에도 «직납». 금액은 지우지 않는다(수기 명세서를 따로 써서 같이 감) */
-   u.jik=/직납|직배|직접\s*배송/.test(u.memo||'')||(!u.cons&&!!(o&&o.dst&&um&&nz(o.memo).indexOf(um)>=0));   /* 직납 = 이 전표 적요의 배송지가 거래처 주소가 아닐 때만 (2026-11-05) · 소비자는 적요 주소가 곧 배송지라 직납 아님 (2026-11-20) */
+   u.jik=/직납|직배|직접\s*배송/.test(u.memo||'')||(!u.cons&&!!(o&&o.dst&&um&&nz(o.memo).indexOf(um)>=0));
+   /* 삼정 전표 배송지·손으로 정한 배송지(SJD)로 가는데 이 전표 적요에는 주소가 없으면 — 그 주소를 적요 밑에 찍는다 (2026-12-02 강현아님 «대전주소로») */
+   u.dadr='';if(o&&o.dstSj&&o.dst&&!u.cons){const a0=String(u.memo||'').match(ADRE);if(!(a0&&looksAddr(a0[0]))&&!(um&&um.indexOf(nz(o.dst))>=0))u.dadr=String(o.dst)}   /* 직납 = 이 전표 적요의 배송지가 거래처 주소가 아닐 때만 (2026-11-05) · 소비자는 적요 주소가 곧 배송지라 직납 아님 (2026-11-20) */
    /* 제주보루네오 «명성해운» — 공급받는자(아래 반쪽)만 금액 가림, 공급자용은 금액 그대로 (2026-11-20 강현아님) */
    if(/제주보루네오/.test(String(u.n||''))&&(/명성해운/.test(String(u.memo||''))||(o&&/명성해운/.test(String(o.memo||'')))))u.hideB=1;
    const em=String(u.memo||'').match(/오전\s*일찍|오전\s*배송|오전\s*중|오전|일찍/);   /* «오전» 만 있어도 동그라미 (2026-11-02 사장님) */u.early=em?em[0].replace(/\s+/g,''):'';
@@ -7370,6 +7400,10 @@ async function msbBuild(bytes,groups,coversOnly){
   {const cells=[['전표',S.total+'건'],['장수',S.inPages+'장'],['의자',S.qty+'개'],['동선 묶음',S.routed.length+'건'],['찾으러옴',S.pick.length+'건'],['미배차',S.un.length+'건'],['뺀 것',S.x.length+'건'],['장수 대조',S.good?'맞음':'!! '+(S.inPages-S.outPages)+'장 빠짐']],w=TWD/cells.length;
    cells.forEach(function(c,i){tBox(C.cv,LM+w*i,C.y,w,17,BGH,LND,.7);tTxt(C.cv,[c[0]],9.5,LM+w*i,C.y,w,17,'c');
     tBox(C.cv,LM+w*i,C.y-17,w,27,i===7?(S.good?rgb(.92,.98,.94):rgb(1,.93,.92)):WHT,LND,.7);let z=14;while(z>7&&tw(c[1],z)>w-6)z-=.5;tTxt(C.cv,[c[1]],z,LM+w*i,C.y-17,w,27,'c',i===7?(S.good?rgb(.05,.5,.25):RED):(i===5&&S.un.length?RED:BLK))});C.y-=44+9}
+  /* ⛔ 출고정지 — 두 달 넘은 미수 명단 업체 전표 (2026-12-02 강현아님 «동선 보고서 앞에 표시») */
+  try{const HS=[],seenH={};groups.forEach(function(g){(g.units||[]).forEach(function(u){const nm=(u.o&&u.o.n)||u.n,h=nm&&mnHold(nm);if(!h||seenH[nm])return;seenH[nm]=1;
+     HS.push(nm+' ['+(RID[g.id]&&g.id!=='jn'?msbRL(g.id)+rgNm(g.id)+((u.trip||1)!==3&&u.drv?' '+u.drv:''):msbRL(g.id))+(h.s?' · 미수 '+won(h.s):'')+']')})});
+   if(HS.length)box('!! 출고정지 '+HS.length+'곳 — 두 달 넘은 미수'+(SJN.hold&&SJN.hold.at?' (명단 '+SJN.hold.at+')':'')+':   '+HS.join(',   '),rgb(1,.93,.92),RED)}catch(e){console.warn('출고정지 표지 실패',e)}
   if((MSB.cat||[]).length)box('카다로그 1 — '+MSB.cat.length+'곳 전표의 품목 칸 맨 아래에 적었습니다 (한 곳에 한 번 · 지금까지 '+(MSB.catN||0)+'/'+CAT_LIST.length+'곳): '+MSB.cat.join(', '),rgb(.93,.96,1),rgb(.1,.35,.75));
   if((MSB.catSkip||[]).length)box('!! 카다로그 — 품목 칸이 꽉 차 못 적은 곳 (손으로 적어 주세요): '+MSB.catSkip.join(', '),rgb(1,.95,.94),RED);
   if(MSB.muN)C.cv.drawText(fit('무자료 직접 추가 '+MSB.muN+'건은 사이트가 거래명세표를 그려 넣었습니다'+(MSB.muFail?' — !! 틀로 쓸 전표가 없어 장은 못 그림':'')+' — '+(MSB.muTxt||''),8.5,TWD),{x:LM,y:C.y-4,size:8.5,font:font,color:MSB.muFail?RED:rgb(.12,.36,.72)}),C.y-=12;
@@ -7539,7 +7573,7 @@ async function msbBuild(bytes,groups,coversOnly){
     /* 직납인데 적요에 전화가 없으면 — 거래처 전화를 적요에 덧붙인다 (2026-11-18 강현아님 «기사님 정보필요») */
     if(u.jik&&u.tel&&!/01\d[-.\s]?\d{3,4}[-.\s]?\d{4}|0\d{1,2}[-.)\s]\d{3,4}[-.\s]?\d{4}/.test(memo))memo=(memo?memo+' / ':'')+'전화 '+u.tel;
     /* 거래처 주소 칸의 «배송…» (2026-11-24) */
-    const dvo=msbDlvUp(u),dvu=dvo?dvo.t:'';
+    const dvo=msbDlvUp(u),dvu=dvo?dvo.t:(u.dadr?'배송지 '+msbSpace(u.dadr):'');
     /* 왼쪽 위 도장 줄을 16pt 올린다 — 적요 자리를 넓히려고. «명세표 주지마세요» 띠가 있는 전표만 그 자리를 비켜 그대로 */
     const SUP=u.noms?0:16;
     if(dvu&&memo){const up=SUP>0,wrp=function(t,sz,w1){const out=[];let cur='';t.split(/(?<=[\s\/·,])/).forEach(function(w){const lim=out.length===0?w1:232;if(cur&&tw(cur+w,sz)>lim){out.push(cur.trim());cur=w}else cur+=w});if(cur.trim())out.push(cur.trim());return out};
@@ -7889,6 +7923,8 @@ async function msbRun(bytes,name,onlyNew,coversOnly){
   let tmpN=0;try{const ml=msbMissLines(units);if(ml.length){window.MSB_TMP=1;RAW=RAW.concat(ml);build();tmpN=ml.length}}catch(e){console.warn('배차에 없는 전표 줄 넣기 실패',e)}
   MSB.tmpN=tmpN;
   try{
+  try{const ds={};ds[d]=1;units.forEach(function(u){if(!u.ok)return;if(u.date)ds[u.date]=1;else ds[SEL]=1});
+   await Promise.all(Object.keys(ds).slice(0,8).map(function(x){return mnAutoLoad(x,1)}))}catch(e){console.warn('수금 자동 확인 받기 실패',e)}
   window.MSB_WD=d;let groups;try{groups=msbClass(units)}finally{window.MSB_WD=null}
   try{await msbDlvRead(bytes,units)}catch(e){console.warn('배송지 읽기 실패',e)}
   try{await msbMarkMoved(units)}catch(e){console.warn('이미 찍은 전표 찾기 실패',e)}
@@ -7967,6 +8003,7 @@ function msbSjLearn(units){const L={ad:[],dst:[]};let ch=false;
   const o=msbSjFind(u),nm=o?o.n:(resolveCust(String(u.n).replace(/\s+/g,''))||u.n);
   if(u.adr&&u.adr.replace(/\s+/g,'').length>=6&&!ADDR[nm]){ADDR[nm]=u.adr;L.ad.push(nm);ch=true}
   const k=u.date+'|'+padKey(nm),rd=u.dst?hitRoute(u.dst):null,cur=SJD[k],own=!!(o&&o.dst&&!o.dstSj);
+  if(cur&&cur.h&&cur.t)return;   /* 손으로 정한 배송지(h)는 삼정 전표가 지우거나 바꾸지 못한다 (2026-12-02) */
   if(rd&&!own){if(!cur||cur.t!==u.dst){SJD[k]={t:u.dst,ts:Date.now(),by:ME||''};ch=true}L.dst.push(nm+' → '+msbRL(rd)+rgNm(rd))}
   else if(cur&&cur.t){SJD[k]={t:'',ts:Date.now(),by:ME||''};ch=true}});
  MSB.sjLearn=L;return ch}
@@ -8219,26 +8256,62 @@ function mnNotes(n){const a=mnNm(n);if(!a)return [];
  return (SJN.notes||[]).filter(function(x){const b=mnNm(x.n);if(!b)return false;
   return a===b||(b.length>=3&&a.indexOf(b)>=0)||(a.length>=3&&b.indexOf(a)>=0)})}
 const MN_PAY_RE=/입금|선입금|송금/, MN_STOP_RE=/출고\s*정지/;
-function mnPaid(d,n){return (SJN.paid||{})[d+'|'+n]||null}
+/* ── 수금 자동 표시 (2026-12-02 강현아님 «수금들어온 곳 저절로 표시») ──
+   매출·수금 서버의 «전화할 곳» 셈을 /p/sg?date= 로 받는다. MNA[날짜]={ts 받은 때, at 서버 자료시각, m:{거래처(띄어쓰기 뗌):{매출,건수,남음,선입금,받은날}}, err} */
+let MNA={},MNAB={};
+function mnAutoUrl(){return /\/p\/sb\/?$/.test(MSB_SB)?MSB_SB.replace(/\/p\/sb\/?$/,'/p/sg'):''}
+function mnAutoLoad(D,force){const u=mnAutoUrl();if(!u||!/^\d{4}-\d\d-\d\d$/.test(D||''))return Promise.resolve();
+ const c=MNA[D];if(c&&!force&&Date.now()-c.ts<60000)return Promise.resolve();
+ if(MNAB[D])return MNAB[D];
+ const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},9000):0;
+ return MNAB[D]=fetch(u+'?date='+D,{headers:msbH(),cache:'no-store',signal:ac?ac.signal:undefined})
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+  .then(function(j){const m={};(j['곳']||[]).forEach(function(x){if(x&&x.n)m[String(x.n).replace(/\s/g,'')]=x});MNA[D]={ts:Date.now(),at:String(j['자료시각']||''),m:m,err:''}})
+  .catch(function(e){MNA[D]={ts:Date.now()-30000,at:(c&&c.at)||'',m:(c&&c.m)||{},err:(e&&e.name==='AbortError')?'대답 없음':String((e&&e.message)||e)}})
+  .then(function(){clearTimeout(tm);delete MNAB[D]})}
+/* 그 거래처 그날 금액 — 광일분·삼정분 따로 (수금확인 표와 같은 셈) */
+function mnAmt(D,n){const a={kw:0,sj:0,sjq:0};ORDERS.forEach(function(o){if(o.d!==D||o.n!==n||ST[o.i]==='del')return;
+  (o.items||[]).forEach(function(it){if(!it||it.x)return;const v=(+it.t||Math.round((+it.a||0)*1.1));if(sjItem(it)){a.sjq+=(+it.q||0);a.sj+=v}else a.kw+=v})});return a}
+/* 서버가 본 그 거래처 — ok 면 저절로 체크. full=받을 돈 다 들어옴 · cover=서버가 아는 매출이 이 화면 광일 금액을 다 덮음 · sj=삼정 품목 섞임(삼정 통장은 서버가 모름) */
+function mnAutoSt(D,n,amt){const c=MNA[D];if(!c||!c.m)return null;const x=c.m[String(n||'').replace(/\s/g,'')];if(!x)return null;
+ const a=amt||mnAmt(D,n),sale=+x['매출']||0,left=+x['남음']||0;
+ const full=left<=0,cover=sale>=a.kw-Math.max(10,a.kw*0.001),sj=!!(a.sjq||a.sj);
+ return {ok:full&&cover&&!sj,full:full,cover:cover,sj:sj,left:left,sale:sale,kw:a.kw,day:String(x['받은날']||''),pre:!!x['선입금']}}
+/* 입금 확인 — 손 체크가 먼저, 사람이 끈 곳(nopaid)은 안 켜고, 그 밖엔 서버가 «다 들어옴» 이면 자동 */
+function mnPaid(d,n,au){const k=d+'|'+n,p=(SJN.paid||{})[k];if(p)return p;
+ if((SJN.nopaid||{})[k])return null;
+ if(au===undefined)au=mnAutoSt(d,n);
+ return au&&au.ok?{by:'자동',at:'',auto:1,day:au.day,pre:au.pre}:null}
+function mnAutoNow(){const D=window._MND;if(!D)return;mnAutoLoad(D,1).then(function(){render();const c=MNA[D];toast(c&&c.err?'⚠ 자동 확인 자료를 못 받았습니다 — '+c.err:'자동 확인을 다시 받았습니다')})}
+/* 손 체크 시각 — 저장은 세계시(ISO)라 화면에는 우리 시각으로 (전에는 9시간 이르게 보였다) */
+function mnAtLoc(at){const x=new Date(at);if(!at||isNaN(x))return String(at||'').slice(5,16).replace('T',' ');const p=function(n){return String(n).padStart(2,'0')};return p(x.getMonth()+1)+'-'+p(x.getDate())+' '+p(x.getHours())+':'+p(x.getMinutes())}
+function mnAtTxt(at){const m=String(at||'').match(/^\d{4}-(\d\d)-(\d\d)[T ](\d\d:\d\d)/);return m?(+m[1])+'/'+(+m[2])+' '+m[3]:''}
+/* 수금확인 탭을 켜 둔 동안 1분 반마다 다시 받는다 — 달라진 것이 있을 때만 다시 그리고, 글자를 치는 중이면 안 건드린다 */
+setInterval(function(){try{if(TAB!==13||document.hidden||!window._MND||!mnAutoUrl())return;const D=window._MND,b=JSON.stringify((MNA[D]||{}).m||{});
+  mnAutoLoad(D,1).then(function(){if(TAB!==13||window._MND!==D)return;const c=MNA[D]||{},el=document.getElementById('mnaat');
+   if(el&&!c.err&&c.at)el.textContent=mnAtTxt(c.at);
+   if(JSON.stringify(c.m||{})===b)return;
+   const a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='checkbox')))return;
+   render()})}catch(e){}},90000);
 /* 그날 돈 받을 곳 — 거래처 하나에 한 줄 */
 function mnList(D){
  const by={};
  ORDERS.forEach(function(o){if(o.d!==D||ST[o.i]==='del')return;
-  const e=by[o.n]=by[o.n]||{n:o.n,os:[],amt:0,sjq:0,erp:false,last:0,memo:[]};
+  const e=by[o.n]=by[o.n]||{n:o.n,os:[],amt:0,kw:0,sja:0,sjq:0,erp:false,last:0,memo:[]};
   e.os.push(o);if(o.erp)e.erp=true;
   (o.items||[]).forEach(function(it){if(!it||it.x)return;
    if(/수시/.test(it.g||''))e.erp=true;
-   if(sjItem(it)){e.sjq+=(+it.q||0);if(it.t||it.a)e.amt+=(+it.t||Math.round((+it.a||0)*1.1))}
-   else e.amt+=(+it.t||Math.round((+it.a||0)*1.1));
+   if(sjItem(it)){e.sjq+=(+it.q||0);if(it.t||it.a){const v=(+it.t||Math.round((+it.a||0)*1.1));e.amt+=v;e.sja+=v}}
+   else{const v=(+it.t||Math.round((+it.a||0)*1.1));e.amt+=v;e.kw+=v}
    if((it._in||0)>e.last)e.last=it._in;
    if(it.m&&e.memo.indexOf(it.m)<0)e.memo.push(it.m)})});
  const out=[];
  Object.keys(by).forEach(function(n){const e=by[n];
   const ns=mnNotes(n);e.notes=ns;
   e.pay=ns.some(function(x){return MN_PAY_RE.test(x.note)});
-  e.stop=ns.some(function(x){return MN_STOP_RE.test(x.note)});
+  e.hold=mnHold(n);e.stop=!!e.hold||ns.some(function(x){return MN_STOP_RE.test(x.note)});
   if(!(e.erp||e.pay||e.stop))return;
-  e.paid=mnPaid(D,n);
+  e.au=mnAutoSt(D,n,{kw:e.kw,sj:e.sja,sjq:e.sjq});e.off=(SJN.nopaid||{})[D+'|'+n]||null;e.paid=mnPaid(D,n,e.au);
   const o=e.os.find(function(o){const r=ASSIGN[o.i];return r&&r!=='_'&&!offRoute(r)})||e.os[0];
   e.rid=o?ASSIGN[o.i]:'';e.drv=o?effDrv(o):'';
   out.push(e)});
@@ -8275,12 +8348,29 @@ function mnView(L){
   rt:function(a,b){return d*(mnRtK(a)-mnRtK(b))||String(a.drv).localeCompare(String(b.drv),'ko')||nm(a,b)},
   pd:function(a,b){return d*((a.paid?1:0)-(b.paid?1:0))||nm(a,b)}}[MNF.s]||function(){return 0};
  return a.sort(f)}
+/* ⛔ 출고정지 명단 — 두 달 넘은 미수 (2026-12-02 강현아님). board id=13 의 hold.rows [{n 거래처,g 구분,c 결제조건,a·b 달별,s 합}] */
+let MNHC={src:null,m:{},m2:{}};
+function mnHold(n){const H=(SJN.hold||{}).rows||[];if(!H.length||!n)return null;
+ if(MNHC.src!==H){const m={},m2={};H.forEach(function(r){if(!r||!r.n)return;m[String(r.n).replace(/\s/g,'')]=r;const k=mnNm(r.n);if(k&&!m2[k])m2[k]=r});MNHC={src:H,m:m,m2:m2}}
+ return MNHC.m[String(n).replace(/\s/g,'')]||MNHC.m2[mnNm(n)]||null}
+/* 동선별 «보고서처럼» 화면 맨 위 — 그날 전표 가운데 출고정지 명단 업체 */
+function rpHold(today){try{
+  if(!SJN._loaded){SJN._loaded=1;sjnLoad().then(function(){SJN._loaded=1;render()})}
+  const seen={},L=[];(today||[]).forEach(function(o){if(!o||ST[o.i]==='del'||seen[o.n])return;const h=mnHold(o.n);if(!h)return;seen[o.n]=1;const r=ASSIGN[o.i];
+   L.push('<b>'+esc(o.n)+'</b> <span style="color:#7a1f16">['+esc(r&&RID[r]&&!offRoute(r)?msbRL(r)+rgNm(r)+' '+(effDrv(o)||'기사 빈칸'):(r&&RID[r]?msbRL(r):'미배차'))+(h.s?' · 미수 '+won(h.s):'')+']</span>')});
+  if(!L.length)return '';
+  return '<div class="dcard" style="cursor:default;border:2px solid #c0392b;background:#fff5f4;padding:10px 12px;margin-bottom:10px"><div style="font-weight:900;color:#c0392b;font-size:15px">⛔ 출고정지 '+L.length+'곳 — 두 달 넘은 미수'
+   +(SJN.hold&&SJN.hold.at?' <span style="font-weight:600;font-size:11.5px;color:#8b5a55">(명단 '+esc(SJN.hold.at)+' · 전체 '+SJN.hold.rows.length+'곳)</span>':'')+'</div><div style="margin-top:5px;line-height:1.8;font-size:13px">'+L.join(' &nbsp;·&nbsp; ')+'</div></div>'
+ }catch(e){console.warn('출고정지 표시 실패',e);return ''}}
 /* 명세서묶기에서 쓴다 — 그 거래처가 입금 전인지·출고정지인지 */
-function mnFlag(D,n){const ns=mnNotes(n);const stop=ns.some(function(x){return MN_STOP_RE.test(x.note)});
+function mnFlag(D,n){const ns=mnNotes(n);const stop=ns.some(function(x){return MN_STOP_RE.test(x.note)})||!!mnHold(n);
  const pay=ns.some(function(x){return MN_PAY_RE.test(x.note)});return {stop:stop,pay:pay,paid:!!mnPaid(D,n)}}
 function mnSetD(v){MND=v;try{localStorage.setItem(KEY+'_mnd',v)}catch(e){}render()}
 function mnTogI(i,on){const e=(window._MNL||[])[i];if(e)mnTog(window._MND,e.n,on)}
-function mnTog(D,n,on){sjnSave(function(s){s.paid=s.paid||{};const k=D+'|'+n;if(on)s.paid[k]={by:ME||'사이트',at:new Date().toISOString()};else delete s.paid[k]})}
+function mnTog(D,n,on){const au=mnAutoSt(D,n),by=ME||'사이트',at=new Date().toISOString();
+ sjnSave(function(s){s.paid=s.paid||{};s.nopaid=s.nopaid||{};const k=D+'|'+n;
+  if(on){s.paid[k]={by:by,at:at};delete s.nopaid[k]}
+  else{delete s.paid[k];if(au&&au.ok)s.nopaid[k]={by:by,at:at};else delete s.nopaid[k]}})}
 /* 주의사항 붙여넣기 — 게시판 목록을 통째로 복사해 붙이면 «거래처 · 주의 · - · 작성자 / 날짜 삭제» 꼴을 읽는다 */
 function mnParse(t){const out=[];let cur=null;
  String(t||'').split(/\r?\n/).forEach(function(ln){const f=ln.split('\t');
@@ -8294,13 +8384,20 @@ function mnPasteSave(){const t=(document.getElementById('mnpaste')||{}).value||'
 function tabMoney(){
  if(!SJN._loaded){SJN._loaded=1;sjnLoad().then(function(){SJN._loaded=1;render()})}
  const D=MND&&MND>=mnToday()?MND:mnNextBiz();
+ if(mnAutoUrl()){const c0=MNA[D];if(!c0||Date.now()-c0.ts>60000)mnAutoLoad(D).then(function(){if(TAB===13)render()})}
  const L=mnList(D);
- const nPaid=L.filter(function(e){return e.paid}).length,nStop=L.filter(function(e){return e.stop}).length;
+ const nPaid=L.filter(function(e){return e.paid}).length,nStop=L.filter(function(e){return e.stop}).length,nAuto=L.filter(function(e){return e.paid&&e.paid.auto}).length;
  let h='<div class="hd2">💰 수금확인 <span style="font-weight:600;color:#8b9aab;font-size:11.5px">내일 나갈 것 가운데 돈 받고 실어야 할 곳 · 4시 상차 전에 확인</span></div>';
  h+='<div class="ycnote"><b>ERP수시</b> 거래처(주소 끝 # 과 같음)와 <b>주의사항</b>에 「입금확인·선입금·송금확인」이 적힌 곳을 모읍니다. 판매명세서가 저절로 들어올 때마다 늘어납니다. '
-  +'입금을 확인하면 <b>「입금 확인」</b>을 체크하세요 — 전 직원 화면에 바로 보이고, 3시 명세서 묶음에서 체크 안 된 곳은 <b>「입금 전」</b> 도장이 찍힙니다. <b style="color:#c0392b">출고정지</b> 곳은 빨갛게. 기본은 거래처 이름순 — 표 머리(입금 확인·거래처·까닭·금액·동선)를 누르면 그 순서로 정렬됩니다.</div>';
+  +'입금을 확인하면 <b>「입금 확인」</b>을 체크하세요 — 전 직원 화면에 바로 보이고, 명세서 묶음에서 체크 안 된 곳은 <b>「입금 전」</b> 도장이 찍힙니다. 매출·수금 자료에 <b>받을 돈이 다 들어온 것으로 잡힌 곳은 저절로 체크</b>됩니다(파란 <b style="color:#0b6bcb">자동</b>) — 아니면 체크를 끄세요. <b style="color:#c0392b">출고정지</b> 곳은 빨갛게. 기본은 거래처 이름순 — 표 머리(입금 확인·거래처·까닭·금액·동선)를 누르면 그 순서로 정렬됩니다.</div>';
  h+='<div style="margin:10px 2px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>📅 나가는 날</b><input type="date" value="'+D+'" onchange="mnSetD(this.value)" style="font-size:15px;padding:4px 6px">'
-  +'<span style="font-weight:700">'+L.length+'곳 · 입금 확인 '+nPaid+' · 남음 <span style="color:#c0392b">'+(L.length-nPaid)+'</span>'+(nStop?' · 출고정지 <span style="color:#c0392b">'+nStop+'</span>':'')+'</span></div>';
+  +'<span style="font-weight:700">'+L.length+'곳 · 입금 확인 '+nPaid+(nAuto?' <span style="color:#0b6bcb;font-weight:600">(자동 '+nAuto+')</span>':'')+' · 남음 <span style="color:#c0392b">'+(L.length-nPaid)+'</span>'+(nStop?' · 출고정지 <span style="color:#c0392b">'+nStop+'</span>':'')+'</span></div>';
+ if(mnAutoUrl()){const c=MNA[D];
+  h+='<div style="margin:-4px 2px 9px;font-size:12px;color:#51627a">🔄 <b>자동 확인</b> — '
+   +(!c?'매출·수금 자료를 받아 오는 중…'
+     :c.err?'<span style="color:#c0392b;font-weight:700">⚠ 매출·수금 자료를 못 받아 왔습니다 ('+esc(c.err)+') — 손으로 체크하세요</span>'
+     :'매출·수금 자료 <b id="mnaat">'+esc(mnAtTxt(c.at))+'</b> 기준 · 수납 등록된 돈만 보입니다')
+   +' <button class="btn g" style="padding:1px 8px;font-size:11.5px;color:#334;border:1px solid #cbd5e1;margin-left:4px" onclick="mnAutoNow()">지금 다시 확인</button></div>'}
  /* 거르기 줄 */
  const V=mnView(L);
  const sel=function(k,opts){return '<select onchange="mnSet(\''+k+'\',this.value)" style="font-size:13px;padding:3px 4px;border-radius:6px">'
@@ -8322,13 +8419,19 @@ function tabMoney(){
  V.forEach(function(e,ix){
   const why=[];if(e.stop)why.push('<b style="color:#fff;background:#c0392b;padding:1px 6px;border-radius:4px">출고정지</b>');
   if(e.erp)why.push('<b style="color:#c0392b">ERP수시</b>');if(e.pay)why.push('<b style="color:#b35c00">주의사항</b>');
-  const pd=e.paid;
+  const pd=e.paid,au=e.au;
+  /* 체크 안 된 곳에 서버가 본 것을 한 줄로 — 사람이 끈 곳 · 삼정 섞임 · 전표가 더 있음 · 일부만 들어옴 */
+  const hint=pd?'':e.off?'<div style="font-size:11px;color:#8b9aab">자동 끔 · '+esc(e.off.by||'')+'</div>'
+   :au&&au.full&&au.sj?'<div style="font-size:11px;color:#b35c00">광일분 들어옴 · 삼정분 확인</div>'
+   :au&&au.full&&!au.cover?'<div style="font-size:11px;color:#b35c00">'+won(au.sale)+'원어치는 들어옴 · 금액이 달라 확인</div>'
+   :au&&!au.full&&au.left<au.sale?'<div style="font-size:11px;color:#b35c00">일부 들어옴 · '+won(au.left)+'원 남음</div>':'';
   h+='<tr style="'+(pd?'opacity:.55':'')+'"><td><label style="white-space:nowrap"><input type="checkbox"'+(pd?' checked':'')+' onchange="mnTogI('+ix+',this.checked)"> '
-   +(pd?'<span style="font-size:11px;color:#0f5f37">'+esc(pd.by||'')+' '+esc(String(pd.at||'').slice(5,16).replace('T',' '))+'</span>':'')+'</label></td>'
+   +(pd?(pd.auto?'<span style="font-size:11px;color:#0b6bcb;font-weight:700">자동 · '+(pd.pre?'선입금':'들어옴')+(pd.day?' '+esc(md(pd.day)):'')+'</span>'
+        :'<span style="font-size:11px;color:#0f5f37">'+esc(pd.by||'')+' '+esc(mnAtLoc(pd.at))+'</span>'):'')+'</label>'+hint+'</td>'
    +'<td style="font-weight:800">'+esc(e.n)+'</td><td>'+why.join(' ')+'</td>'
    +'<td style="text-align:right;font-weight:800">'+(e.amt?won(e.amt):'')+(e.sjq?'<div style="font-size:11px;color:#b5651d">삼정 '+e.sjq+'개 금액 없음</div>':'')+'</td>'
    +'<td>'+(e.rid&&RID[e.rid]?'<span style="display:inline-block;padding:1px 6px;border-radius:5px;color:#fff;background:'+RID[e.rid].cl+'">'+esc(msbRL(e.rid))+'</span> ':'<span style="color:#8b9aab">미배차</span> ')+esc(e.drv||'')+'</td>'
-   +'<td style="font-size:12px">'+e.notes.map(function(x){return '<div>📌 '+esc(x.note)+' <i style="color:#8b9aab">'+esc(x.who||'')+'</i></div>'}).join('')
+   +'<td style="font-size:12px">'+(e.hold?'<div style="color:#c0392b;font-weight:700">⛔ 두 달 넘은 미수'+(e.hold.s?' '+won(e.hold.s):'')+'</div>':'')+e.notes.map(function(x){return '<div>📌 '+esc(x.note)+' <i style="color:#8b9aab">'+esc(x.who||'')+'</i></div>'}).join('')
    +(e.memo.length?'<div style="color:#6b7c90">'+esc(e.memo.join(' / ').slice(0,80))+'</div>':'')+'</td></tr>'});
  if(L.length&&!V.length)h+='<tr><td colspan="6" style="color:#8b9aab">거르기에 맞는 곳이 없습니다.</td></tr>';
  if(!L.length)h+='<tr><td colspan="6" style="color:#8b9aab">'+D+' 에 돈 받을 곳이 없습니다 (아직 명세서가 안 들어왔을 수도 있습니다).</td></tr>';
