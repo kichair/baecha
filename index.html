@@ -2006,7 +2006,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261202e';
+const APPVER='20261202f';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3485,13 +3485,25 @@ function crsRowTag(o){const z=a2Of(o);return z&&z.cf?'<div class="rpycl rpycf">�
 function crsLeftTag(o,z){if(!o||String(o.d||'')<CRS_D||(z&&z.ok))return '';let t='';try{t=(a2Map(o.d).left||{})[o.key]||''}catch(e){}
  return t?'<div class="rpycl">우리 차: '+esc(t)+'</div>':''}
 const A2_D='2026-11-26';
+const YCP_D='2026-12-03';   /* 손으로 넘치게 묶은 차에 작은 새 건 같이 · 못 싣는 용차 불가 짐이 남는 동선은 불가 건부터 싣기 — 12/3 전표부터 (2026-12-02) */
+let YCPF={};                 /* «용차 불가 건부터 싣기» 를 켠 동선 — 날짜§동선 (a2Calc 가 정한다) */
 let A2C={},A2OFF=0;
 function a2Map(D){return A2C[D]||(A2C[D]=a2Calc(D))}
 function a2Of(o){if(A2OFF||!o||!o.key||String(o.d||'')<A2_D||DRVOV[o.key])return null;return a2Map(o.d).m[o.key]||null}
 function a2Cn(o){if(A2OFF||!o||!o.key||String(o.d||'')<A2_D)return 0;return a2Map(o.d).cn[o.key]||0}
 function a2From(D,drv){const out={};const keep=SEL,kc=CAR;try{SEL=D;CAR=CARD[D]||DAY_DRV[D]||autoRotate(D);
  ORDERS.forEach(function(o){const r=ASSIGN[o.i];if(o.d!==D||ST[o.i]==='del'||!r||!RID[r]||offRoute(r)||r==='jn'||r==='as')return;const z=a2Of(o);if(z)return;if(effDrv(o)===drv)out[r]=msbRL(r)+rgNm(r)})}finally{SEL=keep;CAR=kc}return out}
-function a2Calc(D){const out={m:{},cn:{}};if(A2OFF)return out;A2OFF=1;const keep=SEL,kc=CAR;
+function a2Calc(D){
+ if(A2OFF||String(D)<YCP_D)return a2Calc0(D);
+ const pre=D+'\u00a7',clr=function(){Object.keys(YCPF).forEach(function(k){if(k.indexOf(pre)===0)delete YCPF[k]})};
+ clr();const o1=a2Calc0(D);
+ try{const nd=o1.need||[];if(!(o1.nl>1e-9)||!nd.length)return o1;
+  nd.forEach(function(r){YCPF[pre+r]=1});
+  const o2=a2Calc0(D);
+  if((o2.nl||0)<o1.nl-1e-9)return o2;   /* 못 싣는 용차 불가 짐이 줄 때만 */
+  clr()}catch(e){console.warn('용차 불가 먼저 싣기 셈 실패',D,e);clr()}
+ return o1}
+function a2Calc0(D){const out={m:{},cn:{}};if(A2OFF)return out;A2OFF=1;const keep=SEL,kc=CAR;
  try{SEL=D;CAR=CARD[D]||DAY_DRV[D]||autoRotate(D);
   const car=ORDERS.filter(function(o){const r=ASSIGN[o.i];return o.d===D&&ST[o.i]!=='del'&&r&&RID[r]&&!offRoute(r)&&r!=='jn'&&r!=='as'&&r!=='etc'&&r!=='t35'});
   const all=ORDERS.filter(function(o){const r=ASSIGN[o.i];return o.d===D&&ST[o.i]!=='del'&&r&&RID[r]&&!offRoute(r)&&r!=='jn'&&r!=='as'});
@@ -3542,13 +3554,13 @@ function a2Calc(D){const out={m:{},cn:{}};if(A2OFF)return out;A2OFF=1;const keep
    if(v.tr===2&&NEAR[b.rid]){const rr={};rr[b.rid]=1;asg2.push({v:v,L:b.L/b.cf,rids:rr})}});
   /* ── 코스 싣기 (12/3 전표부터) — 위에서 기사를 못 받은 초과분을 가는 길이 맞고 자리 남은 차에 ── */
   if(String(D)>=CRS_D)try{
-   out.cf=[];out.left={};
+   out.cf=[];out.left={};out.need=[];out.nl=0;
    const left=[];Object.keys(ov).forEach(function(r){ov[r].forEach(function(o){if(!out.m[o.key]&&!DRVOV[o.key]&&!TRIP[o.key]&&left.indexOf(o)<0)left.push(o)})});
    if(left.length){
     const jdI={},dawn={};rows.forEach(function(a){if(a.jdi)jdI[a.d]=1;if(R1DAWN[a.rid])dawn[a.d]=1});
     /* 자리 — 기사·회차마다 지금 실린 것(+ 방금 준 2차·남는 기사 1차) */
-    const SL={},slot=function(d,tr){const k=d+'\u00a7'+tr;return SL[k]||(SL[k]={d:d,tr:tr,L:0,L0:0,cap:capOfDrv('r1',d,D),rids:{},keys:{},keys0:{},unk0:0,os:[]})};
-    const add0=function(z,rid,list){list.forEach(function(o){const l=loadOfFor(o),g=crsKeyOf(o);z.L+=l;z.L0+=l;z.os.push(o);if(g){z.keys[g]=1;z.keys0[g]=1}else z.unk0=1});z.rids[rid]=1};
+    const SL={},slot=function(d,tr){const k=d+'\u00a7'+tr;return SL[k]||(SL[k]={d:d,tr:tr,L:0,L0:0,cap:capOfDrv('r1',d,D),rids:{},rids0:{},fr:{},turn:'',wkK:{},keys:{},keys0:{},unk0:0,os:[]})};
+    const add0=function(z,rid,list){list.forEach(function(o){const l=loadOfFor(o),g=crsKeyOf(o);z.L+=l;z.L0+=l;z.os.push(o);if(g){z.keys[g]=1;z.keys0[g]=1}else z.unk0=1});z.rids[rid]=1;z.rids0[rid]=1};
     rows.forEach(function(a){if(a.big||!(a.trip===1||a.trip===2)||!autoOK(a.d)||jdI[a.d])return;add0(slot(a.d,a.trip),a.rid,a.list)});
     car.forEach(function(o){const z=out.m[o.key];if(z&&autoOK(z.d)&&!jdI[z.d])add0(slot(z.d,z.tr),ASSIGN[o.i],[o])});
     /* 덩이 — 같은 동선·같은 거래처·같은 구·시 전표는 한 차에 */
@@ -3561,10 +3573,13 @@ function a2Calc(D){const out={m:{},cn:{}};if(A2OFF)return out;A2OFF=1;const keep
     const ev=function(u,z){
      if(z.rids[u.r])return {sc:1,k:'same',t:'같은 '+msbRL(u.r)+'을 도는 차'};
      if(!u.g)return null;
-     if(z.keys[u.g])return {sc:.9,k:'dong',t:crsNm(u.g)+'에 이미 가는 차'};
+     if(z.keys[u.g])return {sc:.9,k:'dong',wk:z.wkK[u.g]?1:0,t:crsNm(u.g)+'에 이미 가는 차'};   /* 약한 근거로 생긴 동네면 이것도 약한 근거 */
      let b=null;
-     Object.keys(z.rids).forEach(function(rid){const e=crsEv(rid,u.g);if(e.sh>0&&(!b||e.sh>b.sc))b={sc:e.sh,n:e.n,k:'fwd',t:msbRL(rid)+' 차가 '+crsNm(u.g)+'에 들른 운행기록 '+e.n+'회'}});
-     if(z.L0<=CRS_LIGHT*z.cap&&!z.unk0){const ks=Object.keys(z.keys0);let m=null;ks.forEach(function(k){const e=crsEv(u.r,k);if(!m||e.sh<m.sh)m={sh:e.sh,n:e.n,key:k}});
+     Object.keys(z.rids).forEach(function(rid){const e=crsEv(rid,u.g);
+      if(!z.rids0[rid]&&!(e.sh>=CRS_STRONG&&e.n>=4))return;   /* 돌려서 생긴 동선을 거친 근거는 강할 때만 */
+      if(e.sh>0&&(!b||e.sh>b.sc))b={sc:e.sh,n:e.n,k:'fwd',t:msbRL(rid)+' 차가 '+crsNm(u.g)+'에 들른 운행기록 '+e.n+'회'}});
+     /* 짐이 적은 차를 넘친 동선 쪽으로 — 한 차는 한 동선 쪽으로만 돌린다(이미 다른 동선 짐을 받았으면 안 돌림) */
+     if(z.L0<=CRS_LIGHT*z.cap&&!z.unk0&&(!z.turn||z.turn===u.r)&&Object.keys(z.fr).every(function(r){return r===u.r})){const ks=Object.keys(z.keys0);let m=null;ks.forEach(function(k){const e=crsEv(u.r,k);if(!m||e.sh<m.sh)m={sh:e.sh,n:e.n,key:k}});
       if(m&&m.sh>0&&(!b||m.sh>b.sc))b={sc:m.sh,n:m.n,k:'rev',t:'짐이 적은 차('+Math.round(z.L0/z.cap*100)+'%)를 '+msbRL(u.r)+' 쪽으로 — '+msbRL(u.r)+' 차가 '+crsNm(m.key)+'에 들른 운행기록 '+m.n+'회'}}
      return b};
     const cnMax={},cnOf={};Object.keys(mx).forEach(function(r){cnMax[r]=mx[r]});car.forEach(function(o){const z=out.m[o.key];if(z){const r=ASSIGN[o.i];cnMax[r]=Math.max(cnMax[r]||0,z.cn||0)}});
@@ -3573,10 +3588,10 @@ function a2Calc(D){const out={m:{},cn:{}};if(A2OFF)return out;A2OFF=1;const keep
      const via=z.d+' '+z.tr+'차'+(rn?'('+rn+')':'')+' — '+e.t;
      u.os.forEach(function(o){out.m[o.key]={d:z.d,tr:z.tr,cn:cn,cf:1,via:via,vs:e.t,rn:rn};out.cn[o.key]=cn;z.os.push(o)});
      out.cf.push({r:u.r,n:u.n,g:u.g,L:u.L,ok:u.ok,d:z.d,tr:z.tr,rn:rn,vs:e.t,weak:c.weak?1:0});
-     z.L+=u.L;if(u.g)z.keys[u.g]=1;if(e.k==='rev'&&!c.weak)z.rids[u.r]=1;if(c.weak)z.wk=u.g;u.done=1};
+     z.L+=u.L;if(u.g)z.keys[u.g]=1;if(!z.rids0[u.r])z.fr[u.r]=1;if(e.k==='rev'){z.turn=u.r;if(!c.weak)z.rids[u.r]=1}if(c.weak){z.wk=u.g;if(u.g)z.wkK[u.g]=1}u.done=1};
     const better=function(a,b){if(Math.abs(a.e.sc-b.e.sc)>1e-9)return a.e.sc>b.e.sc;if(Math.abs(a.u.L-b.u.L)>1e-9)return a.u.L>b.u.L;
      const ra=a.z.cap-a.z.L,rb=b.z.cap-b.z.L;if(Math.abs(ra-rb)>1e-9)return ra>rb;if(a.u.i!==b.u.i)return a.u.i<b.u.i;return (a.z.d+a.z.tr)<(b.z.d+b.z.tr)};
-    const isS=function(e){return e.k==='same'||e.k==='dong'||(e.sc>=CRS_STRONG&&e.n>=4)};
+    const isS=function(e){return e.k==='same'||(e.k==='dong'&&!e.wk)||(e.k!=='dong'&&e.sc>=CRS_STRONG&&e.n>=4)};
     const pass=function(minS,strong,wantOk){for(let gd=0;gd<300;gd++){let best=null;
       UL.forEach(function(u){if(u.done||u.ok!==wantOk)return;Object.keys(SL).forEach(function(sk){const z=SL[sk];if(!fits(u,z))return;const e=ev(u,z);if(!e||e.sc<minS)return;
         const st=isS(e);if(strong&&!st)return;if(!st&&z.wk&&z.wk!==u.g)return;   /* 약한 근거로는 한 차에 한 동네만 더 — 기사 코스가 지그재그 되지 않게 */
@@ -3589,7 +3604,9 @@ function a2Calc(D){const out={m:{},cn:{}};if(A2OFF)return out;A2OFF=1;const keep
      else{const B=[];Object.keys(SL).forEach(function(sk){const z=SL[sk];if(!can(u,z))return;const e=ev(u,z);if(!e||e.sc<CRS_WEAK)return;B.push({z:z,room:Math.max(0,z.cap-z.L)})});
       B.sort(function(a,b){return b.room-a.room});const BR=B.filter(function(b){return b.room>=0.03*b.z.cap});
       t=BR.length?'가는 길 맞는 차에 자리 부족 — '+BR.slice(0,3).map(function(b){return b.z.d+' '+b.z.tr+'차 남은 자리 '+Math.round(b.room/b.z.cap*100)+'%'}).join(' · ')+' (이 짐 '+Math.round(u.L*100)+'%)':B.length?'가는 길 맞는 차가 다 찼음 ('+B.slice(0,3).map(function(b){return b.z.d+' '+b.z.tr+'차'}).join('·')+')':'가는 길이 맞는 우리 차가 없음 ('+crsNm(u.g)+')'}
-     u.os.forEach(function(o){out.left[o.key]=t})})}
+     u.os.forEach(function(o){out.left[o.key]=t})});
+    /* 끝내 우리 차에 못 실은 용차 불가 짐 — 어느 동선 것이 얼마나 */
+    UL.forEach(function(u){if(u.done||u.ok)return;out.nl+=u.L;if(out.need.indexOf(u.r)<0)out.need.push(u.r)})}
   }catch(e){console.warn('코스 싣기 셈 실패',D,e)}
  }catch(e){console.warn('2차 배정 셈 실패',D,e)}finally{SEL=keep;CAR=kc;A2OFF=0}
  return out}
@@ -3791,12 +3808,25 @@ function flatOnly(o){const L=(o.items||[]).filter(function(it){return it&&!it.x&
 function tripSplit(rid,drv,list){
  const cf=capOfDrv(rid,drv,list[0]&&list[0].d),LIM=cf*(1+TRIP_EPS),pos=new Map();list.forEach(function(o,i){pos.set(o,i)});
  const hand=function(o){return Math.min(TRIP_MAX,+TRIP[o.key]||(a2Of(o)||{}).tr||0)},qOf=function(o){return DRV2[o.key]?Math.round(o.qty/2):o.qty};
- const mk=function(){return {list:[],L:0,q:0,sq:0}},b=[mk(),mk()],ovr=mk(),big=[];
+ const mk=function(){return {list:[],L:0,q:0,sq:0}};let b=[mk(),mk()],ovr=mk(),big=[];
  const put=function(t,o){t.list.push(o);t.L+=loadOfFor(o);t.q+=qOf(o)};
- list.forEach(function(o){const h=hand(o);if(h)put(b[h-1],o)});
- list.forEach(function(o){if(hand(o))return;const ol=loadOfFor(o);
-  if(ol>LIM){big.push(o);return}
-  put((can2nd(drv)&&!only1(rid,o.d)?b:[b[0]]).find(function(x){return x.L+ol<=LIM})||ovr,o)});
+ const D0=String((list[0]||{}).d||''),NEWP=D0>=YCP_D,auto=list.filter(function(o){return !hand(o)});
+ const run=function(A){b=[mk(),mk()];ovr=mk();big=[];
+  list.forEach(function(o){const h=hand(o);if(h)put(b[h-1],o)});
+  /* 손으로 100% 넘게 묶은 차(«하나로 묶어», «나누지마») 가 있으면 작은 새 건(0.15대분 이하)은 그 차에 같이 — 혼자 다른 차로 밀려나지 않게 (150% 까지만) */
+  const hov=NEWP?b.filter(function(x){return x.L>LIM})[0]:null;
+  A.forEach(function(o){const ol=loadOfFor(o);
+   if(ol>LIM){big.push(o);return}
+   if(hov&&ol<=0.15*cf&&hov.L+ol<=1.5*cf&&!(hov===b[1]&&(o.urg===0||only1(rid,o.d)||!can2nd(drv)))){put(hov,o);return}
+   put((can2nd(drv)&&!only1(rid,o.d)?b:[b[0]]).find(function(x){return x.L+ol<=LIM})||ovr,o)})};
+ run(auto);
+ /* 우리 차에 못 싣는 용차 불가(거래처 공급가 250만 이하) 짐이 남는 동선(a2Calc 가 켠다) — 그 건부터 싣고, 용차로 뺄 수 있는 거래처 건이 넘치게. 넘친 불가 짐이 줄 때만 바꾼다 */
+ if(NEWP&&ovr.list.length){try{if(!A2OFF)a2Map(D0);
+   if(YCPF[D0+'\u00a7'+rid]){const M=ycRoute(D0,rid),okOf=function(o){const z=ycOf(M,o.n);return z&&z.ok?1:0},noL=function(x){return x.list.reduce(function(a,o){return a+(okOf(o)?0:loadOfFor(o))},0)};
+    const n0=noL(ovr);
+    if(n0>1e-9&&auto.some(okOf)){const kp={b:b,ovr:ovr,big:big};
+     run(auto.filter(function(o){return !okOf(o)}).concat(auto.filter(okOf)));
+     if(!(noL(ovr)<n0-1e-9)){b=kp.b;ovr=kp.ovr;big=kp.big}}}}catch(e){console.warn('넘치는 짐 고르기 실패',rid,e)}}
  const sqz=function(from,to){if(!from.list.length||!to.list.length||from.L>0.15*cf||from.list.some(hand)||!from.list.every(flatOnly))return;
   to.sq+=from.list.length;to.q+=from.q;to.list=to.list.concat(from.list);from.list=[];from.L=0;from.q=0};
  sqz(ovr,b[1].list.length?b[1]:b[0]);sqz(b[1],b[0]);
