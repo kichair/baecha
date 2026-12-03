@@ -2039,7 +2039,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261202j';
+const APPVER='20261203a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -8332,12 +8332,16 @@ function msbSjLearn(units){const L={ad:[],dst:[]};let ch=false;
   else if(cur&&cur.t){SJD[k]={t:'',ts:Date.now(),by:ME||''};ch=true}});
  MSB.sjLearn=L;return ch}
 /* 삼정 전표마다 그날 배차와 맞춰 동선·기사·회차 — 배차에 없는 거래처는 전표 주소로 동선만 */
+/* 삼정 묶음 날짜 = 전표 날짜 가운데 맨 끝 날짜 (자동으로 뽑은 것은 그 묶음 날짜 MSBSJ_WD) */
+function msbSjD(units){let D='';(units||[]).forEach(function(u){if(u.ok&&u.date&&u.date>D)D=u.date});return window.MSBSJ_WD||D}
 function msbSjClass(units){
- const keepSEL=SEL,keepCAR=CAR,TL={};
+ const keepSEL=SEL,keepCAR=CAR,TL={},WD=msbSjD(units);
  const okR=function(r){return r&&r!=='_'&&!offRoute(r)&&ROUTES.some(function(x){return x.id===r})};
  try{units.forEach(function(u){u.g='un';u.drv='';u.trip='';u.ord=999;u.why='';u.jik=0;u.noOrd=0;
    if(!u.ok){u.why='거래명세서가 아닌 쪽';return}
    if(msbSjIn(u)){u.g='in';u.why='삼정 → 광일체어';return}
+   /* 주말·휴일 도착 (2026-12-03) — 묶음 날짜보다 앞선 토·일·휴일 전표는 동선 묶음과 따로 */
+   if(WD>=ARR_D&&u.date&&u.date<WD&&!isBizD(u.date)){u.g='we';u.wk=u.date;u.why='토·일·휴일 도착 — 차를 미리 잡을 것';return}
    const D=u.date||keepSEL;if(D!==SEL){SEL=D;CAR=CARD[D]||DAY_DRV[D]||autoRotate(D)}
    const o=msbSjFind(u);u.o=o;
    const rd=u.dst?hitRoute(u.dst):null;
@@ -8356,10 +8360,10 @@ function msbSjClass(units){
    if(!TL[D].seq[r])TL[D].seq[r]=sortLocked(r,TL[D].today.filter(function(x){return ASSIGN[x.i]===r}));
    const k=TL[D].seq[r].indexOf(o);u.ord=k<0?998:k})}
  finally{SEL=keepSEL;CAR=keepCAR}
- const tk=function(u){return u.trip==='초과'?9:(+u.trip||1)},gi=function(g){const k=ROUTES.findIndex(function(x){return x.id===g});return k>=0?k:g==='un'?900:g==='x'?901:902};
+ const tk=function(u){return u.trip==='초과'?9:(+u.trip||1)},gi=function(g){const k=ROUTES.findIndex(function(x){return x.id===g});return k>=0?k:g==='we'?899:g==='un'?900:g==='x'?901:902};
  /* 직납은 맨 앞(보고서 바로 뒤)에 따로 — 도장·적재 계산은 원래 동선 */
  return units.slice().sort(function(a,b){return (b.jik&&RID[b.g]?1:0)-(a.jik&&RID[a.g]?1:0)||gi(a.g)-gi(b.g)||tk(a)-tk(b)||a.ord-b.ord||a.pages[0]-b.pages[0]})}
-function msbSjLab(u){return u.g==='un'?'미배차':u.g==='x'?'배차 제외':u.g==='in'?'광일체어(사내)':msbRL(u.g)+(/^\d+$/.test(u.trip)?'-'+u.trip:u.trip==='초과'?'-초과':'')}
+function msbSjLab(u){return u.g==='we'?md(u.wk)+' 도착':u.g==='un'?'미배차':u.g==='x'?'배차 제외':u.g==='in'?'광일체어(사내)':msbRL(u.g)+(/^\d+$/.test(u.trip)?'-'+u.trip:u.trip==='초과'?'-초과':'')}
 async function msbSjBuild(bytes,units){
  const PD=PDFLib.PDFDocument,rgb=PDFLib.rgb;
  const src=await PD.load(bytes,{ignoreEncryption:true}),out=await PD.create();out.registerFontkit(fontkit);
@@ -8374,12 +8378,12 @@ async function msbSjBuild(bytes,units){
  const brk=function(t,z,w){const L=[];let cu='';Array.from(gl(t)).forEach(function(c){if(cu&&tw(cu+c,z)>w){L.push(cu);cu=c.trim()?c:''}else cu+=c});if(cu)L.push(cu);return L.length?L:['']};
  const col=function(u){return u.g==='un'?rgb(.61,.64,.69):u.g==='x'?rgb(.28,.33,.41):u.g==='in'?rgb(.36,.42,.49):hex(msbCL(u.g))};
  const sec=function(u){return u.jik&&RID[u.g]?'jik':u.g};
- const D=(units.filter(function(u){return u.date})[0]||{}).date||SEL;
+ const D=msbSjD(units)||SEL,D0=units.reduce(function(a,u){return u.ok&&u.date&&u.date<a?u.date:a},D);   /* 묶음 날짜 = 맨 끝 날짜 · D0 = 맨 앞 날짜 (2026-12-03) */
  /* 맨 앞 — 보고: 동선 | 기사 | 거래처 | 품목 | 수량 */
  let pg=out.addPage([W,H]),y=H-40;
  const head=function(cont){pg.drawRectangle({x:30,y:H-74,width:W-60,height:44,color:SJC});
   pg.drawText('삼정 거래명세서 — 동선별'+(cont?'  (이어서)':''),{x:44,y:H-60,size:18,font:font,color:WHT});
-  const ok=units.filter(function(u){return u.ok}),t=md(D)+' · 전표 '+ok.length+'건 '+units.reduce(function(a,u){return a+u.pages.length},0)+'장';
+  const ok=units.filter(function(u){return u.ok}),t=(D0<D?md(D0)+'~':'')+md(D)+' · 전표 '+ok.length+'건 '+units.reduce(function(a,u){return a+u.pages.length},0)+'장';
   pg.drawText(t,{x:W-44-tw(t,11),y:H-58,size:11,font:font,color:WHT});y=H-86};
  const X=[30,104,170,318,517],WD=[74,66,148,199,48],HD=['동선','기사','거래처','품목 · 규격','수량'];
  const thead=function(){HD.forEach(function(t,i){pg.drawRectangle({x:X[i],y:y-16,width:WD[i],height:16,color:rgb(.06,.37,.22),borderColor:LNC,borderWidth:.5});pg.drawText(t,{x:X[i]+(WD[i]-tw(t,9))/2,y:y-12,size:9,font:font,color:WHT})});y-=16};
@@ -8389,6 +8393,7 @@ async function msbSjBuild(bytes,units){
   if(LN.dst.length)nt.push(['전표의 «배송지» 로 동선을 잡은 건: '+LN.dst.join(', '),BLU]);
   if(LN.ad.length)nt.push(['주소록에 없던 거래처 주소를 전표에서 채움: '+LN.ad.join(', '),BLK]);
   if(no.length)nt.push(['!! 배차 자료(삼정 판매현황)에 아직 없는 전표 '+no.length+'건 — 적재 계산에 안 들어갑니다: '+no.join(', '),RED]);
+  {const wes=units.filter(function(u){return u.g==='we'});if(wes.length)nt.push(['주말·휴일 도착 '+wes.length+'건 (도착일 기준 · 동선 묶음과 따로) — '+wes.map(function(u){return u.n+' ['+mdw(u.wk)+' 도착]'}).join(', ')+' — 차를 미리 잡아 주세요',SJC])}
   nt.forEach(function(z){brk(z[0],8.5,W-68).forEach(function(l){pg.drawText(l,{x:34,y:y-9,size:8.5,font:font,color:z[1]});y-=11});y-=2});if(nt.length)y-=4}
  thead();
  const cnt={};units.forEach(function(u){cnt[sec(u)]=(cnt[sec(u)]||0)+1});
@@ -8401,7 +8406,7 @@ async function msbSjBuild(bytes,units){
   const nmL=brk(u.n+(u.pages.length>1?'  ('+u.pages.length+'장)':''),9,WD[2]-8),subL=sub?brk(sub,7.5,WD[2]-8).slice(0,yz?3:2):[],lines=Math.max(nmL.length+subL.length,itL.reduce(function(a,t){return a+t.t.length},0)),h=Math.max(16,lines*10.5+5);
   if(y-h-(pgG!==sk?18:0)<40){pg=out.addPage([W,H]);head(true);thead();pgG=null}
   if(pgG!==sk){pgG=sk;pg.drawRectangle({x:30,y:y-17,width:W-60,height:17,color:sk==='jik'?BLU:col(u)});
-   const a=(sk==='jik'?'직납  (배송지가 따로 있는 전표 — 도장·적재는 원래 동선)':RID[u.g]?msbRL(u.g)+(rgNm(u.g)?'  '+rgNm(u.g).replace(/[()]/g,''):''):msbSjLab(u))+'  —  '+cnt[sk]+'건';pg.drawText(gl(a),{x:38,y:y-12.5,size:10,font:font,color:WHT});y-=17}
+   const a=(sk==='jik'?'직납  (배송지가 따로 있는 전표 — 도장·적재는 원래 동선)':RID[u.g]?msbRL(u.g)+(rgNm(u.g)?'  '+rgNm(u.g).replace(/[()]/g,''):''):u.g==='we'?'주말·휴일 도착  (도착일 기준 · 동선 묶음과 따로 — 차를 미리 잡을 것)':msbSjLab(u))+'  —  '+cnt[sk]+'건';pg.drawText(gl(a),{x:38,y:y-12.5,size:10,font:font,color:WHT});y-=17}
   HD.forEach(function(_,i){pg.drawRectangle({x:X[i],y:y-h,width:WD[i],height:h,color:WHT,borderColor:LNC,borderWidth:.5})});
   const lb=msbSjLab(u);pg.drawText(fit(lb,9,WD[0]-6),{x:X[0]+4,y:y-12,size:9,font:font,color:u.trip==='초과'||!RID[u.g]?RED:BLK});
   pg.drawText(fit(u.trip==='초과'?(yz?(yz.ok?'용차 가능':'용차 불가'):'용차 필요'):(u.drv||(RID[u.g]&&!u.noOrd?'기사 빈칸':'')),9,WD[1]-6),{x:X[1]+4,y:y-12,size:9,font:font,color:u.trip==='초과'||(RID[u.g]&&!u.drv)?RED:BLK});
@@ -8422,8 +8427,9 @@ async function msbSjBuild(bytes,units){
    const t=u.trip==='초과'?'초과분':(u.drv||(RID[u.g]&&!u.noOrd?'기사 빈칸':''));if(!t)return;const mw=jk?58:96;let dz=14;while(dz>8.5&&tw(t,dz)>mw)dz-=.5;
    p2.drawText(fit(t,dz,mw),{x:194,y:818-d,size:dz,font:font,color:u.trip==='초과'||!u.drv?RED:BLK})})})});
  return await out.save()}
-async function msbRunSJ(bytes,name){
- try{MSB={name:name||'',units:null,groups:null,st:'',out:null,outName:'',sj:1};
+let MSBSJ={},MSBSJN='';   /* MSBSJ = 마지막으로 묶은 삼정 묶음 {out,outName,txt,d,at} — 광일을 묶어도 남는다 · MSBSJN = 묶기 화면에 알릴 삼정 한 줄 (2026-12-03) */
+async function msbRunSJ(bytes,name,quiet){
+ try{MSB={name:name||'',units:null,groups:null,st:'',out:null,outName:'',sj:1};if(!quiet)MSBSJN='';
   msbSt('준비 중 (PDF 도구·글꼴 받기)…');await msbLibs();
   const raw=await msbSjParse(bytes);
   if(!raw.some(function(u){return u.ok})){let kw=false;try{kw=(await msbParse(bytes)).some(function(u){return u.ok})}catch(e){}
@@ -8433,15 +8439,17 @@ async function msbRunSJ(bytes,name){
   try{if(msbSjLearn(raw)){build();save();if(!window.NOPUSH)syncPush()}}catch(e){console.warn('삼정 전표 주소 반영 실패',e)}
   const units=msbSjClass(raw);
   const pdf=await msbSjBuild(bytes,units);
-  const D=(units.filter(function(u){return u.date})[0]||{}).date||SEL;
+  const D=msbSjD(units)||SEL;   /* 묶음 날짜 = 맨 끝 날짜 (2026-12-03) */
   const LN=MSB.sjLearn;MSB.outName='삼정_거래명세서_동선별_'+D+'.pdf';MSB.sjUnits=units;
   MSB.out=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));
-  const c=function(f){return units.filter(f).length},nr=c(function(u){return !!RID[u.g]}),nj=c(function(u){return u.jik&&RID[u.g]}),nu=units.filter(function(u){return u.g==='un'}),nx=c(function(u){return u.g==='x'}),ni=c(function(u){return u.g==='in'}),no=units.filter(function(u){return u.noOrd});
+  const c=function(f){return units.filter(f).length},nr=c(function(u){return !!RID[u.g]}),nj=c(function(u){return u.jik&&RID[u.g]}),nu=units.filter(function(u){return u.g==='un'}),nx=c(function(u){return u.g==='x'}),ni=c(function(u){return u.g==='in'}),no=units.filter(function(u){return u.noOrd}),nw=units.filter(function(u){return u.g==='we'});
   MSB.sjTxt='삼정 거래명세서 '+md(D)+' — 전표 '+units.length+'건 '+(raw.np||0)+'장 · 동선 묶음 '+nr+'건'+(nj?'(직납 '+nj+'건은 보고서 바로 뒤)':'')
+   +(nw.length?' · 주말·휴일 도착 '+nw.length+'건('+nw.map(function(u){return u.n+' ['+mdw(u.wk)+']'}).join(', ')+') 따로 모음':'')
    +(nu.length?' · 미배차 '+nu.length+'건('+nu.map(function(u){return u.n}).join(', ')+')':'')+(nx?' · 배차 제외 '+nx+'건':'')+(ni?' · 광일체어(사내) '+ni+'건':'')
    +(LN&&LN.dst.length?' · 배송지로 동선: '+LN.dst.join(', '):'')+(LN&&LN.ad.length?' · 전표 주소로 주소록 채움: '+LN.ad.join(', '):'')
    +(no.length?' · ⚠ 배차 자료에 없는 전표 '+no.length+'건('+no.map(function(u){return u.n}).join(', ')+') — 적재 계산에 안 들어감':'');
-  msbSt('');render();msbDown();msbSt('✅ '+MSB.sjTxt);
+  MSBSJ={out:MSB.out,outName:MSB.outName,txt:MSB.sjTxt,d:D,at:Date.now()};
+  msbSt('');render();if(!quiet)msbDown();msbSt('✅ '+MSB.sjTxt);
  }catch(e){console.error(e);msbSt('⚠ '+(e&&e.message||e))}}
 function msbPickSJOpen(){const f=document.getElementById('msbfsj');if(!f)return;f.value='';f.click()}
 function msbPickSJ(inp){const f=inp.files&&inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=function(){msbRunSJ(fr.result,f.name)};fr.readAsArrayBuffer(f)}
@@ -8459,6 +8467,57 @@ let MSBD='';   /* 2026-11-02 열 때마다 내일(다음 평일)로 — 전에 �
 function msbH(){return {apikey:MSB_KEY,Authorization:'Bearer '+MSB_KEY}}
 async function msbBoard12(){const r=await fetch(MSB_SB+'/rest/v1/board?id=eq.12&select=data',{headers:msbH()});const j=await r.json();return (j&&j[0]&&j[0].data)||{}}
 async function msbFile(d){const r=await fetch(MSB_SB+'/storage/v1/object/statements/'+d+'.pdf?t='+Date.now(),{headers:msbH(),cache:'no-store'});if(!r.ok)return null;return await r.arrayBuffer()}
+/* ===== 삼정 명세서 자동 (2026-12-03 강현아님 «삼정 명세서 자동 뽑기») =====
+   자동실행컴(거래명세표PDF.py → 삼정명세서PDF.py)이 광일 것을 뽑은 뒤 이카운트 «거래명세서인쇄» 에서 삼정 것도 하루씩 뽑아
+   보관함 statements/sj_<날짜>.pdf 에 올리고 board 12 st.sj = {d, ok, n, pages, file, msg, ts}(뽑는 동안 ing:1) 에 적는다.
+   묶을 때는 삼정을 먼저(전표 주소를 배차에 알려 준 뒤) → 광일. 내려받기는 광일 먼저, 삼정 묶음은 그 뒤
+   (크롬이 손 안 댄 화면의 두 번째 내려받기를 막으면 «⬇ 삼정 묶음» 단추로). 삼정이 안 돼도 광일 묶기는 그대로 간다. */
+async function msbFileSJ(d){const r=await fetch(MSB_SB+'/storage/v1/object/statements/sj_'+d+'.pdf?t='+Date.now(),{headers:msbH(),cache:'no-store'});if(!r.ok)return null;return await r.arrayBuffer()}
+function msbDownSJ(){if(!MSBSJ.out)return;const a=document.createElement('a');a.href=MSBSJ.out;a.download=MSBSJ.outName;document.body.appendChild(a);a.click();a.remove()}
+/* 자동실행컴이 뽑아 둔 삼정 것(sj = board 12 st.sj)을 묶는다 — 내려받지는 않고 MSBSJ 에 들고 있는다.
+   돌려주는 것: null = 할 것 없음(이번에 뽑힌 삼정 것이 없음) · 'OK' = 묶었음 · 그 밖의 글 = 알릴 말 */
+async function msbSjAuto(d,sj){
+ try{MSBSJN='';
+  if(!sj||sj.d!==d)return null;
+  if(sj.ing)return '삼정 명세서는 아직 뽑는 중이었습니다 — «📥 삼정 자동 뽑기» 로 묶으세요';
+  if(!sj.ok)return '삼정 명세서는 자동으로 못 뽑았습니다('+(sj.msg||'')+') — «📥 삼정 자동 뽑기» 를 누르거나 이카운트에서 PDF 로 저장해 «📄 삼정 파일 도장찍기» 로 올려 주세요';
+  if(!sj.file)return md(d)+' 삼정 전표는 없습니다';
+  msbSt('📥 삼정 명세서(자동실행컴이 이카운트에서 뽑은 것) 묶는 중 …');
+  const b=await msbFileSJ(d);if(!b)return '삼정 명세서를 뽑았다는데 파일이 없습니다 — «📥 삼정 자동 뽑기» 를 눌러 주세요';
+  const keep=MSBSJ.out;window.MSBSJ_WD=d;try{await msbRunSJ(b,'삼정 자동 '+d+'.pdf',1)}finally{window.MSBSJ_WD=null}
+  if(MSB.sj&&MSB.out&&MSBSJ.out===MSB.out&&MSBSJ.out!==keep)return 'OK';
+  return '삼정 명세서를 못 묶었습니다 — '+String(MSB.st||'').replace(/^⚠\s*/,'')+' («📄 삼정 파일 도장찍기» 로 올려 보세요)';
+ }catch(e){console.error(e);return '삼정 명세서 묶기 오류 — '+(e&&e.message||e)}}
+/* 광일 묶음을 내려받은 뒤 — 방금 묶은 삼정 묶음도 내려받고(막히면 단추로) 알릴 말을 묶기 화면에 적는다 */
+function msbSjAfter(d,r){
+ if(!r)return;
+ if(r==='OK'){MSBSJN='🪑 삼정 묶음도 내려받습니다 — 안 받아졌으면 «⬇ 삼정 묶음» 단추를 누르세요(크롬이 «여러 파일 다운로드» 를 물으면 허용) · '+String(MSBSJ.txt||'');
+  setTimeout(function(){try{msbDownSJ()}catch(e){}},1200)}
+ else MSBSJN='🪑 '+r;
+ try{if(TAB===12)render()}catch(e){}}
+/* 「📥 삼정 자동 뽑기」 — 자동실행컴에 그날 삼정 것만 이카운트에서 뽑아 달라고 한다(광일 것은 안 뽑는다) → 받아서 도장 찍어 묶는다 */
+async function msbSjByDate(){
+ const d=(document.getElementById('msbd')||{}).value||MSBD||mnNextBiz();if(!/^\d{4}-\d\d-\d\d$/.test(d)){msbSt('⚠ 날짜를 고르세요');return}
+ msbSetD(d);
+ try{
+  const cur=await msbBoard12();const ts=Date.now(),old=+(((cur.st||{}).sj||{}).ts)||0;
+  cur.req={d:d,ts:ts,who:ME||'사이트',pc:'auto',only:'sj'};
+  await fetch(MSB_SB+'/rest/v1/board',{method:'POST',headers:Object.assign({'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},msbH()),body:JSON.stringify([{id:12,data:cur,updated_at:new Date().toISOString()}])});
+  MSBSJN='';msbSt('🪑 자동실행컴에 '+d+' 삼정 명세서를 이카운트에서 뽑아 달라고 했습니다 — 1~2분 걸립니다…');
+  const end=Date.now()+12*60000;
+  while(Date.now()<end){
+   await new Promise(r=>setTimeout(r,5000));
+   const sj=((await msbBoard12()).st||{}).sj||{},t9=+sj.ts||0;
+   if(sj.d===d&&t9!==old&&t9>ts-120000){   /* 이 요청 뒤에 적힌 것 (두 컴 시계가 2분까지 어긋나도) */
+    if(sj.ing){msbSt('🪑 자동실행컴: 삼정 — '+(sj.msg||'뽑는 중')+' …');continue}
+    if(!sj.ok){msbSt('⚠ 삼정 명세서를 못 뽑았습니다: '+(sj.msg||'')+' — 이카운트에서 PDF 로 저장해 «📄 삼정 파일 도장찍기» 로 올려 주세요');return}
+    if(!sj.file){msbSt('🪑 '+d+' 삼정 전표가 없습니다');return}
+    msbSt('받는 중…');const b=await msbFileSJ(d);if(!b){msbSt('⚠ 삼정 명세서를 뽑았다는데 파일이 없습니다');return}
+    window.MSBSJ_WD=d;try{await msbRunSJ(b,'삼정 자동 '+d+'.pdf')}finally{window.MSBSJ_WD=null}return}
+   else if(Date.now()-ts>90000)msbSt('⏳ 자동실행컴이 아직 안 받았습니다 (광일 뽑기가 도는 중이면 끝난 뒤에 합니다 · 원장팩스 대기가 켜져 있어야 합니다) …');
+  }
+  msbSt('⚠ 12분이 지나도 안 끝났습니다 — 자동실행컴을 확인하거나 이카운트에서 PDF 로 저장해 «📄 삼정 파일 도장찍기» 로 올려 주세요');
+ }catch(e){console.error(e);msbSt('⚠ '+(e&&e.message||e))}}
 /* 묶음 날짜 옆 — 그 묶음에 같이 들어가는 도착일 (도착일 기준 2026-12) */
 function msbArrTxt(d){if(!d||String(d)<ARR_D)return '';const a=arrStartOf(d);return a<d?' 🚚 '+mdw(a)+'~'+mdw(d)+' 도착분을 같이 묶음 (주말·휴일 도착은 따로)':' 🚚 '+mdw(d)+' 도착분'}
 function msbArrUp(d){const e=document.getElementById('msbarr');if(e)e.textContent=msbArrTxt(d)}
@@ -8482,8 +8541,11 @@ async function msbAuto(){
     try{const b3=await SB.from('board').select('data').eq('id',3).maybeSingle();if(b3&&b3.data&&b3.data.data)inboxApply(b3.data.data)}catch(e){}
     try{build()}catch(e){}
     const b=await msbFile(d);if(!b){msbSt('⚠ 자동 묶기 — 뽑았다는데 파일이 없습니다');return}
+    /* 삼정 먼저 — 자동실행컴이 이번에 이카운트에서 뽑은 것만. 전표 주소를 배차에 알려 준 뒤 광일을 묶는다 (2026-12-03) */
+    const sj9=st.sj&&(+st.sj.ts||0)>=since?st.sj:null,rs9=await msbSjAuto(d,sj9);
     await msbRun(b,'sERP '+d+'.pdf');
     if(MSB.out){try{localStorage.setItem(fk,d)}catch(e){}toast('✅ '+md(d)+' 자동 묶기 끝 — PDF 를 내려받았습니다')}
+    msbSjAfter(d,rs9);
     return}
    msbSt('⏳ 자동 묶기 — 자동실행컴: '+(st.msg||'하는 중')+' …')}
   await new Promise(function(r){setTimeout(r,20000)})}
@@ -8506,7 +8568,7 @@ async function msbByDate(force,onlyNew,coversOnly,pc){
    await new Promise(r=>setTimeout(r,5000));
    const s=(await msbBoard12()).st||{};
    if(s.d===d&&(s.ts||0)>ts){
-    if(s.state==='끝'){msbSt('받는 중…');const b=await msbFile(d);if(b){await msbRun(b,'sERP '+d+'.pdf');return}msbSt('⚠ 뽑았다는데 파일이 없습니다');return}
+    if(s.state==='끝'){msbSt('받는 중…');const b=await msbFile(d);if(b){const sj9=s.sj&&(+s.sj.ts||0)>ts-120000?s.sj:null,rs9=await msbSjAuto(d,sj9);await msbRun(b,'sERP '+d+'.pdf');msbSjAfter(d,rs9);return}msbSt('⚠ 뽑았다는데 파일이 없습니다');return}
     if(s.state==='실패'){msbSt('⚠ 자동실행컴이 못 뽑았습니다: '+(s.msg||'')+' — 파일로 올려 주세요');return}
     msbSt('🖨 자동실행컴: '+(s.msg||'하는 중')+' …')}
    else if(Date.now()-ts>90000)msbSt(pc==='mine'?'⏳ 아직 이 PC에서 안 돌렸습니다 — 바탕화면 「거래명세표뽑기(이PC)」를 눌러 주세요 …':'⏳ 자동실행컴이 아직 안 받았습니다 (원장팩스 대기가 켜져 있어야 합니다) …');
@@ -8516,7 +8578,7 @@ async function msbByDate(force,onlyNew,coversOnly,pc){
 }
 function tabMsb(){
  let h='<div class="hd2">📄 명세서 묶기 <span style="font-weight:600;color:#8b9aab;font-size:11.5px">sERP 거래명세표 PDF → 동선·기사 찍고 동선별로 다시 묶기</span></div>';
- h+='<div class="ycnote"><b>날짜를 고르고 「📥 자동실행컴에서 묶기」·「💻 이 PC에서 묶기」</b>를 누르면 그 컴의 sERP 일별영업현황에 들어가 그날 거래명세표를 <b>그 자리에서 새로 뽑아</b>(2~5분) 가져와 묶습니다. 평일 <b>14:25</b> 에 광일·삼정 명세서를 새로 받고 <b>14:29</b> 에 다음 영업일 것이 저절로 뽑힌 뒤 이 PC 가 <b>저절로 묶어</b> PDF 를 내려받습니다(12/1~ · 금요일은 토·일 도착분까지)(일별영업현황 → 거래명세표 → 미발행·개별발행·통합발행을 모아 PDF, 수집이 돌고 있으면 끝난 뒤) — 원본은 공유폴더 <b>\\\\Kic-server2\\새공유문서\\거래명세표PDF\\&lt;날짜&gt;.pdf</b>. <b>16:20</b> 에는 14:35 뒤 들어온 전표만 다시 뽑아 같은 곳 <b>&lt;날짜&gt;_추가.pdf</b> (새 장 목록·빼야 할 옛 장은 <b>&lt;날짜&gt;_추가.txt</b>) — «➕ 광일 추가분만 도장찍기» 로 올리세요. 직납 전표는 맨 앞에 <b>직납 묶음</b>으로 따로 모입니다(도장은 원래 동선). sERP 에서 직접 받은 PDF 는 <b>「📄 광일 파일 도장찍기」</b>(전부) · <b>「➕ 광일 추가분만 도장찍기」</b> · 삼정(이카운트) 거래명세서 PDF 는 <b>「📄 삼정 파일 도장찍기」</b>(전표 주소로 동선을 잡고 직납은 보고서 바로 뒤, 삼정을 먼저 올린 뒤 광일을 묶으면 합친 적재로 찍힙니다). 장마다 그날 배차와 맞춰 <b>공급자 보관용 오른쪽 위에 동선(동선 색)·기사 이름</b>을 찍고 <b>1동선부터 차례로</b> 다시 묶어 내려줍니다(동선마다 표지 한 장). '
+ h+='<div class="ycnote"><b>날짜를 고르고 「📥 자동실행컴에서 묶기」·「💻 이 PC에서 묶기」</b>를 누르면 그 컴의 sERP 일별영업현황에 들어가 그날 거래명세표를 <b>그 자리에서 새로 뽑아</b>(2~5분) 가져와 묶습니다. 평일 <b>14:25</b> 에 광일·삼정 명세서를 새로 받고 <b>14:29</b> 에 다음 영업일 것이 저절로 뽑힌 뒤 이 PC 가 <b>저절로 묶어</b> PDF 를 내려받습니다(12/1~ · 금요일은 토·일 도착분까지) · <b>삼정(이카운트) 거래명세서도</b> 그때 자동실행컴이 이카운트에서 뽑아 와 <b>삼정 먼저 → 광일</b> 차례로 저절로 묶습니다(12/3~ · 따로 뽑을 땐 <b>「📥 삼정 자동 뽑기」</b>)(일별영업현황 → 거래명세표 → 미발행·개별발행·통합발행을 모아 PDF, 수집이 돌고 있으면 끝난 뒤) — 원본은 공유폴더 <b>\\\\Kic-server2\\새공유문서\\거래명세표PDF\\&lt;날짜&gt;.pdf</b>. <b>16:20</b> 에는 14:35 뒤 들어온 전표만 다시 뽑아 같은 곳 <b>&lt;날짜&gt;_추가.pdf</b> (새 장 목록·빼야 할 옛 장은 <b>&lt;날짜&gt;_추가.txt</b>) — «➕ 광일 추가분만 도장찍기» 로 올리세요. 직납 전표는 맨 앞에 <b>직납 묶음</b>으로 따로 모입니다(도장은 원래 동선). sERP 에서 직접 받은 PDF 는 <b>「📄 광일 파일 도장찍기」</b>(전부) · <b>「➕ 광일 추가분만 도장찍기」</b> · 삼정(이카운트) 거래명세서 PDF 는 <b>「📄 삼정 파일 도장찍기」</b>(전표 주소로 동선을 잡고 직납은 보고서 바로 뒤, 삼정을 먼저 올린 뒤 광일을 묶으면 합친 적재로 찍힙니다). 장마다 그날 배차와 맞춰 <b>공급자 보관용 오른쪽 위에 동선(동선 색)·기사 이름</b>을 찍고 <b>1동선부터 차례로</b> 다시 묶어 내려줍니다(동선마다 표지 한 장). '
   +'적요에 <b>택배·용차·상차·화물·퀵·맞교환·회수</b> 가 있는 장은 빼고(맨 뒤에 목록), <b>찾으러옴·차량입고</b>는 따로 모읍니다. 적요에 <b>전표o</b>(전표ㅇ·전표0)가 있으면 무조건 찍고, <b>전표x</b> 면 안 찍습니다. 왼쪽 위 도장: <b>선입금</b> = 전미수잔액이 마이너스 · <b>ERP수시</b> = ERP수시 거래처(주소 끝 # 표시) · 적요에 <b>기사님 바로 전화·도착 전 연락·기사님 정보</b> 같은 부탁이 있으면 빨간 동그라미 <b>«기사님 전화»·«기사님 정보»</b>(공급자용에만). 공급받는자 보관용에는 적요와 동선 색 칸만 찍힙니다(동선·기사 글자와 선입금·ERP수시 도장은 공급자용에만). '
   +'적요에 <b>25일출고</b>·<b>11/27출고</b> 처럼 전표일자보다 뒤 날짜를 적으면 배차도 묶음도 <b>그 출고일</b> 것으로 갑니다(세금계산서를 먼저 끊은 건). '
   +'거래처 주소 칸에 <b>배송…</b> 이 적혀 있으면 그 글을 왼쪽 위에 노란 칠로 찍습니다(직납·찾으러옴이거나 적요에 갈 곳이 적혀 있으면 안 찍음). '
@@ -8529,6 +8591,7 @@ function tabMsb(){
   +'<span id="msbarr" style="font-size:12.5px;color:#b45309;font-weight:800">'+msbArrTxt(md0)+'</span>'
   +'<button class="btn" style="background:#2F7FE8;color:#fff" onclick="msbByDate(1)" title="자동실행컴 sERP 일별영업현황에서 그 자리에서 새로 뽑아 묶습니다 — 원장팩스 대기가 켜져 있어야 합니다">📥 자동실행컴에서 묶기</button>'
   +'<button class="btn" style="background:#7c5cd6;color:#fff" onclick="msbMine()" title="이 PC의 sERP로 뽑아 묶습니다 — 누른 뒤 바탕화면 「거래명세표뽑기(이PC)」를 누르면 날짜가 자동으로 잡힙니다 (2026-11-17)">💻 이 PC에서 묶기</button>'
+  +'<button class="btn" style="background:#b45309;color:#fff" onclick="msbSjByDate()" title="삼정 — 자동실행컴이 이카운트 «거래명세서인쇄» 에서 그날 삼정 거래명세서를 뽑아 와(1~2분) 동선·기사 도장을 찍어 묶습니다. 평일 14:29 자동 묶기 때는 저절로 됩니다 (2026-12-03)">📥 삼정 자동 뽑기</button>'
   +'<span id="msbsjm">'+sjmBtn(md0)+'</span></div>';   /* 추가분만·보고서만·새로 뽑기 단추는 뺐다 (2026-11-10 사장님 «ERP에서 묶기만 빼고 없애») */
  h+='<div style="margin:6px 2px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#6b7c90;font-size:12.5px">또는 직접 받은 PDF 파일로: <input type="file" id="msbf" accept="application/pdf,.pdf" onchange="msbPick(this)" style="display:none"><input type="file" id="msbfsj" accept="application/pdf,.pdf" onchange="msbPickSJ(this)" style="display:none">'
   +'<button class="btn" style="background:#2F7FE8;color:#fff" onclick="msbPickOpen(0)" title="광일 — sERP 에서 직접 받은 거래명세표 PDF 를 골라 전부 도장 찍습니다">📄 광일 파일 도장찍기</button>'
@@ -8536,8 +8599,10 @@ function tabMsb(){
   +'<button class="btn" style="background:#0f8a5f;color:#fff" onclick="msbPickOpen(1)" title="직접 받은 PDF 에서 지난 묶기에 없던 전표(새 것·바뀐 것)만 도장 찍습니다">➕ 광일 추가분만 도장찍기</button>'
   +'<button class="btn" style="background:#5b6b7c;color:#fff" onclick="msbPickOpen(0,1)" title="직접 받은 PDF 로 보고 장 + 동선별 표지만">📑 광일 보고서만</button>'
   +(MSB.out?'<button class="btn" onclick="msbDown()">⬇ 다시 내려받기 — '+esc(MSB.outName)+'</button>':'')
+  +(MSBSJ.out&&MSBSJ.out!==MSB.out?'<button class="btn" style="background:#b45309;color:#fff" onclick="msbDownSJ()" title="방금 묶은 삼정 묶음을 내려받습니다">⬇ 삼정 묶음 — '+esc(MSBSJ.outName)+'</button>':'')
   +'<span id="msbst" style="font-weight:700;color:#2F7FE8">'+esc(MSB.st)+'</span></div>'
-  +'<div id="msbdone" style="margin:0 2px 10px;font-size:12.5px;color:#0f8a5f">'+msbDoneTxt(md0)+'</div>';
+  +'<div id="msbdone" style="margin:0 2px 10px;font-size:12.5px;color:#0f8a5f">'+msbDoneTxt(md0)+'</div>'
+  +(MSBSJN||(MSBSJ.out&&MSBSJ.out!==MSB.out)?'<div id="msbsjn" style="margin:-4px 2px 10px;font-size:12.5px;color:#b45309;font-weight:700">'+esc(MSBSJN||('🪑 '+String(MSBSJ.txt||'')))+'</div>':'');
  if(MSB.groups){
   const G=MSB.groups,tot=MSB.units.length;
   h+=msbSummary();
