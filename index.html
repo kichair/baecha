@@ -910,6 +910,13 @@ table.jpt tr.tot td{font-weight:800;border-top:.35mm solid #555;border-bottom:no
 .lnkb{background:#f4f7fb}
 .ycwrap .yctb button.btn.mvb{color:#1e5bb8;border-color:#b9d0f0;background:#eaf2ff}
 .lnkb.on{background:#ffe9c9;border-color:#e0a63a;color:#a8791d}
+/* 아직 카톡 안 보낸 줄 — 줄 전체(입력칸까지)를 빨갛게, 글씨는 검게 그대로 보이게 (2026-12-04 강현아님) */
+.yctb.wk tr.nokk td{background:#ff4d4d!important;border-color:#c22c2c!important;color:#111!important}
+.yctb.wk tr.nokk td:first-child,.yctb.wk tr.nokk .lnk,.yctb.wk tr.nokk .lnk b,.yctb.wk tr.nokk .chakc em,.yctb.wk tr.nokk .ycitw,.yctb.wk tr.nokk .ycitw *{color:#111!important}
+.yctb.wk tr.nokk input,.yctb.wk tr.nokk select,.yctb.wk tr.nokk textarea{background:#ff4d4d!important;border-color:#8f1d1d!important;color:#000!important}
+.yctb.wk tr.nokk select option,.yctb.wk tr.nokk select optgroup{background:#fff;color:#111}
+.yctb.wk tr.nokk span.lnk{background:transparent!important}
+.yctb.wk tr.nokk ::placeholder{color:#6b1515!important;opacity:1}
 .rgrid.rlmode{display:block}
 .rgrid.rlmode .rghd{grid-column:auto}
 .rlbtn{margin:0 4px;background:#eef3f9;color:#33475c;border:1px solid #cfdae6;border-radius:8px;
@@ -2041,7 +2048,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261203d';
+const APPVER='20261204a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -5986,7 +5993,7 @@ function ycbMove(co,k,to){
  ycbFix();const a=YCB[co]||[];const x=a[k];if(!x)return;
  if(!to||YC_CO.indexOf(to)<0||to===co)to=YC_CO.filter(function(c){return c!==co})[0];if(!to)return;
  ycbBackup();
- a.splice(k,1);delete x.link;(YCB[to]=YCB[to]||[]).push(x);
+ a.splice(k,1);delete x.link;delete x.kks;delete x.kkn;(YCB[to]=YCB[to]||[]).push(x);   /* 옮겨 간 업체에는 아직 카톡을 안 보냈다 (2026-12-04) */
  ASGV['yb:'+co]=Date.now();ASGV['yb:'+to]=Date.now();
  save();render();toast(String(x.n||'')+' → '+to+'로 옮겼습니다');
 }
@@ -6330,6 +6337,7 @@ async function ycbKkSend(){
  if(!room)return toast('보낼 카톡방을 적어 주세요');
  const st=document.getElementById('kkst'),bt=document.getElementById('kkgo');
  const id=Date.now()+'-'+Math.random().toString(36).slice(2,6);
+ const mk=ycbKkMkOf();if(mk)KKMK[id]=mk;   /* 보내는 줄들 — 끝나면 «카톡 보냄» 표시 (2026-12-04) */
  bt.disabled=true;st.textContent='보내는 중… (사무실 PC 가 받기를 기다립니다)';
  try{   /* text/plain 으로 보내 사전요청(OPTIONS) 없이 간다 */
   const r=await fetch(KK_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({k:KK_KEY,req:{id:id,ts:Date.now(),room:room,text:text,img:KKX.img,imgs:(KKX.forms||[]).reduce(function(a,F){return a.concat([F.img,F.img2].filter(Boolean))},[]),who:ME||''}})});
@@ -6340,10 +6348,10 @@ async function ycbKkSend(){
   try{const j=await fetch(KK_API+'?k='+KK_KEY+'&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()});
    const s=j&&j.st;
    if(s&&s.id===id){
-    if(s.state==='끝'){st.textContent='✅ 보냈습니다 — '+(s.msg||room);toast('📨 카톡 보냈습니다 — '+room);bt.disabled=false;return}
+    if(s.state==='끝'){st.textContent='✅ 보냈습니다 — '+(s.msg||room);toast('📨 카톡 보냈습니다 — '+room);bt.disabled=false;ycbKkSentMark(mk);return}
     if(s.state==='실패'){st.textContent='❌ 못 보냈습니다: '+(s.msg||'');bt.disabled=false;return}
     /* 준비 = 방이 열리고 메시지가 입력칸에 들어감, 그림은 복사돼 있음 → 사람이 Ctrl+V·Enter (nProtect 때문에 반자동) */
-    if(s.state==='준비'){st.innerHTML='📋 <b>'+esc(s.msg||'')+'</b>';bt.disabled=false;seen=1}
+    if(s.state==='준비'){if(!seen)st.innerHTML='📋 <b>'+esc(s.msg||'')+'</b>'+(mk?' <button class="btn" style="background:#eef2f7;color:#334155;padding:3px 9px;font-size:12px" onclick="ycbKkReadyDone(\''+id+'\',this)" title="카톡에서 직접 붙여넣어 보낸 뒤 누르면 그 줄의 빨간 칠이 풀립니다">✔ 보냈으면 눌러 표시</button>':'');bt.disabled=false;seen=1}
     else st.textContent='… '+(s.msg||s.state)}
   }catch(e){}
   if(!seen&&Date.now()-t0>90000){st.textContent='⚠ 90초 안에 답이 없습니다 — 사무실 PC 카톡보내기 프로그램이 켜져 있는지 확인하세요';bt.disabled=false;return}
@@ -6454,6 +6462,7 @@ function ycbPast(){
  let hid=0;
  Object.keys(wk).forEach(function(m){if(!YCPD&&wk[m].every(function(r){return r.x.pd})){hid+=wk[m].length;delete wk[m]}});
  const rows=all.length-hid;
+ const KKNO=ycbKkNoSet(co);   /* 아직 카톡 안 보낸 줄 — 위 표와 같이 빨갛게 (2026-12-04) */
  let h='<div class="hd2" style="margin-top:18px">📚 '+mn+'월 내역 · '+co
   +' <span style="font-weight:600;color:#8b9aab;font-size:11.5px">'+(YCPD?'결재완료까지 전부':'결재 전만')+' · '+rows+'건'
   +(hid?' <span style="color:#1e8a4b">· 결재완료 '+hid+'건은 감춤</span>':'')+'</span></div>';
@@ -6475,7 +6484,7 @@ function ycbPast(){
    const v=Math.round(pay*1.1);acc+=v;sum+=pay;
    const dd=(x.d===last)?'':md(x.d);last=x.d;
    const tk=(YC_TRUCK.filter(function(y){return y.t===x.tk})[0]||{}).nm||x.tk||'';
-   h+='<tr><td style="white-space:nowrap">'+dd+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.reg)+'</td>'
+   h+='<tr'+(KKNO[r.k]?' class="nokk"':'')+'><td style="white-space:nowrap">'+dd+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.reg)+'</td>'
     +'<td>'+(x.link?'<span class="lnk">↳ 같은 차</span>':esc(tk))+'</td>'
     +'<td class="mmc" style="white-space:pre-wrap;font-size:11.5px;color:#5b6b7c">'+esc(x.mm)+'</td>'
     +'<td class="ycitc"><div class="ycitw">'+(ycbItems(x,0,co,r.k)||'<span style="color:#c4ced9">—</span>')+'</div></td>'
@@ -6835,13 +6844,62 @@ function ycbItems(x,paper,co,k){try{
     return h})();
 }catch(e){return ''}}
 /* 옮기기·빼기를 고르기 한 칸으로 — 단추가 가로로 길었다 (2026-11-13 강현아님 «여기 열을 줄여 — 선택할 수 있게하던지») */
+/* ===== 아직 카톡 안 보낸 줄은 빨갛게 (2026-12-04 강현아님 «아직 카톡 안보낸거는 … 전체 셀을 빨간색으로 칠해 대신 글씨는 보여야지») =====
+   📷 → «전송» 이 끝나면 그 줄(같은 차로 묶인 줄 포함)에 kks(보낸 시각)를 적는다. 전화로 불렀거나 손으로 보냈으면 ⋯ 에서 «카톡 보냄으로 표시».
+   KKS_FROM 앞 날짜 줄은 이 표시가 생기기 전 것이라 안 칠한다. KKS_OLD = 판을 만들 때 이미 카톡으로 나간 줄(사무실 PC 카톡보내기 기록과 대조)
+   — «업체|날짜|거래처명» 해시 → 줄 수. 다른 업체로 옮기면 표시가 풀린다(그 업체에는 아직 안 알렸으므로). kkn = 손으로 «안 보냄» 으로 돌린 줄 */
+const KKS_FROM='2026-12-04';
+const KKS_OLD={"1bcy67z":1,"1gk6ika":1,"15qocgk":1,"6zo6rd":1,"1qllv17":1,"1kczrra":1,"1et4km9":1};
+function kksH(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+/* 이 업체에서 빨갛게 칠할 줄 번호들 {k:1} */
+function ycbKkNoSet(co){const o={},u={};if(YC_CO.indexOf(co)<0)return o;
+ (ycbRows(co)||[]).forEach(function(x,k){if(!x||x.pd||x.kks)return;
+  if(x.kkn){o[k]=1;return}
+  if(String(x.d||'')<KKS_FROM)return;
+  const h=kksH(co+'|'+x.d+'|'+String(x.n||'').trim());
+  if(KKS_OLD[h]&&(u[h]=(u[h]||0)+1)<=KKS_OLD[h])return;
+  o[k]=1});
+ return o}
+/* 같은 카톡 한 장으로 나가는 줄들 — 묶인 줄에서 눌러도 그 차 줄의 묶음 전체 */
+function kksGroup(co,k){const rows=ycbRows(co),x=rows[k];if(!x)return [];
+ if(!x.link)return kkGroup(co,k);
+ for(let i=0;i<rows.length;i++){const r=rows[i];if(r&&!r.link&&r.d===x.d){const g=kkGroup(co,i);if(g.indexOf(x)>=0)return g}}
+ return [x]}
+/* ⋯ 에서 손으로 표시·되돌리기 — 같은 차로 묶인 줄도 같이 */
+function ycbKkMark(co,k,on){const a=ycbRows(co);if(!a[k])return;const g=kksGroup(co,k),t=Date.now();
+ g.forEach(function(r){if(on){r.kks=t;delete r.kkn}else{delete r.kks;r.kkn=1}});
+ ycbPut(co,a.slice());
+ toast(on?'카톡 보냄으로 표시했습니다'+(g.length>1?' (같은 차 '+g.length+'줄)':''):'카톡 안 보냄으로 돌렸습니다 — 줄이 빨갛게 됩니다')}
+/* 📷 창에서 «전송» 을 누른 줄들(차 줄 + 같은 차로 묶인 줄) */
+function ycbKkMkOf(){try{if(!KKX||YC_CO.indexOf(KKX.co)<0)return null;const a=ycbRows(KKX.co);let k=a.indexOf(KKX.x);if(k<0)k=KKX.k;
+ const g=kkGroup(KKX.co,k);return g.length?{co:KKX.co,rows:g}:null}catch(e){return null}}
+/* 보낸 줄에 kks 를 적는다 — 그 사이 다른 PC 자료로 바뀌었으면 날짜·거래처로 다시 찾는다 */
+function ycbKkSentMark(mk){try{if(!mk||!mk.rows||YC_CO.indexOf(mk.co)<0)return 0;
+ const a=ycbRows(mk.co);let n=0;const t=Date.now();
+ mk.rows.forEach(function(r){let x=a.indexOf(r)>=0?r:null;
+  if(!x)x=a.filter(function(y){return !y.pd&&!y.kks&&y.d===r.d&&y.n===r.n&&!!y.link===!!r.link})[0];
+  if(x){x.kks=t;delete x.kkn;n++}});
+ if(n){ASGV['yb:'+mk.co]=Date.now();save();render()}
+ return n}catch(e){console.warn('카톡 보냄 표시 실패',e);return 0}}
+/* 전송 요청 id → 그때 보낸 줄들 — «준비»(사람이 카톡에서 붙여넣기)로 끝난 요청을 «보냈음» 으로 표시할 때 쓴다.
+   요청마다 따로 둔다: 창을 닫고 다른 줄을 보내는 사이에도 앞 요청의 확인이 5분쯤 더 돌기 때문 */
+const KKMK={};
+function ycbKkReadyDone(id,bt){const mk=KKMK[id];if(!mk)return;
+ if(ycbKkSentMark(mk)){toast('카톡 보냄으로 표시했습니다');if(bt){bt.disabled=true;bt.textContent='✔ 표시했습니다'}}
+ else toast('표시할 줄을 못 찾았습니다 — 내역서에서 ⋯ → «카톡 보냄으로 표시» 를 눌러 주세요')}
 function ycbActSel(co,k){
- return '<select class="mvsel" title="다른 업체로 옮기기 · 빼기" onchange="ycbRowAct(\''+co+'\','+k+',this.value)">'
+ let kkOpt='';
+ try{if(YC_CO.indexOf(co)>=0){const x=ycbRows(co)[k];
+  if(x&&!x.pd){if(ycbKkNoSet(co)[k])kkOpt='<option value="kk1">✔ 카톡 보냄으로 표시</option>';
+   else kkOpt='<option value="kk0">↩ 카톡 안 보냄으로</option>'}}}catch(e){}
+ return '<select class="mvsel" title="다른 업체로 옮기기 · 빼기 · 카톡 보냄 표시" onchange="ycbRowAct(\''+co+'\','+k+',this.value)">'
   +'<option value="">⋯</option>'
+  +kkOpt
   +YC_CO.filter(function(c){return c!==co}).map(function(c){return '<option value="mv:'+c+'">⇄ '+ycShort(c)+'으로</option>'}).join('')
   +'<option value="dup">⧉ 아래로 복사(한 대 더)</option>'
   +'<option value="del">✕ 빼기</option></select>'}
 function ycbRowAct(co,k,v){if(!v)return;
+ if(v==='kk1'||v==='kk0')return ycbKkMark(co,k,v==='kk1');
  if(v==='del')return ycbDel(co,k);
  if(v==='dup'){const a=ycbRows(co).slice();const x=a[k];if(!x)return;
   const c2={d:x.d,n:x.n,reg:x.reg,tk:x.tk,tnm:x.tnm,mm:x.mm,co:x.co,fee:x.fee,est:x.est,hw:x.hw};
@@ -6852,9 +6910,11 @@ function ycbBlock(co){
  /* 결재완료(pd)로 넘긴 줄은 여기서 감춘다. 지우는 게 아니라 감추는 것 —
     아래 '지난 내역'에서 월 단위로 그대로 다시 볼 수 있다. (2026-09-10) */
  const live=rows.filter(function(x){return !x.pd}).length, done=rows.length-live;
+ const KKNO=ycbKkNoSet(co),nkk=Object.keys(KKNO).length;   /* 아직 카톡 안 보낸 줄 — 줄 전체 빨갛게 (2026-12-04) */
  let h='<div class="hd2" style="margin-top:18px">'+(YC_EMO[co]||'🟩')+' '+co
   +' <span style="font-weight:600;color:#8b9aab;font-size:11.5px">매주 결재 · '+live+'건'
-  +(done?' <span style="color:#1e8a4b">· 결재완료 '+done+'건은 감춤</span>':'')+'</span></div>';
+  +(done?' <span style="color:#1e8a4b">· 결재완료 '+done+'건은 감춤</span>':'')
+  +(nkk?' <span style="color:#d32f2f;font-weight:800">· 빨간 줄 '+nkk+'건 = 아직 카톡 안 보냄</span>':'')+'</span></div>';
  if(!live)return h+'<div class="dcard" style="color:#8b9aab">결재 안 끝난 내역이 없습니다.'
   +(done?' 지난 내역에서 '+done+'건을 볼 수 있습니다.':'')+'</div>';
  const wk={};rows.forEach(function(x,k){if(x.pd)return;const m=ycbMon(x.d||ycbDate());(wk[m]=wk[m]||[]).push({x:x,k:k})});
@@ -6876,7 +6936,7 @@ function ycbBlock(co){
    const pay=(x.link||x.co==='착불')?0:(+x.fee||0);
    const v=Math.round(pay*1.1);acc+=v;sum+=pay;
    const dd=(x.d===last)?'':md(x.d);last=x.d;
-   h+='<tr><td style="white-space:nowrap">'+dd+'</td>'
+   h+='<tr'+(KKNO[k]?' class="nokk"':'')+'><td style="white-space:nowrap">'+dd+'</td>'
     +'<td><input value="'+String(x.n).replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'n\',this.value)" style="width:165px"></td>'
     +'<td><input value="'+String(x.reg||'').replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'reg\',this.value)" style="width:74px" placeholder="지역"></td>'
     +(x.link?'<td class="lnk">↳ 위 줄과 <b>같은 차</b></td>'
