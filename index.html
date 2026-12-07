@@ -2110,7 +2110,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261204d';
+const APPVER='20261207a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -7656,7 +7656,10 @@ function msbClass(units){
    const pickO=function(L){return L.filter(function(o){const r=ASSIGN[o.i];return r&&r!=='_'&&!offRoute(r)})[0]||L[0]||null};
    /* 전표 적요와 맞는 쪽이 없으면 배송지 없는(거래처 주소) 주문으로 — 같은 날 다른 전표의 직납이 옮겨 붙지 않게 (2026-11-05 대한(수원)) */
    const noD=os.filter(function(o){return !o.dst});
-   const o=pickO(os2)||pickO(noD.length?noD:os);
+   /* 적요가 글자까지 똑같은 주문이 먼저 (2026-12-07 강현아님 — (조달)국토교통부: 값 있는 계약 전표 적요가 납품 전표 적요 «…-정석윤기사님납품» 의 앞부분과 같아,
+      값 있는 카드를 배차에서 빼도(x) 그 전표가 납품 카드에 붙어 찍혔다). 똑같은 주문이 없거나 들어 있는 주문이 전부 똑같으면 예전 그대로 */
+   const os2e=um?os2.filter(function(o){return nz(o.memo)===um}):[];
+   const o=pickO(os2e)||pickO(os2)||pickO(noD.length?noD:os);
    u.o=o;
    if(/^\(조달\)/.test(String(u.n||'').replace(/\s+/g,''))&&msbSjOnly(u,o)){if(force)u.fw=u.fw||'조달삼정';else{u.g='x';u.why='조달 삼정 품목 (전표 안 찍음)';return}}
    if((o&&o.erp)||/#\s*\]/.test(u.ad||''))u.flags.push('ERP수시');
