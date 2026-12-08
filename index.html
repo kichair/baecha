@@ -546,6 +546,18 @@ dialog::backdrop{background:rgba(10,20,35,.55)}
 #ycfout b,#ycfout span,#ycfout em{display:inline}
 .mvsel{width:54px;padding:2px 2px;font-size:11.5px;border-radius:7px;border:1px solid #c9d4e0;background:#fff;color:#1b4fa8;font-weight:700}
 .ycitc{font-size:11.5px;color:#4b5d72}
+.ycw{display:block;margin-top:4px;padding:3px 8px;border-radius:7px;font-size:11.5px;line-height:1.45;font-weight:700;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:left;background:#eaf2ff;border:1px solid #b9d0f0;color:#1e4f9c}
+.ycw b{display:inline!important;font-size:12.5px!important;font-weight:900;color:inherit!important}
+.ycw.sj{background:#f6eaff;border-color:#cfa5ea;color:#6a1b9a}
+.ycw.q{background:#fff3d6;border-color:#e0a63a;color:#8a5a00}
+.yctb.wk tr.nokk td .ycw{color:#1e4f9c!important}.yctb.wk tr.nokk td .ycw.sj{color:#6a1b9a!important}.yctb.wk tr.nokk td .ycw.q{color:#8a5a00!important}
+#ycbprt table.pw td.mm .pww{margin-top:2px;font-weight:800;color:#000}
+@media print{.ycw .ycwa{display:none}}
+.yctb.wk td.ycdc{cursor:pointer}
+.yctb.wk td.ycdc:hover{box-shadow:inset 0 0 0 2px #2F7FE8}
+.yctb.wk td.ycdc .ycdr{opacity:.32}
+.yctb.wk td.ycdc input.ycdti{width:122px;font-size:12.5px;padding:3px 4px;font-weight:700}
+@media print{.yctb.wk td.ycdc .ycdr{display:none}}
 .ycitc .ycitw{width:185px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .ycitc b{color:#13406e;font-size:12.5px}
 .ycbig span{display:inline}
@@ -2110,7 +2122,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261207b';
+const APPVER='20261208a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -6119,14 +6131,90 @@ function ycbRowOf(o){
 function ycbArrTxt(D){if(!D||String(D)<ARR_D)return '';const a=arrStartOf(D),p=new Date(a+'T00:00:00');p.setDate(p.getDate()-1);
  return mdw(ymdOf(p))+' 상차 → '+(a<D?mdw(a)+'~'+mdw(D):mdw(D))+' 도착분 · '+mdw(D)+' 당착'}
 /* 아직 안 잡은(내역서에 안 담은) 용차 — 카드 밑에 말풍선과 함께 (2026-12-01 강현아님 «안잡은 용차내역이 밑에뜨게 부르셔야해요! 이런식으로 말풍선 뜨면서») */
+/* ===== «삼정과 같이» 가는 용차 — 어느 쪽이 부르나 (2026-12-08 강현아님 «적요에 삼정과같이이면 용차를 부를 경우 공급가액이 큰 쪽이 차를 불러 그걸 구분할 수 있게 용차내역에서 알려줄래?») =====
+   같은 날 · 같은 거래처의 광일 전표와 삼정 전표가 적요에 «삼정과 같이»(광일 쪽) · «의자 같이»(삼정 쪽) 이면 한 차로 가는 짝.
+   짝의 광일 품목 공급가 합과 삼정 품목 공급가 합을 견줘 큰 쪽이 차를 부른다. 알려 주기만 한다 — 구분·운임·담을 목록은 그대로.
+   배차의 짝(prBuild)은 우리 동선에 실린 전표만 묶으므로 용차로 뺀(x) 전표는 여기서 따로 찾는다. 찾는 차례는 같다:
+   서로 «같이» 가 적힌 쪽 → 적요 배송지가 같은 쪽 → 그래도 여러 장이면 못 정하고 «확인».
+   한 건 안에 광일·삼정 품목이 이미 같이 들어 있으면(같은 날·같은 곳이라 한 건으로 뭉친 것) 그 건의 두 쪽을 견주고, «같이» 표시도 같은 배송지도 없는 다른 전표는 안 끌어온다.
+   거래처 이름은 sERP 와 이카운트가 조금 달라 띄어쓰기 · (주)·주식회사 · «(구:…)» · 끝의 숫자 @ * 를 빼고 견준다 (원주사무용가구 ↔ 원주사무용가구(구:원주의자백화점)).
+   실거래명세서 없음(nb)·지운 건은 안 센다. 카톡으로 나가는 글·결재 종이에는 안 넣는다(우리끼리 보는 것).
+   YCW_FROM 앞 날짜는 안 붙인다 — 말씀이 나온 12/8 도착분부터(그 전 차는 이미 불렀고, 11월까지는 광일·삼정 전표 날짜가 하루씩 어긋나 짝을 못 찾는다). */
+const YCW_FROM='2026-12-08';
+function ycwKey(n){return padKey(n).replace(/주식회사|유한회사|\(주\)|\(유\)|㈜/g,'').replace(/\(구\s*[:：\-][^)]*\)/g,'').replace(/[@*\d]+$/,'')}
+function ycwSide(o){let s=0;((o&&o.items)||[]).forEach(function(it){if(it&&!it.x&&sjItem(it))s+=(+it.a||0)});return {kw:ordAmt(o)-s,sj:s}}
+function ycwDay(d,key){return ORDERS.filter(function(o){return o.d===d&&ST[o.i]!=='del'&&ASSIGN[o.i]!=='nb'&&ycwKey(o.n)===key})}
+/* 그날 그 거래처 전표들 → «같이» 가 적힌 묶음들 [{os:[전표…], amb:[어느 것인지 못 정한 상대 전표…]}] */
+function ycwGroups(G){
+ const M=G.map(function(o){const m=String(o.memo||''),all=sjAll(o),sj=isSJ(o);return {o:o,sj:sj,kw:!all,K:!all&&PR_K.test(m),S:sj&&PR_S.test(m),amb:[]}});
+ if(!M.some(function(z){return z.K||z.S}))return [];
+ const par=M.map(function(z,i){return i}),find=function(i){while(par[i]!==i)i=par[i];return i};
+ const dk=function(o){return String(o.dst||'').replace(/[^0-9가-힣]/g,'').replace(/^(?:경기도?|인천(?:광역시)?|서울(?:특별시)?|대전(?:광역시)?)/,'').slice(0,12)};
+ M.forEach(function(z,i){[['K','sj','S'],['S','kw','K']].forEach(function(t){if(!z[t[0]])return;
+   let c=[];M.forEach(function(y,j){if(j!==i&&y[t[1]])c.push(j)});
+   const mk=c.filter(function(j){return M[j][t[2]]}),a=dk(z.o),sd=a?c.filter(function(j){return dk(M[j].o)===a}):[];
+   if(z.kw&&z.sj)c=mk.length?mk:sd;                              /* 이 건에 두 쪽이 다 들어 있다 — «같이» 표시나 같은 배송지가 있는 전표만 더 붙인다 */
+   else{if(c.length>1&&mk.length)c=mk;                           /* 서로 «같이» 가 적힌 쪽 */
+    if(c.length>1){const r=c.filter(function(j){return sd.indexOf(j)>=0});if(r.length)c=r}   /* 적요 배송지가 같은 쪽 */
+    if(c.length>1){c.forEach(function(j){z.amb.push(M[j].o)});return}}
+   c.forEach(function(j){const p=find(i),q=find(j);if(p!==q)par[p]=q})})});
+ const grp={};M.forEach(function(z,i){const r=find(i);(grp[r]=grp[r]||[]).push(z)});
+ return Object.keys(grp).map(function(r){return grp[r]}).filter(function(g){return g.some(function(z){return z.K||z.S})}).map(function(g){
+  const os=g.map(function(z){return z.o}),amb=[];
+  g.forEach(function(z){z.amb.forEach(function(o){if(os.indexOf(o)<0&&amb.indexOf(o)<0)amb.push(o)})});
+  return {os:os,amb:amb}})}
+/* 묶음들 → {kw 광일 공급가, sj 삼정 공급가, who 부르는 쪽('광일'·'삼정'·'같음'·''), miss 못 찾은 쪽, ambN·lo·hi 못 정한 상대 전표 수·가장 작은 값·다 합친 값} */
+function ycwCalc(gs){if(!gs||!gs.length)return null;
+ let kw=0,sj=0;const os=[],amb=[];
+ gs.forEach(function(g){g.os.forEach(function(o){if(os.indexOf(o)<0){os.push(o);const v=ycwSide(o);kw+=v.kw;sj+=v.sj}})});
+ gs.forEach(function(g){g.amb.forEach(function(o){if(os.indexOf(o)<0&&amb.indexOf(o)<0)amb.push(o)})});
+ const hasK=os.some(function(o){return !sjAll(o)}),hasS=os.some(isSJ),w={kw:kw,sj:sj,os:os,who:'',miss:'',ambN:0,lo:0,hi:0};
+ if(hasK&&hasS){w.who=kw>sj?'광일':sj>kw?'삼정':'같음';return w}
+ w.miss=hasK?'삼정':'광일';
+ if(amb.length){const vals=amb.map(function(o){const v=ycwSide(o);return w.miss==='삼정'?v.sj:v.kw}),mine=w.miss==='삼정'?kw:sj;
+  w.ambN=amb.length;w.lo=Math.min.apply(null,vals);w.hi=vals.reduce(function(p,q){return p+q},0);
+  if(mine>w.hi)w.who=(w.miss==='삼정'?'광일':'삼정');else if(mine<w.lo)w.who=w.miss}   /* 어느 전표와 가든 결과가 같으면 정한다 */
+ return w}
+/* 담을 건(전표 한 건). 전표는 주문 열쇠(key)로 견준다 — 화면을 그릴 때마다 ORDERS 가 새로 만들어져 같은 전표라도 다른 물건이다 */
+function ycwOfOrd(o){try{if(!o||!o.d||String(o.d)<YCW_FROM)return null;
+ return ycwCalc(ycwGroups(ycwDay(o.d,ycwKey(o.n))).filter(function(g){return g.os.some(function(q){return q.key===o.key})}))}catch(e){return null}}
+/* 내역 줄 — 그 줄의 전표(의자·개수 칸과 같은 찾기). 줄을 담을 때의 적요와 같은 전표가 있으면 그 전표의 묶음만, 없으면 그날 그 거래처의 «같이» 묶음 */
+function ycwOfRow(x){try{if(!x||!x.n||String(x.d||'')<YCW_FROM)return null;
+ const os=ycbOs(x).os;if(!os.length)return null;
+ const mm=String(x.mm||''),all={},hit={};let nh=0;
+ os.forEach(function(o){all[o.key]=1;if(x.jk?o.key===x.jk:(!!mm&&String(o.memo||'').slice(0,120)===mm)){hit[o.key]=1;nh++}});
+ const use=nh?hit:all,seen={},gs=[];
+ os.forEach(function(o){const k=ycwKey(o.n),dk=o.d+'§'+k;if(seen[dk])return;seen[dk]=1;
+  ycwGroups(ycwDay(o.d,k)).forEach(function(g){if(g.os.some(function(q){return use[q.key]}))gs.push(g)})});
+ return ycwCalc(gs)}catch(e){return null}}
+function ycwAmt(a,b){const m=function(v){return Math.round(v/10000)};
+ if((m(a)===m(b)&&a!==b)||(a>0&&a<10000)||(b>0&&b<10000))return [won(a)+'원',won(b)+'원'];   /* 만 단위로 같아 보이면 원까지 */
+ return [a?m(a)+'만':'0원',b?m(b)+'만':'0원']}
+function ycwTxt(w){if(!w)return '';
+ if(!w.miss){const t=ycwAmt(w.kw,w.sj);
+  return '삼정과 같이 · 공급가 광일 '+t[0]+' '+(w.kw>w.sj?'>':w.kw<w.sj?'<':'=')+' 삼정 '+t[1]+' → '+(w.who==='같음'?'공급가가 같음 — 부르는 쪽을 정해 주세요':w.who+'이 부름')}
+ const me=w.miss==='삼정'?'광일':'삼정',mv=w.miss==='삼정'?w.kw:w.sj;
+ if(!w.ambN)return '삼정과 같이 · 공급가 '+me+' '+ycwAmt(mv,mv)[0]+' · '+w.miss+' 전표가 그날 자료에 아직 없음 → 부르는 쪽 확인';
+ if(w.who===me){const t=ycwAmt(mv,w.hi);return '삼정과 같이 · 공급가 '+me+' '+t[0]+' > '+w.miss+' 전표 '+w.ambN+'장 다 합쳐도 '+t[1]+' → '+w.who+'이 부름'}
+ if(w.who){const t=ycwAmt(mv,w.lo);return '삼정과 같이 · 공급가 '+me+' '+t[0]+' < '+w.miss+' 전표 '+w.ambN+'장 가운데 작은 것도 '+t[1]+' → '+w.who+'이 부름'}
+ return '삼정과 같이 · 공급가 '+me+' '+ycwAmt(mv,mv)[0]+' · '+w.miss+' 전표 '+w.ambN+'장 가운데 어느 것과 가는지 몰라 못 정함 → 부르는 쪽 확인'}
+function ycwShort(w){return !w?'':'삼정과 같이→'+(w.who==='광일'||w.who==='삼정'?w.who+'이 부름':'부르는 쪽 확인')}
+/* 종이(«이 주 인쇄»)에는 금액 없이 — 그 종이는 물류업체에 넘긴다 */
+function ycwPaper(w){return !w?'':'삼정과 같이 · '+(w.who==='광일'||w.who==='삼정'?w.who+'이 부름':'부르는 쪽 확인')}
+function ycwTag(w){if(!w)return '';const t=ycwTxt(w),k=t.lastIndexOf(' → ');
+ const tip='용차는 공급가액이 큰 쪽이 부릅니다 (2026-12-08) — '+w.os.map(function(o){const v=ycwSide(o);
+   return (sjAll(o)?'삼정 전표 '+won(v.sj)+'원':isSJ(o)?'광일·삼정이 한 건에 (광일 '+won(v.kw)+'원 + 삼정 '+won(v.sj)+'원)':'광일 전표 '+won(v.kw)+'원')}).join(' · ');
+ /* 금액 토막(ycwa)은 종이에 안 찍힌다 — 화면을 통째로 인쇄해 밖으로 나가도 공급가는 안 보이게 */
+ return '<div class="ycw'+(w.who==='삼정'?' sj':w.who==='광일'?'':' q')+'" title="'+esc(tip)+'">🔗 삼정과 같이<span class="ycwa">'+esc(t.slice(6,k))+'</span> → <b>'+esc(t.slice(k+3))+'</b></div>'}
 function ycbTodo(cand){const L=YCBALL?ycbCand(false):cand;if(!L.length)return '';const D=ycbDate();
+ const W=L.map(ycwOfOrd),nsj=W.filter(function(w){return w&&w.who==='삼정'}).length;   /* 삼정이 부를 차례인 건 (2026-12-08) */
  return '<div class="dcard" style="border:2px solid #f59e0b;background:#fffbeb">'
-  +'<div style="position:relative;display:inline-block;background:#f59e0b;color:#fff;font-weight:900;font-size:16px;padding:8px 16px;border-radius:16px;margin:2px 0 14px">🗨 아직 안 잡은 용차 '+L.length+'건 — 부르셔야 해요!'
+  +'<div style="position:relative;display:inline-block;background:#f59e0b;color:#fff;font-weight:900;font-size:16px;padding:8px 16px;border-radius:16px;margin:2px 0 14px">🗨 아직 안 잡은 용차 '+L.length+'건 — 부르셔야 해요!'+(nsj?' <span style="font-weight:800;font-size:13px">· 그중 '+nsj+'건은 삼정이 부를 차례</span>':'')
   +'<span style="position:absolute;left:26px;bottom:-9px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:9px solid #f59e0b"></span></div>'
   +'<table style="width:100%;border-collapse:collapse;font-size:13.5px">'
-  +L.map(function(o){const k=cand.indexOf(o),m=String(o.memo||''),st=shipTag(o),tg=m.match(YCB_RE)?m.match(YCB_RE)[0]:(ycbFar(o)?'원거리':'');
+  +L.map(function(o,li){const k=cand.indexOf(o),m=String(o.memo||''),st=shipTag(o),tg=m.match(YCB_RE)?m.match(YCB_RE)[0]:(ycbFar(o)?'원거리':'');
    return '<tr style="border-top:1px solid #fde68a"><td style="padding:6px 4px;white-space:nowrap;color:#b45309;font-weight:800;vertical-align:top">'+mdw(o.d)+' 도착'+(st?'<br><small>'+esc(st)+'</small>':'')+'</td>'
-    +'<td style="padding:6px 4px;vertical-align:top"><b>'+esc(o.n)+'</b>'+(tg?' <span style="display:inline-block;width:auto;font-size:11.5px;background:#fde68a;color:#7a4a00;border-radius:6px;padding:0 5px;margin-left:4px">'+esc(tg)+'</span>':'')+(m?'<div style="font-size:12px;color:#7a5a45;margin-top:2px">'+esc(m.slice(0,90))+'</div>':'')+'</td>'
+    +'<td style="padding:6px 4px;vertical-align:top"><b>'+esc(o.n)+'</b>'+(tg?' <span style="display:inline-block;width:auto;font-size:11.5px;background:#fde68a;color:#7a4a00;border-radius:6px;padding:0 5px;margin-left:4px">'+esc(tg)+'</span>':'')+(m?'<div style="font-size:12px;color:#7a5a45;margin-top:2px">'+esc(m.slice(0,90))+'</div>':'')+ycwTag(W[li])+'</td>'
     +'<td style="padding:6px 4px;white-space:nowrap;text-align:right;vertical-align:top">'+o.qty+'개 · '+(o.load||0).toFixed(2)+'대</td>'
     +'<td style="padding:6px 4px;text-align:right;vertical-align:top;white-space:nowrap">'+(k>=0?'<button class="btn" style="padding:4px 10px" onclick="ycbAdd(\''+k+'\')">＋ 담기 ('+esc(ycbCo())+')</button>':'')+'</td></tr>'}).join('')
   +'</table></div>'}
@@ -6170,6 +6258,29 @@ function ycbLink(co,k){
  ycbPut(co,a);
 }
 function ycbDel(co,k){const a=ycbRows(co).slice();a.splice(k,1);ycbPut(co,a)}
+/* ===== 일자 칸을 눌러 날짜 바꾸기 (2026-12-08 강현아님 «여기 날짜 클릭해서 바꿀 수 있게해줘») =====
+   지금까지는 줄을 빼고 ① 도착일을 바꿔 다시 담아야 했다. 일자 칸을 누르면 날짜 고르는 칸이 열리고, 고르면 그 줄이 그 날짜(그 주)로 옮겨 간다.
+   같은 차로 묶인 줄(🔗)은 같이 옮긴다 — 한 차는 한 날짜. 전표일자(ad)·카톡 보냄 표시·운임·구분은 그대로.
+   같은 날짜가 이어지는 줄은 일자가 비어 있었는데, 누를 곳이 있어야 해서 흐리게 적어 둔다(종이에는 안 찍힘).
+   달력에서 고르면 바로, 글자로 치면 Enter 나 칸 밖을 누를 때 반영한다(치는 도중에 줄이 옮겨 가지 않게). Esc = 그만두기.
+   prompt 는 안 쓴다 — Aside 브라우저에서 막힌다. */
+function ycbSetD(co,k,v){if(!/^\d{4}-\d\d-\d\d$/.test(String(v||'')))return render();
+ const a=ycbRows(co),x=a[k];if(!x||x.d===v)return render();
+ let g=[];try{g=kksGroup(co,k)}catch(e){}if(g.indexOf(x)<0)g=[x];
+ ycbBackup();const was=x.d;g.forEach(function(r){r.d=v});
+ ycbPut(co,a.slice());
+ toast(String(x.n||'').trim()+' '+md(was)+' → '+md(v)+(g.length>1?' (같은 차 '+g.length+'줄 같이)':''))}
+function ycbDateEdit(td,co,k){if(!td||td.querySelector('input'))return;const x=ycbRows(co)[k];if(!x)return;
+ const ok=function(v){return /^\d{4}-\d\d-\d\d$/.test(String(v||''))&&v>='2020-01-01'&&v<='2099-12-31'};
+ const ip=document.createElement('input');ip.type='date';ip.className='ycdti';ip.value=ok(x.d)?x.d:'';
+ let typed=false,done=false;
+ const fin=function(sv){if(done)return;done=true;const v=ip.value;if(sv&&ok(v)&&v!==x.d)ycbSetD(co,k,v);else render()};
+ ip.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape')fin(false);else typed=true});
+ ip.addEventListener('change',function(){if(!typed)fin(true)});   /* 달력에서 고른 것 — 바로 */
+ ip.addEventListener('blur',function(){setTimeout(function(){fin(true)},120)});
+ ip.addEventListener('click',function(e){e.stopPropagation()});
+ td.textContent='';td.appendChild(ip);ip.focus();
+ try{ip.showPicker()}catch(e){}}
 /* 다른 업체로 옮기기 (2026-09-21) — 나눔물류 ↔ 대현물류.
    줄을 그대로 뽑아 상대 업체 끝에 붙인다. 위 줄과 묶은(link) 표시는 상대 쪽에선 뜻이 없으니 푼다.
    두 업체 시각을 다 올려야 다른 PC 에 양쪽이 같이 넘어간다. */
@@ -6585,7 +6696,7 @@ function ycbPrintWeek(co,m){
   const tk=(YC_TRUCK.filter(function(y){return y.t===x.tk})[0]||{}).nm||x.tk||'';
   t+='<tr><td class="n">'+dd+'</td><td>'+String(x.n||'')+'</td><td>'+String(x.reg||'')+'</td>'
    +(x.link?'<td class="lk">↳ 위 줄과 같은 차</td>':'<td>'+tk+'</td>')
-   +'<td class="mm">'+String(x.mm||'')+'</td>'
+   +'<td class="mm">'+String(x.mm||'')+(function(){const w=ycwOfRow(x);return w?'<div class="pww">▶ '+esc(ycwPaper(w))+'</div>':''})()+'</td>'
    +'<td class="it">'+(ycbItems(x,1)||'—')+'</td>'
    +(x.link?'<td class="lk">—</td>':'<td>'+(x.co||'광일')+'</td>')
    +'<td class="r">'+(x.link?'—':(x.co==='착불'?(won(x.fee)+' (착불)'):won(fee)))+'</td>'
@@ -6670,7 +6781,7 @@ function ycbPast(){
    const tk=(YC_TRUCK.filter(function(y){return y.t===x.tk})[0]||{}).nm||x.tk||'';
    h+='<tr'+(KKNO[r.k]?' class="nokk"':'')+'><td style="white-space:nowrap">'+dd+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.reg)+'</td>'
     +'<td>'+(x.link?'<span class="lnk">↳ 같은 차</span>':esc(tk))+'</td>'
-    +'<td class="mmc" style="white-space:pre-wrap;font-size:11.5px;color:#5b6b7c">'+esc(x.mm)+'</td>'
+    +'<td class="mmc" style="white-space:pre-wrap;font-size:11.5px;color:#5b6b7c">'+esc(x.mm)+ycwTag(ycwOfRow(x))+'</td>'
     +'<td class="ycitc"><div class="ycitw">'+(ycbItems(x,0,co,r.k)||'<span style="color:#c4ced9">—</span>')+'</div></td>'
     +'<td>'+(x.link?'—':esc(x.co||''))+'</td>'
     +'<td style="text-align:right">'+(x.link?'—':won(x.fee)+(x.co==='착불'?' (착불)':''))+'</td>'
@@ -7120,7 +7231,7 @@ function ycbBlock(co){
    const pay=(x.link||x.co==='착불')?0:(+x.fee||0);
    const v=Math.round(pay*1.1);acc+=v;sum+=pay;
    const dd=(x.d===last)?'':md(x.d);last=x.d;
-   h+='<tr'+(KKNO[k]?' class="nokk"':'')+'><td style="white-space:nowrap">'+dd+'</td>'
+   h+='<tr'+(KKNO[k]?' class="nokk"':'')+'><td class="ycdc" style="white-space:nowrap" title="눌러서 날짜 바꾸기" onclick="ycbDateEdit(this,\''+co+'\','+k+')">'+(dd||'<span class="ycdr">'+md(x.d)+'</span>')+'</td>'
     +'<td><input value="'+String(x.n).replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'n\',this.value)" style="width:165px"></td>'
     +'<td><input value="'+String(x.reg||'').replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'reg\',this.value)" style="width:74px" placeholder="지역"></td>'
     +(x.link?'<td class="lnk">↳ 위 줄과 <b>같은 차</b></td>'
@@ -7133,7 +7244,7 @@ function ycbBlock(co){
       /* 주소까지 다 보이게 — 한 줄 입력칸이 아니라 줄바꿈되는 칸으로 두고, 글자 수만큼 늘린다 */
       const rw=Math.min(5,Math.max(2,Math.ceil(t.length/28)));
       return '<td class="mmc"><textarea class="ycmm" rows="'+rw+'" onchange="ycbSet(\''+co+'\','+k+',\'mm\',this.value)" placeholder="7시도착 · 8일상차9일도착(주소)">'
-       +t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea></td>'})()
+       +t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>'+ycwTag(ycwOfRow(x))+'</td>'})()
     +'<td class="ycitc"><div class="ycitw">'+(ycbItems(x,0,co,k)||'<span style="color:#c4ced9">—</span>')+'</div></td>'
     +(x.link?'<td class="lnk">—</td>'
      :'<td><select class="cosel'+(x.co==='착불'?' chak':'')+'" onchange="ycbSet(\''+co+'\','+k+',\'co\',this.value)">'
@@ -9558,7 +9669,7 @@ function tabYcb(){
  const cand=ycbCand(YCBALL);window._YCB=cand;
  let h='<div class="ycwrap">'+sub;
  h+='<div class="hd2">🚚 용차 내역서 <span style="font-weight:600;color:#8b9aab;font-size:11.5px">대현물류 · 나눔물류 · 명진로지텍 · 매주 결재 · 부가세 별도 단가</span></div>';
- h+='<div class="ycnote">적요에 <b>용차·상차</b>라고 적힌 건과, 우리 동선이 없는 <b>원거리(강릉·부산·여수 등) 미배차 건</b>을 골라 보여 줍니다. <b>이미 담은 건은 목록에서 빠집니다.</b> 거래일이 달라도 적요에 <b>3일 출고</b> 처럼 적혀 있으면 그날 목록으로 끌어옵니다(★ 표시). 담으면 지역·차종·운임이 자동으로 채워지고, 한 주씩 묶여 <b>결재완료 합계</b>가 붙습니다.<br>'
+ h+='<div class="ycnote">적요에 <b>용차·상차</b>라고 적힌 건과, 우리 동선이 없는 <b>원거리(강릉·부산·여수 등) 미배차 건</b>을 골라 보여 줍니다. <b>이미 담은 건은 목록에서 빠집니다.</b> 거래일이 달라도 적요에 <b>3일 출고</b> 처럼 적혀 있으면 그날 목록으로 끌어옵니다(★ 표시). 담으면 지역·차종·운임이 자동으로 채워지고, 한 주씩 묶여 <b>결재완료 합계</b>가 붙습니다. 적요에 <b>삼정과 같이</b>가 적힌 건은 광일·삼정 공급가를 견줘 <b>큰 쪽이 차를 부릅니다</b> — 적요 밑에 «광일이 부름 · 삼정이 부름» 으로 알려 줍니다. 내역의 <b>일자</b>를 누르면 그 줄의 날짜를 바꿀 수 있습니다(같은 차로 묶인 줄은 같이 옮겨 갑니다).<br>'
   +'<span style="color:#a8791d">노란 운임 칸 = 장부에 그 지역·그 차 실적이 없어 <b>추정한 값</b>입니다. 실제 부른 금액으로 고쳐 주세요. 적요를 <b>착불</b>로 바꾸면 운임은 <b>0원</b>이 됩니다 — 차만 불러 주고 돈은 받는 곳에서 내는 건입니다.</span></div>';
  h+='<div class="dcard">'
   +'<div class="ycrow"><label>① 도착일</label><input type="date" value="'+ycbDate()+'" onchange="ycbSetDate(this.value)">'
@@ -9570,7 +9681,7 @@ function tabYcb(){
      const at=String(ycbDate())>=ARR_D&&o.d<ycbDate()&&o.d>=arrStartOf(ycbDate())?' ['+mdw(o.d)+' 도착]':'';
      return '<option value="'+k+'">'+(st?'★ ':'')+o.n.slice(0,20)+at+' · '+o.qty+'개 · '+(o.load||0).toFixed(2)+'대'
      +(st?' ['+st+']':'')
-     +(String(o.memo||'').match(YCB_RE)?' ['+String(o.memo).match(YCB_RE)[0]+']':(ycbFar(o)?' [원거리]':''))+'</option>'}).join('')
+     +(String(o.memo||'').match(YCB_RE)?' ['+String(o.memo).match(YCB_RE)[0]+']':(ycbFar(o)?' [원거리]':''))+(function(){const w=ycwOfOrd(o);return w?' ['+ycwShort(w)+']':''})()+'</option>'}).join('')
    +'</select>'
    +'<label style="font-size:12px;color:#5b6b7c;white-space:nowrap;margin-left:8px"><input type="checkbox"'+(YCBALL?' checked':'')
    +' onchange="YCBALL=this.checked;render()"> 전체</label></div>'
