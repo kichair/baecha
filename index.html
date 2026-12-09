@@ -987,7 +987,12 @@ b.sjma{font-size:27px;font-weight:900;color:#33475c}
 .rptb td{border:1px solid #c3cdd8;padding:4px 7px;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}
 .rptb tr.rpbar td{background:#e6edf5;font-size:13.5px;padding:6px 10px;border-top:2px solid #4d5e73}
 .rptb tr.rpbar b{font-weight:900;font-size:14.5px}.rptb tr.rpbar.ov td{background:#ffebe8;color:#b42318}
-.rptb .rpsp{display:inline-block!important;width:14px}.rptb .rpdot{margin:0 8px;color:#8b9aab}
+.rptb .rpsp{display:inline-block!important;width:14px}
+.rpdvb{cursor:pointer;border-radius:6px;padding:1px 5px}
+.rpbar .rpdvb{white-space:nowrap}
+.rpdvb:hover{background:#d4e3f8;box-shadow:inset 0 0 0 1.5px #2F7FE8}
+.rpdvb .rpcar{font-style:normal;font-size:11px;font-weight:900;color:#2F7FE8;margin-left:4px}
+@media print{.rpdvb .rpcar{display:none}}.rptb .rpdot{margin:0 8px;color:#8b9aab}
 .rptb .rpdur{float:right;font-size:12px;color:#5f7086;font-weight:700}
 .rptb tr.rptop td{border-top:1.5px solid #8494a5}.rptb tr.rpdn td{opacity:.5}
 .rptb .rpc1{text-align:center;font-weight:800}.rptb .rpc2{cursor:pointer}
@@ -1359,7 +1364,10 @@ const EXIN_D='2026-11-30';
 const EX_IN_OK=/(아침|오전|오후|일찍|새벽|당일|내일|빨리|급히|\d+\s*시(\s*\d+\s*분|반)?(까지|전)?)\s*입고|입고\s*(요망|부탁|바람|원함|해\s*주세요|해\s*주시|해\s*달라)/;
 const TON_GO_RE=/\d+(?:\.\d+)?\s*톤\s*[-–—](?=[^/]{0,24}[가-힣][시군구읍면동리로길])/;   /* «1톤-전북남원시…» 꼴 용차 지시 (2026-11-17 강현아님, 코아테크) */
 const HWA_LOC_D='2026-11-26',HWA_LOC_RE=/화물\s*(?:앞|엘리베이터|엘레베이터|엘베|승강기|용\s*엘|입구|출입구|주차|하차장|하역장|도크|E\/?V|EV)/gi;
-function exTxt(t,d){t=String(t||'');return d&&String(d)<HWA_LOC_D?t:t.replace(HWA_LOC_RE,function(x){return x.replace('화물','')})}
+/* «한진택배물류센터쪽 출입가능» 처럼 택배 물류센터·터미널·허브·집하장은 가는 곳 이름 — 택배로 보내는 건이 아니다, 빼지 않는다
+   (2026-12-09 강현아님 «12/10 광일신타공 대전 왜 안잡혀있어? 동선에?» — 조아스가구(봉담)1 대전 직납이 «택배» 로 쳐져 동선·묶음에서 빠짐). 12/10 도착분부터 */
+const TKB_LOC_D='2026-12-10',TKB_LOC_RE=/택배\s*(?:물류\s*센터|물류|터미널|허브|집하장?)/g;
+function exTxt(t,d){t=String(t||'');if(d&&String(d)>=TKB_LOC_D)t=t.replace(TKB_LOC_RE,function(x){return x.replace('택배','')});return d&&String(d)<HWA_LOC_D?t:t.replace(HWA_LOC_RE,function(x){return x.replace('화물','')})}
 const PRX_D='2026-12-03';
 function exLine(m,n,d){const s=exTxt(m||'',d);
  if(d&&String(d)>=PRX_D&&msbPrMark(s)==='x')return '전표x';   /* 전표를 안 찍는 건은 동선에도 안 넣는다 (2026-12-02) */
@@ -2122,7 +2130,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261208a';
+const APPVER='20261209d';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3296,7 +3304,7 @@ function build(fresh){
  }
  ASSIGN={};ST={};
  ORDERS.forEach(function(o){
-  {const z=SJD[o.d+'|'+padKey(o.n)];if(z&&z.t&&!o.dst&&isSJ(o)){o.dst=z.t;o.dstSj=1}}   /* 삼정 전표에 적힌 배송지 (2026-12-01) */
+  {const z=SJD[o.d+'|'+padKey(o.n)];if(z&&z.t&&z.ko){o.dst0=o.dst||'';o.dst=z.t;o.dstSj=1;o.dstH=1}else if(z&&z.t&&!o.dst&&isSJ(o)){o.dst=z.t;o.dstSj=1}}   /* ko = 손으로 정한 배송지 — 광일 전표도, 적요에 다른 주소가 있어도 이 주소로 (2026-12-09 강현아님 «성신 (중구점) 이거는 경로당주소로 같이 묶어») */   /* 삼정 전표에 적힌 배송지 (2026-12-01) */
   if(ASGK[o.key]===undefined||ASGK[o.key]==='_'){let g2=guess(o);
    /* 주소록에 없어 미배차면 — 전표에 찍힌 주소로 (2026-11-24 강현아님 «고쳐»). 지난 날짜 미배차와 삼정 물건만 있는 건(광일 전표 없음)은 그대로 둔다 */
    const pa=PADR[padKey(o.n)];
@@ -3461,18 +3469,52 @@ function drawWx(){
 /* 동선별 화면의 녹색 줄에서 기사 바꾸기
    · 그 동선 전체면 동선 담당 기사(CAR)를 교체
    · 회차 분할 등 일부만이면 해당 건들만 개별 지정(DRVOV) */
-function setGrpDrv(rid,ids,name){
- const all=ORDERS.filter(o=>o.d===SEL&&ASSIGN[o.i]===rid&&ST[o.i]!=='del');
- if(ids.length>=all.length){
-  CAR[rid]=name;
-  all.forEach(o=>{if(DRVOV[o.key])setDov(o.key,'')});
- }else{
-  ids.forEach(function(i){const o=ORDERS[i];
-   setDov(o.key,name||'')});
- }
+function grpWhole(rid,ids,cur){const all=ORDERS.filter(function(o){return o.d===SEL&&ASSIGN[o.i]===rid&&ST[o.i]!=='del'});return ids.length>=all.length||!CAR[rid]||String(cur||'')===String(CAR[rid]||'')}
+/* (2026-12-09) 그 동선 기사가 맡은 묶음(1차·2차 어느 띠든)이거나 동선 전체거나 동선 기사가 빈칸이면 동선 담당 기사(CAR)를 바꾼다 — 고른 기사가 그날 다른 동선을 맡고 있으면 서로 맞바꿈(rtDrvSwap)
+   · 남의 차(2차 받은 기사·코스 싣기 등)가 맡은 묶음이면 전처럼 그 건들만 개별 지정(DRVOV)
+   · «동선 기사»(지정 따름)는 손 지정만 푼다 — 전에는 동선 전체 묶음에서 고르면 동선 기사가 빈칸이 됐다 */
+function setGrpDrv(rid,ids,name,cur){
+ if(name&&grpWhole(rid,ids,cur)){rtDrvSwap(rid,name,ids,cur);return}
+ const pv={};ids.forEach(function(i){const o=ORDERS[i];if(o&&(name||DRVOV[o.key])){pv[o.key]=DRVOV[o.key]||'';setDov(o.key,name||'')}});
+ const np=Object.keys(pv).length;
+ if(!np){toast('손으로 정한 기사가 없어 그대로입니다 — 동선 기사 '+(CAR[rid]||'빈칸'));return}
+ last={drv:1,d:SEL,card:null,dov:pv};
  save();render();
- toast(name?name+' 기사로 변경 — '+ids.length+'곳':'기사 지정 해제 — '+ids.length+'곳');
+ toast(name?name+' 기사로 변경 — '+np+'곳':'기사 지정 해제 — '+np+'곳');
 }
+/* 알림의 «되돌리기» — 기사 바꾸기를 되돌린다 (2026-12-09, 전에는 그 전에 옮긴 전표 하나를 되돌려 엉뚱한 것이 바뀌었다) */
+function drvUndo(u){
+ if(u.card){CARD[u.d]=Object.assign({},u.card);if(SEL===u.d)CAR=CARD[u.d]}
+ Object.keys(u.dov||{}).forEach(function(k){setDov(k,u.dov[k]||'')});
+ last=null;hideT();save();render();toast('기사 바꾸기를 되돌렸습니다')}
+/* ===== 동선 기사 바꾸기 = 맞바꿈 (2026-12-09 강현아님 «기사를 바꿀 수 있게 해주고 바꾸면 다른 곳 동선의 기사이름이 저절로 바뀌게 7동선을 김덕겸으로 바꾸면 강효길이 김덕겸 동선으로 가게해줘») =====
+   이 동선(rid) 기사를 고른 기사(name)로 바꾸고, 고른 기사가 그날 맡던 다른 동선에는 이 동선의 원래 기사를 넣는다.
+   · 맞바꾸는 것은 번호 동선(1~10동선·수요일)끼리만 — 3.5톤(t35)·A/S 같은 칸은 건드리지 않는다.
+   · 두 동선 전표 가운데 «그 동선 기사»로 손으로 박아 둔 것(DRVOV)은 새 기사로 따라 바꾼다 — 같은 차로 붙여 둔 짝이 그대로 같이 가게.
+   · 다른 동선에서 그 기사에게 따로 준 전표(배진성 손배정 같은)는 그 기사를 따라간다(그대로 둠). 회차 고정(TRIP)도 그대로. */
+function swapRt(k){return /^r(\d+|w)$/.test(String(k||''))}
+function rtDrvSwap(rid,name,ids,cur){
+ if(!CARD[SEL])CARD[SEL]=Object.assign({},CAR||{});CAR=CARD[SEL];
+ const old=String(CAR[rid]||''),sw=old!==name,idm={},pv={},card0=Object.assign({},CAR),L=function(k){return msbRL(k)+rgNm(k)};
+ (ids||[]).forEach(function(i){idm[i]=1});
+ const oth=sw&&swapRt(rid)?Object.keys(CAR).filter(function(k){return k!==rid&&swapRt(k)&&CAR[k]===name}):[];
+ let ch=0,kept=0;
+ ORDERS.forEach(function(o){if(o.d!==SEL||ST[o.i]==='del')return;const v=DRVOV[o.key],r=ASSIGN[o.i];if(!v)return;
+  if(r===rid){if(v!==name&&(v===old||(cur&&v===cur&&idm[o.i]))){pv[o.key]=v;setDov(o.key,name);ch++}}
+  else if(oth.indexOf(r)>=0&&v===name){pv[o.key]=v;setDov(o.key,old);ch++}
+  else if(v===name)kept++});
+ if(!sw&&!ch){toast(L(rid)+'은 이미 '+name+' 기사입니다');return}
+ if(sw){CAR[rid]=name;oth.forEach(function(k){CAR[k]=old})}
+ last={drv:1,d:SEL,card:sw?card0:null,dov:pv};
+ save();render();
+ toast(L(rid)+' → '+name+(oth.length?(old?' · '+old+' → '+oth.map(L).join('·'):' · '+oth.map(L).join('·')+'은 기사 빈칸 — 기사를 넣어 주세요'):(sw&&old?' · '+old+' 기사는 이날 맡은 동선 없음':''))+(kept?' · '+name+'에게 따로 준 다른 동선 전표 '+kept+'건은 그대로':''));
+}
+/* 말풍선 기사 칸 밑글 — 차 · 그날 맡은 번호 동선 (2026-12-09 맞바꾸면 누가 어디로 가는지 고르기 전에 보이게) */
+function drvWhere(n,veh){let r=[];try{r=Object.keys(CAR||{}).filter(function(k){return swapRt(k)&&CAR[k]===n}).map(msbRL)}catch(e){}return (veh?veh+' · ':'')+(r.length?r.join('·'):'동선 없음')}
+/* 동선별(보고서처럼) 화면 — 회차 띠·«동선별 한눈에» 표의 기사 이름을 눌러 바꾸기 (2026-12-09). 카드 화면의 «기사 ▾» 단추와 같은 말풍선(openBubG) */
+function rpDvTag(rid,g,inner){if(!g||g.ov||!g.items||!g.items.length||offRoute(rid)||rid==='jn')return inner;
+ return '<span class="rpdvb" title="눌러서 기사 바꾸기 — 고른 기사가 다른 동선을 맡고 있으면 서로 맞바뀝니다" data-rid="'+esc(rid)+'" data-ids="'+g.items.map(function(o){return o.i}).join(',')+'" data-cur="'+esc(g.nm||'')+'" onclick="rpDvClick(event,this)">'+inner+'<i class="rpcar">▾</i></span>'}
+function rpDvClick(e,el){if(e)e.stopPropagation();const ids=String(el.getAttribute('data-ids')||'').split(',').filter(function(z){return z!==''}).map(Number);if(!ids.length)return;openBubG(el.getAttribute('data-rid'),ids,el.getAttribute('data-cur')||'')}
 function autoAssign(){if(!confirm('거래처정보·주소·적요·학습 이력으로 다시 배정합니다.'))return;
  ASGK={};ORDERS.forEach(o=>{ASGK[o.key]=guess(o);ASSIGN[o.i]=ASGK[o.key]});save();render();toast('자동배정 완료 ✨')}
 
@@ -3489,7 +3531,7 @@ function act(i,to,msg){last={i:i,a:ASSIGN[i],s:ST[i],l:LEARN[ORDERS[i].n]};
  else if(to==='undone')setSt(i,null);
  else{setAsg(i,to);setSt(i,null)}
  toast(msg);save();render()}
-function undo(){if(!last)return;setAsg(last.i,last.a);
+function undo(){if(!last)return;if(last.drv){drvUndo(last);return}setAsg(last.i,last.a);
  setSt(last.i,last.s||null);
  if(last.l)LEARN[ORDERS[last.i].n]=last.l;else delete LEARN[ORDERS[last.i].n];
  last=null;hideT();save();render()}
@@ -4284,7 +4326,7 @@ function bubItems(kind,o){
    {v:'__JN',t:'\uc9c1\ub0a9',s:'\uc5c5\uccb4\uac00 \uc9c1\uc811 \ubc30\uc1a1',c:'#6B7C8C',e:'\uD83C\uDFED'}];
   return a.concat(DRVS.map(function(d,k){
    const veh=d[2]||'';
-   return {v:d[0],t:d[0],s:veh,c:d[0].indexOf('\uc6a9\ucc28')===0?'#78849a':BUB_PAL[k%BUB_PAL.length],
+   return {v:d[0],t:d[0],s:drvWhere(d[0],veh),c:d[0].indexOf('\uc6a9\ucc28')===0?'#78849a':BUB_PAL[k%BUB_PAL.length],
     e:d[0].indexOf('\uc6a9\ucc28')===0?'\uD83D\uDE90':(VEH_EM[veh]||'\uD83D\uDE9A')}}));
  }
  if(kind==='rt'){
@@ -4353,8 +4395,8 @@ function openBub(kind,i){
  bubFloat(ttl,bubItems(kind,o),cur,kind!=='drv');
 }
 function openBubG(rid,ids,cur){
- BUB={kind:'gdrv',rid:rid,ids:ids};
- bubFloat('✋ 이 묶음 기사 고르기 — '+((RID[rid]||{}).nm||rid)+' '+ids.length+'곳',bubItems('gdrv',null),cur||'');
+ BUB={kind:'gdrv',rid:rid,ids:ids,cur:cur||''};
+ bubFloat((grpWhole(rid,ids,cur)?'✋ '+msbRL(rid)+' 기사 바꾸기 — 지금 '+(cur||'기사 빈칸')+(swapRt(rid)?' · 다른 동선 기사면 맞바꿈':''):'✋ 이 묶음 기사 고르기 — '+((RID[rid]||{}).nm||rid)+' '+ids.length+'곳'),bubItems('gdrv',null),cur||'');
 }
 function closeBub(){BUB=null;const el=document.getElementById('bub');
  if(el){el.style.display='none';el.className='';el.innerHTML='';el.onclick=null}}
@@ -4377,7 +4419,7 @@ function popBub(btn,v){
  setTimeout(function(){
   closeBub();
   if(B.kind==='drv'){if(v==='__JN')toJik(B.i);else setDrv(B.i,v==='__R'?'':v)}
-  else if(B.kind==='gdrv'){if(v==='__JN')B.ids.forEach(function(i){toJik(i,1)});else setGrpDrv(B.rid,B.ids,v==='__R'?'':v);if(v==='__JN'){save();render();toast('직납으로 뺐습니다')}}
+  else if(B.kind==='gdrv'){if(v==='__JN')B.ids.forEach(function(i){toJik(i,1)});else setGrpDrv(B.rid,B.ids,v==='__R'?'':v,B.cur);if(v==='__JN'){save();render();toast('직납으로 뺐습니다')}}
   else if(B.kind==='rt')move(B.i,v,'동선 이동',1);
   else setTrip(B.i,v);
  },300);
@@ -4882,7 +4924,7 @@ function rpOverview(by,tl,today){let rows='';
   G.forEach(function(g,i){
    rows+='<tr>'+(i===0?'<td class="rpo1" rowspan="'+G.length+'" style="background:'+x.cl+'">'+esc(msbRL(x.id))+(rgNm(x.id)?'<small>'+esc(rgNm(x.id).replace(/[()]/g,''))+'</small>':'')+'</td>':'')
     +'<td'+(g.ov?' class="rpred"':'')+'>'+esc(g.car)+'</td>'
-    +'<td'+(g.ov||!g.nm?' class="rpred"':'')+'>'+(g.ov?(!g.nno?'용차 필요':!g.nok?'용차 불가':'용차 '+g.nok+'곳<br>불가 '+g.nno+'곳'):esc(g.nm||g.bl||'기사 빈칸'))+'</td>'
+    +'<td'+(g.ov||!g.nm?' class="rpred"':'')+'>'+(g.ov?(!g.nno?'용차 필요':!g.nok?'용차 불가':'용차 '+g.nok+'곳<br>불가 '+g.nno+'곳'):rpDvTag(x.id,g,esc(g.nm||g.bl||'기사 빈칸')))+'</td>'
     +'<td title="'+SLIP_TIP+'">'+(function(){const c=slipCnt(g.items);return c.n+'건'+(c.sj?'<small class="rpsjn">삼정 '+c.sj+'건</small>':'')})()+'</td><td title="품목 개수 '+g.q+'개">'+g.eq+'개</td>'
     +'<td'+(g.p>100?' class="rpred"':'')+'>'+(g.p==null?'':g.p+'%')+'</td>'
     +'<td class="rpo7">'+(g.ov?ycNote(g)+(g.cuto?'✂ 코스를 잘라 낸 쪽 — 한 차 더 필요':only1(x.id,(list[0]||{}).d||SEL)?'1차만 가는 동선 — 넘친 분량':'1차·2차에 못 싣는 분량'):g.blank&&/오전/.test(g.why||'')?'오전·일찍 — 2차로 못 줌':g.cf?esc(g.why):g.cut?esc(g.cuts):g.cutr?'✂ 코스를 잘라 낸 쪽':g.trip==='2'?'2차':'')+'</td></tr>'})});
@@ -4900,7 +4942,7 @@ function rpRoute(x,list,tl){if(!list||!list.length)return '';
  let no=0;
  G.forEach(function(g){
   h+='<tr class="rpbar'+(g.ov?' ov':'')+'"><td colspan="6">'
-   +(g.ov?'<b>초과분 ('+ycBar(g.cu)+')</b><span class="rpdot">·</span><span class="rpycn" title="그 날 그 동선에 가는 같은 거래처의 광일+삼정 전표 공급가를 합쳐 250만원을 넘어야 용차로 뺄 수 있습니다 — 아래 줄마다 표시">거래처마다 공급가 250만 넘어야 용차</span>'+(only1(x.id,(list[0]||{}).d||SEL)?'<span class="rpdot">·</span>'+esc(msbRL(x.id))+'은 1차만 가는 동선':'')+(g.cuto?'<span class="rpdot">·</span><span class="rpwhy">✂ 코스를 잘라 낸 쪽 — 한 차 더 필요</span>':'')+(g.cutx?'<span class="rpdot">·</span><span class="rpwhy">'+esc(g.cutx)+'</span>':''):'<b>'+esc(g.lab)+'</b><span class="rpsp"></span>'+(g.nm?'<b class="rpdv">'+esc(g.nm)+'</b>':'<b class="rpred">'+esc(g.bl||'기사 빈칸')+'</b>'))
+   +(g.ov?'<b>초과분 ('+ycBar(g.cu)+')</b><span class="rpdot">·</span><span class="rpycn" title="그 날 그 동선에 가는 같은 거래처의 광일+삼정 전표 공급가를 합쳐 250만원을 넘어야 용차로 뺄 수 있습니다 — 아래 줄마다 표시">거래처마다 공급가 250만 넘어야 용차</span>'+(only1(x.id,(list[0]||{}).d||SEL)?'<span class="rpdot">·</span>'+esc(msbRL(x.id))+'은 1차만 가는 동선':'')+(g.cuto?'<span class="rpdot">·</span><span class="rpwhy">✂ 코스를 잘라 낸 쪽 — 한 차 더 필요</span>':'')+(g.cutx?'<span class="rpdot">·</span><span class="rpwhy">'+esc(g.cutx)+'</span>':''):'<b>'+esc(g.lab)+'</b><span class="rpsp"></span>'+rpDvTag(x.id,g,(g.nm?'<b class="rpdv">'+esc(g.nm)+'</b>':'<b class="rpred">'+esc(g.bl||'기사 빈칸')+'</b>')))
    +'<span class="rpdot">·</span>'+(function(){const c=slipCnt(g.items);return '전표 '+c.n+'건'+(c.sj?' (삼정 '+c.sj+'건)':'')})()+'<span class="rpdot">·</span>의자 환산 '+g.eq+'개'+(g.p==null?'':'<span class="rpdot">·</span>적재 약 '+g.p+'%')+(g.why?'<span class="rpdot">·</span><span class="rpwhy">'+esc(g.why)+'</span>':'')
    +(g.ov||g.cf||x.id==='as'?'':'<span class="rpdur">⏱ 약 '+fmtDur(estRoute(x.id,g.items))+'</span>')+'</td></tr>';
   g.items.forEach(function(o){no++;
@@ -4967,6 +5009,7 @@ function rpPrintOn(){
   /* 제목 줄은 쪽이 넘어가도 다시 나오게 */
   const r0=t.rows[0];if(r0&&r0.querySelector('th')&&!t.tHead){const th=document.createElement('thead');t.insertBefore(th,t.tBodies[0]||null);th.appendChild(r0)}});
  el.querySelectorAll('button').forEach(function(e){e.parentNode.removeChild(e)});
+ el.querySelectorAll('.rpcar').forEach(function(e){e.parentNode.removeChild(e)});el.querySelectorAll('.rpdvb').forEach(function(e){e.classList.remove('rpdvb');e.removeAttribute('title')});
  el.querySelectorAll('[onclick]').forEach(function(e){e.removeAttribute('onclick')});
  el.querySelectorAll('[id]').forEach(function(e){e.removeAttribute('id')});
  RPP_ST=document.createElement('style');RPP_ST.textContent='@media print{@page{size:A4 portrait;margin:9mm 8mm}}';document.head.appendChild(RPP_ST);
@@ -6372,7 +6415,7 @@ function ycbTxt1(x){
  const dup=function(v){const n=ycNorm(v);return !!(n&&M.indexOf(n)>=0)};
  const reg=String(x.reg||'').trim();
  const car=x.link?'위 줄과 같은 차':tk;
- const head=[md(x.d),String(x.n||'').trim(),
+ const head=[x.kup||md(x.d),String(x.n||'').trim(),
    dup(reg)?'':reg,
    (x.link||!dup(car))?car:''].filter(function(v){return v}).join(' / ');
  const qt=ycbQtyTxt(x);
@@ -6410,7 +6453,7 @@ function kkDays(x){const t=String(x.mm||'').replace(/\s+/g,''),m0=+x.d.slice(5,7
   const mo=(+m[2]<d0-7)?(m0%12)+1:m0;return mo+'/'+(+m[2])};
  const up=dd(/(?:(\d{1,2})\/)?(\d{1,2})일?상차/)||md(x.d);
  const dn=dd(/(?:(\d{1,2})\/)?(\d{1,2})일?(?:도착|하차)/);
- return {up:up,dn:dn}}
+ return {up:x.kup||up,dn:x.kdn||dn}}
 /* land=true → A4 반쪽(가로로 긴 A5)에 꽉 차게 찍는 가로판 (2026-10-30 세트 인쇄) */
 /* who = '공급자 보관용' / '공급받는자 보관용' — 제목 밑에 작게 (2026-11-03 사장님 «수기전표가 짝으로 공급자용·공급받는자용으로») */
 /* 그림에 찍을 적요·주소. 적요에 주소가 없으면 거래처 등록 주소의 맨 뒤 것을 붙인다 (2026-11-03) —
@@ -6435,10 +6478,10 @@ function kkMmElse(mm,ad){const A=String(ad||'').replace(/\s/g,'');if(!mm)return 
  const yc=String(mm).match(/(?:^|[\s\/,(-])([가-힣]{2,4})용차/);
  return !!(yc&&!/당일|오전|오후|삼정|광일|내일|같이|착불|라보|다마스|합바|일반/.test(yc[1])&&A.indexOf(yc[1])<0)}
 /* 수기전표 창에서 고친 것(kko)을 얹은 복사본 — 인쇄·카톡이 같은 내용으로 나오게 */
-function kkView(r){const x=Object.assign({},r),o=r.kko||{};if(o.n)x.n=o.n;if(o.mm!=null){x.mm=o.mm;x.noad=1}if(o.car)x.kcar=o.car;return x}
+function kkView(r){const x=Object.assign({},r),o=r.kko||{};if(o.n)x.n=o.n;if(o.up)x.kup=o.up;if(o.dn)x.kdn=o.dn;if(o.mm!=null){x.mm=o.mm;x.noad=1}if(o.car)x.kcar=o.car;return x}
 function kkSave(f){if(!KKX)return;const F=KKX.forms[f];if(!F||!F.row)return;const o=F.row.kko||{};
  if(F.ied)o.items=F.items.map(function(i){return Object.assign({},i)});
- if(F.x.kcar)o.car=F.x.kcar;if(F.x.noad)o.mm=F.x.mm;if(F.nmEd)o.n=F.x.n;
+ if(F.x.kcar)o.car=F.x.kcar;if(F.x.noad)o.mm=F.x.mm;if(F.nmEd)o.n=F.x.n;if(F.dEd){if(F.x.kup)o.up=F.x.kup;else delete o.up;if(F.x.kdn)o.dn=F.x.kdn;else delete o.dn}
  F.row.kko=o;ASGV['yb:'+KKX.co]=Date.now();save()}
 function kkUndo(){if(!KKX)return;const co=KKX.co,k=KKX.k;(KKX.forms||[]).forEach(function(F){if(F.row)delete F.row.kko});ASGV['yb:'+co]=Date.now();save();kkClose();ycbKkOpen(co,k);toast('처음 내용으로 되돌렸습니다')}
 function kkMmIn(f,v){const F=KKX&&KKX.forms[f];if(!F)return;const old=kkMmOf(F.x);const nv=String(v||'').trim();const ta=document.getElementById('kktxt');
@@ -6618,7 +6661,28 @@ function kkTxtSync(f){f=f||0;const ta=document.getElementById('kktxt');if(!ta)re
 function kkRowIn(f,i,fld,v){const F=KKX.forms[f];const it=F&&F.items[i];if(!it)return;if(fld==='q')it.q=+v||0;else it[fld]=v;F.ied=1;kkRedraw(f);kkSave(f);if(fld==='q')kkTxtSync(f)}
 function kkRowDel(f,i){KKX.forms[f].items.splice(i,1);KKX.forms[f].ied=1;kkSave(f);document.getElementById('kkrows'+f).innerHTML=kkRowsHtml(f);kkRedraw(f);kkTxtSync(f)}
 function kkRowAdd(f){KKX.forms[f].items.push({p:'',s:'',q:1});KKX.forms[f].ied=1;kkSave(f);document.getElementById('kkrows'+f).innerHTML=kkRowsHtml(f);kkRedraw(f);kkTxtSync(f)}
-function kkTxtIn(){if(!KKX)return;const ms=(document.getElementById('kktxt').value||'').match(/의자\s*\d+\s*개/g)||[];
+/* ===== 메시지의 날짜 → 그림 맨 위 «○/○ 상차 · ○/○ 하차» (2026-12-09 강현아님 «내가 12/9로 메시지를 고치면 거래명세표도 12/9 상차로 바껴야하는데 안바껴») =====
+   장마다 메시지 첫 줄(«12/9 / 거래처 / …»)부터 다음 장 첫 줄 앞까지를 그 장 글로 본다(몇 장째인지 모르면 안 건드림).
+   «9일상차»·«12/9상차» 가 있으면 그 날, 없으면 첫 줄 앞 날짜가 상차일. «10일도착»·«하차» 가 있으면 하차일 — 전화번호 끝자리(«…2528도착2시간전»)는 날로 안 읽는다.
+   그림의 전표 날짜(○년 ○월 ○일)는 전표일자라 그대로 둔다. 고친 날은 그 줄에 저장(kko.up·dn) */
+let KKDT=0;
+function kkDayIn(){if(!KKX)return;const ta=document.getElementById('kktxt');if(!ta)return;
+ const L=String(ta.value||'').split('\n'),HD=/^\s*(\d{1,2})\s*\/\s*(\d{1,2})(?=\s*(?:\/|$))/,FS=KKX.forms||[];
+ const st=[];L.forEach(function(l,i){if(HD.test(l))st.push(i)});
+ if(!FS.length||!st.length||(st.length!==FS.length&&FS.length!==1))return;
+ FS.forEach(function(F,f){
+  const a=st[f],b=FS.length===1?L.length:(st[f+1]==null?L.length:st[f+1]);
+  const x=F.x,t=L.slice(a,b).join(' ').replace(/\s+/g,''),m0=+x.d.slice(5,7),d0=+x.d.slice(8,10);
+  const dd=function(re){const m=t.match(re);if(!m)return '';if(m[1])return (+m[1])+'/'+(+m[2]);const mo=(+m[2]<d0-7)?(m0%12)+1:m0;return mo+'/'+(+m[2])};
+  const h=L[a].match(HD);
+  const up=dd(/(?:(\d{1,2})\/)?(?<![\d\-.])(\d{1,2})일?상차/)||(+h[1])+'/'+(+h[2]);
+  const dn=dd(/(?:(\d{1,2})\/)?(?<![\d\-.])(\d{1,2})일?(?:도착|하차)/);
+  const nu=up!==md(x.d)?up:'',nd=dn||'';
+  if((x.kup||'')===nu&&(x.kdn||'')===nd)return;
+  if(nu)x.kup=nu;else delete x.kup;
+  if(nd)x.kdn=nd;else delete x.kdn;
+  F.dEd=1;kkRedraw(f);kkSave(f)})}
+function kkTxtIn(){if(!KKX)return;clearTimeout(KKDT);KKDT=setTimeout(kkDayIn,450);const ms=(document.getElementById('kktxt').value||'').match(/의자\s*\d+\s*개/g)||[];
  ms.forEach(function(s,f){const F=KKX.forms[f];if(!F)return;const n=+(s.match(/\d+/)||[0])[0];
   const ch=F.items.map(function(it,i){return {it:it,i:i}}).filter(function(z){return !sjItem({p:z.it.p,s:z.it.s})});
   if(ch.length!==1)return;   /* 광일 품목이 여러 줄이면 어느 줄인지 모른다 — 그림 아래 칸에서 고친다 */
@@ -7786,7 +7850,8 @@ function msbClass(units){
       파란 네모 도장 + 아래 반쪽에도 «직납». 금액은 지우지 않는다(수기 명세서를 따로 써서 같이 감) */
    u.jik=/직납|직배|직접\s*배송/.test(u.memo||'')||(!u.cons&&!!(o&&o.dst&&um&&nz(o.memo).indexOf(um)>=0));
    /* 삼정 전표 배송지·손으로 정한 배송지(SJD)로 가는데 이 전표 적요에는 주소가 없으면 — 그 주소를 적요 밑에 찍는다 (2026-12-02 강현아님 «대전주소로») */
-   u.dadr='';if(o&&o.dstSj&&o.dst&&!u.cons){const a0=String(u.memo||'').match(ADRE);if(!(a0&&looksAddr(a0[0]))&&!(um&&um.indexOf(nz(o.dst))>=0))u.dadr=String(o.dst)}   /* 직납 = 이 전표 적요의 배송지가 거래처 주소가 아닐 때만 (2026-11-05) · 소비자는 적요 주소가 곧 배송지라 직납 아님 (2026-11-20) */
+   u.dadr='';if(o&&o.dstSj&&o.dst&&!u.cons){const a0=String(u.memo||'').match(ADRE);if(!(a0&&looksAddr(a0[0]))&&!(um&&um.indexOf(nz(o.dst))>=0))u.dadr=String(o.dst)}
+   if(o&&o.dstH&&o.dst&&!(um&&um.indexOf(nz(o.dst))>=0)){u.dadr=String(o.dst);u.dadrH=1}   /* 손으로 정한 배송지 — 적요의 주소가 틀렸을 때 (2026-12-09) */   /* 직납 = 이 전표 적요의 배송지가 거래처 주소가 아닐 때만 (2026-11-05) · 소비자는 적요 주소가 곧 배송지라 직납 아님 (2026-11-20) */
    /* 제주보루네오 «명성해운» — 공급받는자(아래 반쪽)만 금액 가림, 공급자용은 금액 그대로 (2026-11-20 강현아님) */
    if(/제주보루네오/.test(String(u.n||''))&&(/명성해운/.test(String(u.memo||''))||(o&&/명성해운/.test(String(o.memo||'')))))u.hideB=1;
    const em=String(u.memo||'').match(/오전\s*일찍|오전\s*배송|오전\s*중|오전|일찍/);   /* «오전» 만 있어도 동그라미 (2026-11-02 사장님) */u.early=em?em[0].replace(/\s+/g,''):'';
@@ -8305,7 +8370,7 @@ async function msbBuild(bytes,groups,coversOnly){
     /* 직납인데 적요에 전화가 없으면 — 거래처 전화를 적요에 덧붙인다 (2026-11-18 강현아님 «기사님 정보필요») */
     if(u.jik&&u.tel&&!/01\d[-.\s]?\d{3,4}[-.\s]?\d{4}|0\d{1,2}[-.)\s]\d{3,4}[-.\s]?\d{4}/.test(memo))memo=(memo?memo+' / ':'')+'전화 '+u.tel;
     /* 거래처 주소 칸의 «배송…» (2026-11-24) */
-    const dvo=msbDlvUp(u),dvu=dvo?dvo.t:(u.dadr?'배송지 '+msbSpace(u.dadr):'');
+    const dvo=u.dadrH?null:msbDlvUp(u),dvu=dvo?dvo.t:(u.dadr?(u.dadrH?'배송지 변경 → ':'배송지 ')+msbSpace(u.dadr):'');
     /* 왼쪽 위 도장 줄을 16pt 올린다 — 적요 자리를 넓히려고. «명세표 주지마세요» 띠가 있는 전표만 그 자리를 비켜 그대로 */
     const SUP=u.noms?0:16;
     if(dvu&&memo){const up=SUP>0,wrp=function(t,sz,w1){const out=[];let cur='';t.split(/(?<=[\s\/·,])/).forEach(function(w){const lim=out.length===0?w1:232;if(cur&&tw(cur+w,sz)>lim){out.push(cur.trim());cur=w}else cur+=w});if(cur.trim())out.push(cur.trim());return out};
