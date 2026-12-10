@@ -1380,6 +1380,11 @@ function exLine(m,n,d){const s=exTxt(m||'',d);
  if(TON_GO_RE.test(s))return '용차(톤·주소)';   /* 2026-11-17 강현아님 «1톤-주소는 자동 용차» */
  for(let i=0;i<EXCL.length;i++){if(s.indexOf(EXCL[i][0])>=0){if(EXCL[i][0]==='입고'&&(EX_IN_OK.test(s)||(d&&String(d)>=EXIN_D&&(/직납|직배|직접\s*배송/.test(s)||/(점심|시간)\s*에?\s*입고/.test(s)))))continue;return EXCL[i][1]}}
  if(/부산/.test(n)&&!/직납|매장/.test(s))return '원거리(화물)';return null}
+/* 배차에 안 잡는 거래처 — 주식회사 엠비가구 (2026-12-10 강현아님 «엠비가구는 잡지마»). 12/11 도착분부터.
+   적요가 «총3건(논산지점-9개, 대덕대구지점-12개, …)» 처럼 지점 이름이라 «논산» 을 배송지로 읽어 9동선 차에 그 짐만 실려 있었다.
+   전표는 전부터 안 찍는다(2026-11-03 사장님 «아예 빼»). 손으로 동선에 옮기거나 직접 추가한 건은 그대로 둔다 */
+const NOBC_D='2026-12-11',NOBC_RE=/엠비가구/,NOBC_T='배차 안 함';
+function noBc(o){return !!o&&!o.cu&&String(o.d||'')>=NOBC_D&&NOBC_RE.test(String(o.n||''))}
 
 /* ============ 상태 ============ */
 const LS=(k,d)=>{try{const v=localStorage.getItem(KEY+k);return v?JSON.parse(v):d}catch(e){return d}};
@@ -2134,7 +2139,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261210d';
+const APPVER='20261210e';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2742,7 +2747,7 @@ function guess(o){let r=guess0(o);
   if(dow!==3){const D=destOf(o);const t=((D&&D.src==='적요'?D.t:'')||ADDR[o.n]||'')+' '+o.n;if(/남양주|가평|양평|마석|화도/.test(t))return 'r5'}}
  return r}
 function guess0(o){
- if(o.ex)return 'x';
+ if(o.ex||noBc(o))return 'x';
  /* 수량이 마이너스뿐(반품·차감 전표)이면 갈 곳이 없다 — 배차 안 함 (2026-11-18 강현아님, 사계절공간연출 -20 헛걸음) */
  if(o.items&&o.items.length&&o.items.every(function(it){return +((it&&it.q)||0)<0}))return 'x';
  // 0) 무조건 고정 — 적요 직납보다도 우선 (예: 심플즈는 주소가 화성이어도 사당 코스)
@@ -3324,6 +3329,7 @@ function build(fresh){
   else if(ASGK[o.key]==='x'&&!ASGV[o.key]&&!o.ex&&!String(o.memo||'').trim()&&!_JKX[o.key]&&o.d>=_D7){
    const g3=guess(o);if(g3&&/^r/.test(g3))ASGK[o.key]=g3}
   if(o.dstSj&&!ASGV[o.key]&&ASGK[o.key]!=='x'&&o.d>=mnToday()){const g4=guess(o);if(g4&&/^r/.test(g4)&&ASGK[o.key]!==g4)ASGK[o.key]=g4}   /* 삼정 배송지로 동선 (2026-12-01) */
+  if(noBc(o)&&(!ASGV[o.key]||ASGK[o.key]==='x')){ASGK[o.key]='x';o.ex=o.ex||NOBC_T}   /* 엠비가구 — 배차 안 함 (2026-12-10) */
   ASSIGN[o.i]=ASGK[o.key];
   if(STK[o.key]!==undefined)ST[o.i]=STK[o.key];
  });
@@ -3570,7 +3576,7 @@ function ccard(o){
  return '<div class="sw swb" data-i="'+o.i+'"><div class="bg"><span>⏭ 나중에</span><span>'+((PEND[o.i]!==undefined&&PEND[o.i]!=='')?PEND[o.i]+' ➜ 이동':'➜ 이동')+'</span></div>'
   +'<div class="c cm '+cls+'" draggable="true" data-i="'+o.i+'">'
   +'<div class="cmrow" onclick="toggleExp(\''+o.key+'\')">'
-  +'<div class="nm">'+erpTag(o)+jdTag(o)+sjTag(o)+o.n+(o.split?' <small>('+(o.ex?'택배':'차량')+')</small>':'')+'</div>'
+  +'<div class="nm">'+erpTag(o)+jdTag(o)+sjTag(o)+o.n+(o.split?' <small>('+(o.ex?(o.ex===NOBC_T?o.ex:'택배'):'차량')+')</small>':'')+'</div>'
   +'<span class="mvv" onclick="event.stopPropagation()"><b onclick="seqMove('+o.i+',-1)">▲</b><b onclick="seqMove('+o.i+',1)">▼</b></span>'+'<span class="pct">'+(o.load*100).toFixed(0)+'%</span>'
   +(done?'<span class="cchk ok">✓</span>':'<span class="cchk">▾</span>')+'</div>'
   +'<div class="cmsub">'+chips+dest+'</div></div></div>'}
@@ -8322,7 +8328,7 @@ async function msbBuild(bytes,groups,coversOnly){
     z.more.forEach(function(b){if(b.q)sjAny++;if(b.ns.length)nsAny++;rows.push(sjGrid('sj'+z.x.id,nm,col,z.x.id,b,z.more.length===1&&b.key==='1'))})});
    if(rows.length){ttl('동선별 한눈에');tGrid(C,LM,[142,38,82,38,78,46,TWD-424],['동선','차','기사','전표','의자','적재','비고'],rows,{sz:9.5,gap:sjAny||nsAny?4:11});
     if(sjAny){brk('«+삼정 N개분» = 그 차에 같이 실리는 삼정 가구를 의자 자리로 환산한 개수(가구 의자 환산 표와 같은 값 · '+capBase(d0)+'개 = 1톤 한 차) — 적재 % 에 들어 있습니다. 아래 표에서 번호 칸이 «삼정» 인 줄은 광일 전표 없이 삼정 가구만 가는 곳입니다 (전표는 삼정 묶음).',8.5,TWD).forEach(function(l){C.cv.drawText(l,{x:LM,y:C.y-8,size:8.5,font:font,color:SJB});C.y-=11});if(!nsAny)C.y-=8}
-    if(nsAny){brk('«+전표없음 N개» = 그 차에 실리지만 이 묶음에 전표가 없는 광일 짐 — 엠비가구처럼 전표를 안 찍는 곳, 명세표를 뽑은 뒤 들어온 곳. 적재 % 에 들어 있습니다. 아래 표에서 번호 칸이 «없음» 인 줄입니다 (까닭은 거래처 밑 빨간 글).',8.5,TWD).forEach(function(l){C.cv.drawText(l,{x:LM,y:C.y-8,size:8.5,font:font,color:NSC});C.y-=11});C.y-=8}}}
+    if(nsAny){brk('«+전표없음 N개» = 그 차에 실리지만 이 묶음에 전표가 없는 광일 짐 — 전표를 안 찍는 곳, 명세표를 뽑은 뒤 들어온 곳. 적재 % 에 들어 있습니다. 아래 표에서 번호 칸이 «없음» 인 줄입니다 (까닭은 거래처 밑 빨간 글).',8.5,TWD).forEach(function(l){C.cv.drawText(l,{x:LM,y:C.y-8,size:8.5,font:font,color:NSC});C.y-=11});C.y-=8}}}
   /* 코스 싣기 — 넘친 짐을 가는 길 맞는 차에 실은 것 (2026-12-02) */
   {let M9=null;try{M9=String(d0)>=CRS_D?a2Map(d0):null}catch(e){}
    if(M9&&M9.cut)Object.keys(M9.cut).forEach(function(r){const c=M9.cut[r];
