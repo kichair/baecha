@@ -2146,7 +2146,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261210g';
+const APPVER='20261211a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2504,6 +2504,22 @@ function capOf(n){
  return{c:CAPS.etc||60,l:'기타',id:'etc'}}
 const loadOf=(o,d)=>o.items.reduce((s,it)=>s+it.q/(capOfIt(it,d).c||60),0);   /* d = 전표 날짜 (우리 차 적재) · 없으면 60개 기준 */
 /* 규격에 두께(60mm 이하, 28T 등)가 붙어 «판재» 로 셈되는 품목 — 이름에 '상판' 이 없어도 상판 (2026-11-20 강현아님 «PLANMAX 다 상판, 눕혀서») */
+/* ===== 장의자 — 용차 계산 (2026-12-11 강현아님 «유성가구 장의자인데 5톤초장축을 불러야한대 근데 용차내역서에 너 계산 잘못함») =====
+   누비장의자3인등유 33개를 의자 한 개처럼(의자 60개·박스 38개 = 1톤분) 세어 «1톤 · 짐칸 1.5m · 합바 3.5m» 로 나왔다. 실제는 5톤초장축(짐칸 7.3m).
+   장의자는 폭 2.3m 짐칸에 가로로 눕혀 3단으로 쌓는다고 보고 1개 = 짐칸 (길이m ÷ 9) — 3인(1.8m) 0.2m → 33개 6.6m → 5톤초장축.
+   길이는 품명의 (1500)·(1800), 아니면 N인 × 0.6m, 없으면 3인(1.8m). 큐브3인용·마에스트로3인처럼 «장의자» 가 없어도 N인 이면 장의자(타공 종류는 적재 기준표대로).
+   적재 기준표가 한 개 의자로 보는 것(기타·대·절반수량·포세로라 등)만 — 칸초(신타공 3인·장의자 24개)·원목의자·부품·치수 적힌 것은 표 값 그대로.
+   우리 차 배차(의자 60개 = 한 차)는 손대지 않는다 — 용차·합바 계산(loadY·박스 환산·카톡 짐칸)만 */
+function jgIs(it){if(!it||it.x||sjItem(it))return false;const p=String(it.p||'');
+ if(!/장의자/.test(p)&&!(/[2-6]\s*인/.test(p)&&!/타공/.test(p)))return false;
+ if(/상판|도어|유리|판재|책상|테이블|탁자|데스크|서랍|캐비닛|캐비넷|사물함|옷장|락카|선반|수납|책장|파티션|침대|매트|소파|쇼파|서가|금고|강연대/.test(p))return false;
+ let r;try{r=capOf(p)}catch(e){return false}return !!(r&&r.id&&CHAIR60_IDS[r.id])}
+function jgLen(p){p=String(p||'');const a=p.match(/\((\d{3,4})\)/);if(a&&+a[1]>=600&&+a[1]<=3000)return +a[1]/1000;const n=p.match(/([2-6])\s*인/);return n?Math.round(+n[1]*6)/10:1.8}
+function jgM(it){return jgLen(it&&it.p)/9}   /* 1개가 먹는 짐칸 길이(m) — 폭 2.3m 짐칸에 가로로 3단 */
+function jgLd(it){return jgM(it)*2.3/4.48}   /* 1톤분으로 — 1톤차 바닥 4.48㎡ = 폭 2.3m 짐칸 1.95m (ycFromLen 과 같은 식) */
+/* 품목들 중 장의자 — m: 짐칸 길이 합 · n: 개수 · L: 가장 긴 것(m) · ld: 의자 기준(60개 = 1톤분)으로 셌던 몫 */
+function jgOf(L){const r={m:0,n:0,L:0,ld:0};(L||[]).forEach(function(it){if(!jgIs(it))return;const q=+it.q||0;if(!q)return;
+ r.m+=q*jgM(it);r.n+=q;r.L=Math.max(r.L,jgLen(it.p));let c=60;try{c=(capOfIt(it)||{}).c||60}catch(e){}r.ld+=q/c});return r}
 function isPanelIt(it){try{return /판재/.test((capOfIt(it)||{}).l||'')}catch(e){return false}}
 function panelNote(L){const pn=(L||[]).filter(function(it){return it&&!it.x&&isPanelIt(it)});if(!pn.length)return '';
  const pq=pn.reduce(function(a,it){return a+(+it.q||0)},0),pl=pn.reduce(function(a,it){return a+(+it.q||0)/((capOfIt(it)||{}).c||60)},0);
@@ -3287,6 +3303,7 @@ function build(fresh){
   o.qty=use.reduce((a,b)=>a+(feeIt(b,o.d)?0:b.q),0);const ldI=String(o.d)>=NEWTRIP_D?use.filter(function(it){return !NOLOAD_RE.test(String(it.p||''))}):use;
   o.load=loadOf({items:ldI},o.d);
   o.loadY=String(o.d)>=CAP_BASE_D?loadOf({items:ldI}):o.load;   /* 용차·합바 계산은 60개 기준 그대로 (2026-11-24) */
+  {const J=jgOf(ldI);o.jgM=J.m;o.jgN=J.n;o.jgL=J.L;if(J.m>0)o.loadY=Math.max(0,o.loadY-J.ld)+J.m*2.3/4.48}   /* 장의자는 짐칸 길이로 (2026-12-11 유성가구 누비장의자 33개 = 5톤초장축) */
   /* 가구 m 을 적어 둔 건은 삼정 품목 어림 대신 그 m 으로 (2026-11-24 강현아님) → 12/2 부터 의자 개수로 (2026-11-30) */
   o.sjE=0;o.sjm=0;o.sjmw=0;o.sjc=0;o.sjCE=0;o.sjL=null;
   if(String(o.d)>=NEWTRIP_D){const sl=ldI.filter(sjItem);o.sjE=loadOf({items:sl},o.d);o.sjL=sl;
@@ -5967,6 +5984,8 @@ function ycFindParse(q){
  return {t:t,reg:reg,rest:s,items:items,qty0:qty0};
 }
 /* 품목 이름 → 실제 주문에 있던 품목을 찾아 1톤당 몇 개인지 (없으면 적재기준표로) */
+/* 장의자 — 1톤에 몇 개인지를 짐칸 길이로 (2026-12-11) */
+function ycJgCap(it,vars){return {p:it.p,c:Math.round(10/jgLd(it))/10,l:'장의자 '+jgLen(it.p)+'m — 짐칸 '+(Math.round(jgM(it)*100)/100)+'m씩 (폭 2.3m 짐칸에 가로로 3단)',vars:vars}}
 function ycProdCap(nm){
  const key=String(nm||'').replace(/\s+/g,'');
  const cnt={};
@@ -5974,7 +5993,8 @@ function ycProdCap(nm){
   const p=String(it.p||'');if(!p||p.replace(/\s+/g,'').indexOf(key)<0)return;
   cnt[p]=(cnt[p]||0)+(+it.q||1)})})}catch(e){}
  const names=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]});
- if(names.length){const c=capOfIt({p:names[0]});return {p:names[0],c:c.c||60,l:c.l,vars:names.length}}
+ if(names.length){const i0={p:names[0]};if(jgIs(i0))return ycJgCap(i0,names.length);const c=capOfIt(i0);return {p:names[0],c:c.c||60,l:c.l,vars:names.length}}
+ const i1={p:String(nm||'')};if(jgIs(i1))return ycJgCap(i1,0);
  const c=capOf(String(nm||''));return {p:String(nm||''),c:c.c||60,l:c.l,vars:0};
 }
 /* 용차 내역서에서 지역(rk)·차종(tk) 맞는 최근 기록 */
@@ -6126,18 +6146,18 @@ function ycFindDraw(){
  el.innerHTML=h;
 }
 /* 물량(1톤차 환산 대수) → 알맞은 차 한 대 */
-function ycPick(load){
- for(let i=0;i<YC_SOLO.length;i++)if(load<=YC_SOLO[i].c+0.02)return YC_SOLO[i];
+function ycPick(load,minL){   /* minL = 가장 긴 장의자(m) — 짐칸이 그보다 짧은 차는 건너뜀 (2026-12-11) */
+ for(let i=0;i<YC_SOLO.length;i++)if(load<=YC_SOLO[i].c+0.02&&!((+minL||0)>YC_SOLO[i].L))return YC_SOLO[i];
  return YC_SOLO[YC_SOLO.length-1];
 }
 /* 물량이 큰 차 한 대도 넘으면 큰 차로 채우고 남는 건 딱 맞는 차로 — 몇 대 얼마인지 계산 */
-function ycPlan(load,reg){
+function ycPlan(load,reg,minL){
  const big=YC_SOLO[YC_SOLO.length-1];
  let rest=load,plan=[],fee=0,guard=0;
  while(rest>0.02&&guard++<40){
   let tk;
   if(rest>big.c+0.02){tk=big;rest-=big.c}
-  else{tk=ycPick(rest);rest=0}
+  else{tk=ycPick(rest,minL);rest=0}
   const f=ycFee(reg,tk.t);fee+=f.v;
   const last=plan[plan.length-1];
   if(last&&last.tk.t===tk.t)last.q++;else plan.push({tk:tk,q:1,how:f.how,n:f.n});
@@ -6266,7 +6286,7 @@ function ycbFar(o){
 }
 /* 적요에 '3m' '다마스' '2.5톤' 처럼 부를 차가 적혀 있으면 그걸 그대로 쓴다.
    (대현물류 시트가 '부산(2.5m)' '중구(3.5탑)' 식으로 적혀 있어 적요 표기와 같다) */
-function ycbTruckOf(memo,load){
+function ycbTruckOf(memo,load,minL){
  const t=String(memo||'');
  /* ① 톤수·차종으로 적힌 것 (단독 차량) */
  if(/1[14]\s*톤/.test(t))return YC_TRUCK.filter(function(x){return x.t==='11'})[0];
@@ -6284,7 +6304,7 @@ function ycbTruckOf(memo,load){
   YC_TRUCK.forEach(function(x){if(!x.mx)return;const d=Math.abs(x.L-L);if(d<bd){bd=d;b=x}});
   if(b)return b}
  /* ③ 아무 표기 없으면 물량으로 단독 차량을 고른다 */
- return ycPick(load||0.1);
+ return ycPick(load||0.1,minL);
 }
 function ycbAdd(i){
  if(i===''||i==null)return;
@@ -6300,7 +6320,7 @@ function ycbAdd(i){
 function ycbRowOf(o){
  const DD=destOf(o)||{};
  const reg=ycRegion(o.memo)||ycGeo(o.memo)||(DD.src==='적요'?ycRegionAny(DD.t):null)||(o.dst?ycRegionAny(o.dst):null)||ycRegion(ADDR[o.n]||'')||ycRegion(o.n)||'';   /* 적요의 도+고을이 거래처 주소보다 먼저 (2026-11-17) */
- const tk=ycbTruckOf(o.memo,o.loadY), f=ycFee(reg,tk.t);
+ const tk=ycbTruckOf(o.memo,o.loadY,o.jgL), f=ycFee(reg,tk.t);
  /* 장부에 그 지역·그 차 실적이 없으면 추정치 — 화면에 표시해 준다 */
  const _D=ycbDate(),_rd=(String(_D)>=ARR_D&&o.d&&o.d<_D&&o.d>=arrStartOf(_D))?o.d:_D;   /* 토·일 도착분은 그 도착일로 */
  return {d:_rd,ad:o.d,n:o.n,reg:reg,tk:tk.t,tnm:tk.nm,mm:String(o.memo||'').slice(0,120),co:'광일',fee:f.v,est:(f.how==='실적'?0:1),hw:f.how}}   /* d = 도착일(고른 날짜, 2026-12~ 전표일자) · ad = 전표일자 */
@@ -6519,23 +6539,30 @@ const YCB_BOX=38;
 /* 합바차(혼적)로 부를 때 몇 m — 쌓아 싣는 적재량(1톤분) × 4.1m + 0.8m, 0.5m 단위 올림 (2026-11-24 강현아님 «4.5가 충분한데 왜 7.5로 계산해» → «고치고»)
    8/31~11/24 실제 합바 64건 대조: 0.5m 안 47건 · 1m 안 54건 (11/19 박스식 «÷38×1.95×2.75» 는 18건 · 30건, 20개 이상은 보통 1.9배).
    박스식 2.75 는 크루즈맥스 21개=3m 한 건에 맞춘 것이라 쌓는 의자에서 크게 나왔다. 새 식도 크루즈맥스 21개=3m, 부산 52개=4.5m. 장의자가 섞이면 모자라게 나올 수 있다 */
-function ycHbM(ld){return Math.max(1,Math.ceil(((+ld||0)*4.1+0.8)*2-1e-9)/2)}
+function ycHbM(ld,jm){return Math.max(1,Math.ceil(((+ld||0)*4.1+0.8+(+jm||0))*2-1e-9)/2)}   /* jm = 장의자 짐칸 m — 쌓는 의자 식에 넣지 않고 그대로 더한다 (2026-12-11) */
 const YCB_NONCHAIR=/상판|도어|유리|판재|책상|테이블|탁자|데스크|서랍|캐비닛|캐비넷|사물함|옷장|락카|선반|수납|책장|파티션|침대|매트|소파|쇼파|서가|금고|강연대|좌판만|링사발|발판|받침/;
 function ycBoxLd(items){let v=0;(items||[]).forEach(function(it){if(!it||it.x)return;const q=+it.q||0;if(!q)return;
  /* 품명만 본다 — 색상 규격 «매트회색» 이 '매트' 에 걸리던 것 (2026-11-19) */
  if(YCB_NONCHAIR.test(String(it.p||''))||isPanelIt(it)){try{v+=q/((capOfIt(it)||{}).c||60)}catch(e){}}   /* 판재(28T 등)도 상판 (2026-11-20) */
+ else if(jgIs(it))v+=q*jgLd(it);   /* 장의자 — 짐칸 길이로 (2026-12-11 유성가구 누비장의자 33개 = 5톤초장축) */
+ else if(/장의자/.test(String(it.p||''))&&!sjItem(it)){try{v+=q/((capOfIt(it)||{}).c||60)}catch(e){v+=q/YCB_BOX}}   /* 칸초(24개)·치수 적힌 장의자·장의자 부품은 적재 기준표 값 */
  else v+=q/YCB_BOX});
  return v}
 function ycbQtyOf(x){if(!x||!x.n||!x.d)return null;
- let ch=0,sj=0,ld=0,hit=0;const ns=x.ns||[x.n];   /* ns = 한 장으로 합친 거래처들 */
+ let ch=0,sj=0,jg=0,ld=0,hit=0;const ns=x.ns||[x.n];   /* ns = 한 장으로 합친 거래처들 */
  let ldB=0;
  ORDERS.forEach(function(o){if(ns.indexOf(o.n)<0||ST[o.i]==='del')return;
   let sd='';if(o.d!==x.d){try{sd=shipDate(o)||''}catch(e){}if(sd!==x.d)return}
-  const q=qtySplit(o);ch+=q.ch;sj+=q.sj;ld+=(+(o.loadY!=null?o.loadY:o.load)||0);ldB+=ycBoxLd(o.items);hit++});
- if(!hit||!(ch+sj))return null;
- return {ch:ch,sj:sj,ld:ld,len:ycLen(ld),ldB:ldB}}
+  const q=qtySplit(o);ch+=q.ch;sj+=q.sj;ld+=(+(o.loadY!=null?o.loadY:o.load)||0);ldB+=ycBoxLd(o.items);hit++;
+  /* 장의자는 따로 세고 원단 견본·카다로그·운임 줄은 의자 개수에서 뺀다 (2026-12-11 유성가구 «의자 35개» = 장의자 33 + 원단 견본 2) */
+  (o.items||[]).forEach(function(it){if(!it||it.x||feeIt(it,o.d)||sjItem(it))return;const n=+it.q||0;if(!n)return;const p=String(it.p||'');
+   if(/원단/.test(p)||NOLOAD_RE.test(p))ch-=n;
+   else if(jgIs(it)||(/장의자/.test(p)&&(capOf(p)||{}).id!=='part')){jg+=n;ch-=n}})});
+ ch=Math.max(0,ch);
+ if(!hit||!(ch+sj+jg))return null;
+ return {ch:ch,sj:sj,jg:jg,ld:ld,len:ycLen(ld),ldB:ldB}}
 function ycbQtyTxt(x){const q=ycbQtyOf(x);if(!q)return '';
- const p=[];if(q.ch)p.push('의자 '+q.ch+'개');if(q.sj)p.push('삼정 '+q.sj+'개');
+ const p=[];if(q.ch)p.push('의자 '+q.ch+'개');if(q.jg)p.push('장의자 '+q.jg+'개');if(q.sj)p.push('삼정 '+q.sj+'개');
  /* 11/05 보정(1.58+1.28×len)은 작게 싣는 날 과대 — 쌓기 반영 길이 + 여유 0.45m, 최소 1m (2026-11-18 강현아님 «쌓아서 가거든») */
  /* 합바차로 정한 건은 m 을 안 적는다 — 첫 줄에 이미 «4.5m (합바차)» 가 있어 다른 숫자가 같이 나가면 헷갈린다 (2026-11-24 강현아님 «카톡에선 빼기») */
  const _tk=YC_TRUCK.filter(function(y){return y.t===String(x.tk||'')})[0];
@@ -7335,18 +7362,19 @@ function ycbItems(x,paper,co,k){try{
   +(function(){if(paper||!(ld>0))return '';
     /* 크루즈맥스처럼 엉덩이가 나오는 큰 의자는 다마스·라보에 못 싣는다 → 1톤부터 (2026-11-19 강현아님) */
     const big=os.some(function(o){return (o.items||[]).some(function(it){return /크루즈맥스/.test(String((it&&it.p)||''))})});
-    const tr=YC_TRUCK.filter(function(u){return !u.mx&&u.c>=ld-0.001&&!(big&&(u.t==='0.5'||u.t==='0.6'))})[0];
+    const jL=os.reduce(function(a,o){return Math.max(a,jgOf(o.items).L)},0);   /* 가장 긴 장의자 — 1.8m 는 다마스(짐칸 1.7m)에 못 싣는다 (2026-12-11) */
+    const tr=YC_TRUCK.filter(function(u){return !u.mx&&u.c>=ld-0.001&&!(big&&(u.t==='0.5'||u.t==='0.6'))&&!(jL>u.L)})[0];
     const cur=YC_TRUCK.filter(function(u){return u.t===x.tk})[0];
     const ldt=String(Math.round(ld*100)/100);
     /* 한 대에 안 들어가면 5톤 기본 몇 대인지 (2026-11-20 SL퍼니처 156개=5톤×2) */
     const c5=(YC_TRUCK.filter(function(u){return u.t==='5'})[0]||{c:3.2}).c;
     const over=!tr||ld>3.7;
     /* 합바(혼적) m — 쌓아 싣는 적재량 기준(ycHbM, 2026-11-24). 같은 차로 묶인 곳은 차 줄에 합쳐서 한 번만. 7m 가 넘으면 합바로 안 가니 생략 */
-    let hl=0,hn=1;if(!x.link){const G=(co!=null&&k!=null)?kkGroup(co,k):[x];hn=G.length||1;
-     (hn>1?G:[x]).forEach(function(r){(r===x?os:ycbOs(r).os).forEach(function(o){hl+=(+(o.loadY!=null?o.loadY:o.load)||0)})})}
-    const hm=hl>0?ycHbM(hl):0;
-    let h=' <span style="color:#2F7FE8;font-weight:700" title="신품 박스 기준 1톤 환산(의자 38개=1톤분)과 알맞은 차 · 합바차(혼적)로 부를 땐 몇 m(쌓아 싣는 적재량 기준, 실제 합바 64건)">· 박스 ≈'+ldt+'톤분'+(over?' → 5톤 기본 ×'+Math.ceil(ld/c5):' → '+esc(tr.nm))+(hm&&hm<=7?' · 합바면 '+(hm%1?hm.toFixed(1):hm)+'m'+(hn>1?'(같은 차 '+hn+'곳 합쳐)':''):'')+'</span>';
-    if(cur&&!cur.mx&&cur.c<ld-0.001)h+=' <b style="color:#c0392b">⚠ '+esc(cur.nm)+' 모자람</b>';
+    let hl=0,hj=0,hn=1;if(!x.link){const G=(co!=null&&k!=null)?kkGroup(co,k):[x];hn=G.length||1;
+     (hn>1?G:[x]).forEach(function(r){(r===x?os:ycbOs(r).os).forEach(function(o){const jm=+o.jgM||0;hl+=Math.max(0,(+(o.loadY!=null?o.loadY:o.load)||0)-jm*2.3/4.48);hj+=jm})})}
+    const hm=(hl>0||hj>0)?ycHbM(hl,hj):0;
+    let h=' <span style="color:#2F7FE8;font-weight:700" title="신품 박스 기준 1톤 환산(의자 38개=1톤분 · 장의자는 3인 1개=짐칸 0.2m)과 알맞은 차 · 합바차(혼적)로 부를 땐 몇 m(쌓아 싣는 적재량 기준, 실제 합바 64건)">· 박스 ≈'+ldt+'톤분'+(over?' → 5톤 기본 ×'+Math.ceil(ld/c5):' → '+esc(tr.nm))+(hm&&hm<=7?' · 합바면 '+(hm%1?hm.toFixed(1):hm)+'m'+(hn>1?'(같은 차 '+hn+'곳 합쳐)':''):'')+'</span>';
+    if(cur&&!cur.mx&&(cur.c<ld-0.001||(!x.link&&jL>cur.L)))h+=' <b style="color:#c0392b">⚠ '+esc(cur.nm)+' 모자람</b>';
     return h})();
 }catch(e){return ''}}
 /* 옮기기·빼기를 고르기 한 칸으로 — 단추가 가로로 길었다 (2026-11-13 강현아님 «여기 열을 줄여 — 선택할 수 있게하던지») */
@@ -9950,6 +9978,7 @@ function tabYc(today){
  h+='<div class="hd2">💰 용차 계산기 <span style="font-weight:600;color:#8b9aab;font-size:11.5px">— 2024~2026 운임비 장부 1,538건 실지급액 기준 · 부가세 별도</span></div>';
  h+='<div class="ycnote"><b>검색 한 줄</b>로 물어보세요 — <b>부산 5톤초장축</b> 은 그 지역 운임, <b>무지개 30개</b> 는 물량·어떤 차, <b>부산 무지개 30개</b> 는 둘 다 나옵니다.<br>'
   +'용차 계산의 의자 적재 기준은 <b>신부장님 기준 그대로</b>(의자 60개 = 1톤 1대 · 3.5톤 대형은 1톤의 1.2배)입니다. 우리 차 배차는 11/27 전표부터 <b>의자 종류와 상관없이 '+capBase()+'개 = 한 차</b>로 셉니다.<br>'
+   +'<b>장의자</b>는 의자 한 개로 세지 않고 <b>짐칸 길이</b>로 셉니다 — 3인(1.8m) 1개 = 짐칸 0.2m (폭 2.3m 짐칸에 가로로 3단 · 12/11 유성가구 누비장의자 33개 = 5톤초장축).<br>'
   +'합바차는 실은 <b>적재길이(m)</b>로 값을 매깁니다 — <b>부산 3m</b> 처럼 물어보세요.</div>';
 
  /* ---- 운임·물량 검색 — 2026-11-13 강현아님: «어떤 차를 불러야 하나» 창(지역·날짜·거래처·개수·직접재기)을 검색 한 줄로 바꿈 ---- */
@@ -9983,7 +10012,7 @@ function tabYc(today){
   let s2=0;let r2='';
   jn.forEach(function(o){
    const ad=(o.dst||'')+' '+(o.memo||'')+' '+(ADDR[o.n]||'')+' '+o.n;
-   const reg=ycRegion(ad);const P=ycPlan(o.loadY!=null?o.loadY:o.load,reg);s2+=P.fee;
+   const reg=ycRegion(ad);const P=ycPlan(o.loadY!=null?o.loadY:o.load,reg,o.jgL);s2+=P.fee;
    r2+='<tr><td class="ycn">'+o.n.slice(0,18)+'</td><td>'+o.load.toFixed(2)+'</td><td class="ycn">'+P.txt+'</td><td class="ycn">'+(reg||'<span style="color:#c00">모름</span>')+'</td><td style="text-align:right"><b>'+won(P.fee)+'</b><em class="ychow">'+P.how+'</em></td></tr>';
   });
   h+='<div class="hd2">🎯 직납 <span style="font-weight:600;color:#8b9aab;font-size:11.5px">— 우리 차에 못 실으면 용차</span></div>'
