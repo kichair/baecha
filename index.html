@@ -2147,7 +2147,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261214a';
+const APPVER='20261214c';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2252,9 +2252,12 @@ function applySnap(o){applying=true;try{
  if(o['_asg']){
   const IN=o['_asg'],IV=o['_asgv']||{};
   if(!ASGK)ASGK={};
+  /* 손으로 바꾼 시각(ASGV)이 둘 다 없는 자동값은 서버 것을 따른다 (2026-12-14 강현아님 «고쳐줘»).
+     예전에는 내 것을 지켜서, 화면마다 처음 잡은 자동값을 들고 있다가 저장할 때 서버를 통째로 덮었다
+     (12/14 09:39 이 PC 크롬이 열리며 991건을 옛 자동값으로 덮음). 손 시각이 있는 쪽은 예전처럼 나중 것. */
   for(const k in IN){
    const mine=ASGV[k]||0, yours=IV[k]||0;
-   if(ASGK[k]===undefined||yours>mine){ASGK[k]=IN[k];if(yours)ASGV[k]=yours}
+   if(ASGK[k]===undefined||yours>mine||(!mine&&!yours&&IN[k]!=null)){ASGK[k]=IN[k];if(yours)ASGV[k]=yours}
   }
  }
  /* 기사(DRVOV)·회차(TRIP) 합치기 — 손댄 시각이 더 나중인 쪽만 남긴다 */
@@ -3228,6 +3231,7 @@ function build(fresh){
  /* 빈 적요 자동 x 되살리기 준비 (2026-11-16) — 용차·직납 내역서에 담긴 주문키(jk) 모음 */
  const _JKX={};try{Object.keys(YCB||{}).forEach(function(c){(YCB[c]||[]).forEach(function(y){if(y&&y.jk)_JKX[y.jk]=1})})}catch(e){}
  const _D7=(function(){const t=new Date();t.setDate(t.getDate()-7);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)})();
+ const _TD0=mnToday(),_ART=/^(?:r[0-9]+|rw|etc|t35)$/;   /* 내일부터 자동 배차 다시 잡기 (2026-12-14) */
  DSTL={};RAW.forEach(function(l){const m=String(l.m||'').match(/([가-힣A-Za-z0-9]{2,12})\s*(?:으로|로)\s*(?:배송|배달)?\s*\(([^)]{6,60})\)/);
   if(m&&looksAddr(m[2]))DSTL[dstlKey(l.n,m[1])]=trimAd(m[2].replace(/\s+/g,' '))});
  /* 같은 거래처라도 적요에 서로 다른 배송 주소가 적혀 있으면 따로 떼어낸다.
@@ -3385,6 +3389,10 @@ function build(fresh){
   else if(ASGK[o.key]==='x'&&!ASGV[o.key]&&!o.ex&&!String(o.memo||'').trim()&&!_JKX[o.key]&&o.d>=_D7){
    const g3=guess(o);if(g3&&/^r/.test(g3))ASGK[o.key]=g3}
   if(o.dstSj&&!ASGV[o.key]&&ASGK[o.key]!=='x'&&o.d>=mnToday()){const g4=guess(o);if(g4&&/^r/.test(g4)&&ASGK[o.key]!==g4)ASGK[o.key]=g4}   /* 삼정 배송지로 동선 (2026-12-01) */
+  /* 내일부터의 자동 배차는 화면마다 처음 잡은 값을 들고 있지 않고 늘 지금 규칙(guess)대로 다시 잡는다 (2026-12-14 강현아님 «고쳐줘»).
+     손으로 바꾼 것(ASGV)·기사/회차 손지정(DRVOV·TRIP)·뺀 것(x)·미배차(_)·직납·A/S·명세서 없음, 오늘과 지난 날짜는 그대로.
+     대형(한 차 200% 넘음 → 추가·기타)으로 가고 오는 것도 규칙대로. */
+  if(o.d>_TD0&&!ASGV[o.key]&&!DRVOV[o.key]&&!TRIP[o.key]&&_ART.test(String(ASGK[o.key]||''))){const g5=guess(o);if(g5&&_ART.test(g5)&&ASGK[o.key]!==g5)ASGK[o.key]=g5}
   if(noBc(o)&&(!ASGV[o.key]||ASGK[o.key]==='x')){ASGK[o.key]='x';o.ex=o.ex||NOBC_T}   /* 엠비가구 — 배차 안 함 (2026-12-10) */
   ASSIGN[o.i]=ASGK[o.key];
   if(STK[o.key]!==undefined)ST[o.i]=STK[o.key];
@@ -8070,6 +8078,7 @@ function msbSummary(){
   +((MSB.cat||[]).length?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">카다로그 1 — '+MSB.cat.length+'곳 전표에 적었습니다 (지금까지 '+(MSB.catN||0)+'/'+CAT_LIST.length+'곳): '+esc(MSB.cat.join(' · '))+'</div>':'')
   +((MSB.catSkip||[]).length?'<div style="color:#c0392b;font-weight:800;margin-top:4px">⚠ 카다로그 — 품목 칸이 꽉 차 못 적은 곳: '+esc(MSB.catSkip.join(' · '))+'</div>':'')
   +(MSB.muN?'<div style="color:#1e5bb8;font-weight:800;margin-top:4px">무자료 직접 추가 '+MSB.muN+'건 — 사이트가 거래명세표를 그려 넣었습니다: '+esc(MSB.muTxt||'')+'</div>':'')
+  +msbWrSum()
   +' · 같은 내용이 묶음 PDF 맨 앞 장(보고)에도 찍힙니다</div>';
 }
 function msbRL(id){if(id==='ov')return '용차 권장';if(id==='we')return '주말·휴일 도착';if(id==='fo')return '전표만(배차 없음)';if(/^r\d+$/.test(id))return id.slice(1)+'동선';if(id==='pick')return '찾으러옴·차량입고';if(id==='un')return '미배차';const r=RID[id];return r?r.nm.split(/\.\s/)[0].trim():id}   /* «3.5톤 대형» 이 «3» 으로 잘리던 것 — 점 뒤 띄어쓰기에서만 자른다 (2026-11-02) */
@@ -8620,7 +8629,9 @@ async function msbBuild(bytes,groups,coversOnly){
     [0,413].forEach(function(dy){
      pg.drawRectangle({x:460,y:441-dy,width:116,height:15,color:WHT});
      let bs=9.5;while(bs>5&&tw(MSB_BANK,bs)>552)bs-=0.25;
-     pg.drawText(MSB_BANK,{x:(W-tw(MSB_BANK,bs))/2,y:432-dy,size:bs,font:font,color:BLK})});
+     pg.drawText(MSB_BANK,{x:(W-tw(MSB_BANK,bs))/2,y:432-dy,size:bs,font:font,color:BLK});
+     /* 작성자 (2026-12-14 강현아님) — 적요 줄 오른쪽, 옛 «10만 기업이 선택한 sERP» 자리(위에서 하얗게 덮음). 적요는 sERP 가 x431 앞에서 끊는다 */
+     if(u.wr){const ws=gl('작성자 '+u.wr);let wz=9;while(wz>6&&tw(ws,wz)>106)wz-=0.25;pg.drawText(ws,{x:571.5-tw(ws,wz),y:447.5-dy,size:wz,font:font,color:BLK})}});
     /* 품목명의 좌판만·링사발… 에 빨간 동그라미 — 위·아래 반쪽 다 (2026-11-02) */
     (u.circs&&u.circs[pi]||[]).forEach(function(c){[0,413].forEach(function(dy){
      pg.drawEllipse({x:c.x+c.w/2,y:c.y+3.2-dy,xScale:c.w/2+4,yScale:7.5,borderColor:RED,borderWidth:1.3})})});
@@ -9023,6 +9034,7 @@ async function msbRun(bytes,name,onlyNew,coversOnly){
   try{await msbDlvRead(bytes,units)}catch(e){console.warn('배송지 읽기 실패',e)}
   try{await msbMarkMoved(units)}catch(e){console.warn('이미 찍은 전표 찾기 실패',e)}
   try{msbCatMark(units)}catch(e){console.warn('카다로그 표시 실패',e)}
+  if(!coversOnly)try{msbWrMark(units)}catch(e){console.warn('작성자 붙이기 실패',e)}
   var pdf=await msbBuild(bytes,groups,coversOnly);
   MSB.units=units;MSB.groups=groups;
   }finally{if(window.MSB_TMP){RAW=RAW.filter(function(l){return !l._tmp});window.MSB_TMP=0;build();if(window.MSB_TMPQ){window.MSB_TMPQ=0;if(!window.NOPUSH)syncPush()}}}MSB.coversOnly=!!coversOnly;MSB.outName=(coversOnly?'거래명세표_보고_':'거래명세표_동선별_')+d+(onlyNew?'_추가':'')+'.pdf';
@@ -9225,7 +9237,87 @@ async function msbRunSJ(bytes,name,quiet){
 function msbPickSJOpen(){const f=document.getElementById('msbfsj');if(!f)return;f.value='';f.click()}
 function msbPickSJ(inp){const f=inp.files&&inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=function(){msbRunSJ(fr.result,f.name)};fr.readAsArrayBuffer(f)}
 function msbPickOpen(only,covers){MSB.pickOnly=!!only;MSB.pickCovers=!!covers;const f=document.getElementById('msbf');if(!f)return;f.value='';f.click()}
-function msbPick(inp){const f=inp.files&&inp.files[0];if(!f)return;const only=!!MSB.pickOnly,cov=!!MSB.pickCovers;const fr=new FileReader();fr.onload=function(){msbRun(fr.result,f.name,only,cov)};fr.readAsArrayBuffer(f)}
+function msbPick(inp){const fs=Array.prototype.slice.call(inp.files||[]);if(!fs.length)return;const only=!!MSB.pickOnly,cov=!!MSB.pickCovers;
+ const isX=function(x){return /\.(xlsx?|xlsm)$/i.test(x.name)},xl=fs.filter(isX),f=fs.filter(function(x){return !isX(x)})[0];
+ const go=function(){if(!f)return;const fr=new FileReader();fr.onload=function(){msbRun(fr.result,f.name,only,cov)};fr.readAsArrayBuffer(f)};
+ if(!xl.length)return go();
+ msbSt('작성자 엑셀 읽는 중…');
+ msbWrRead(xl,function(ds,bad){
+  const t=ds.length?'✍ 작성자 엑셀 읽음 — '+ds.slice(-5).map(function(x){return md(x[0])+' '+x[1]+'건'}).join(' · ')+(ds.length>5?' 외 '+(ds.length-5)+'일':'')
+   :'⚠ 엑셀에서 작성자를 못 읽었습니다 — sERP «일별영업현황» 을 엑셀로 받은 파일인지 봐 주세요 (작성자·거래처명·거래일자 칸이 있어야 합니다)';
+  if(f){msbSt(t);go();return}
+  render();msbSt(t+(ds.length?' — 이제 «📄 광일 파일 도장찍기» 로 PDF 를 고르거나 «📥 자동실행컴에서 묶기» 를 누르면 전표 아래에 작성자가 찍힙니다':''))})}
+/* ===== 작성자 (2026-12-14 강현아님 «거래처일별현황을 도장찍기 첨부시 작성자 이름을 거래명세서 하단에 나오게해») =====
+   sERP 명세표 PDF 에는 작성자가 없어 «일별영업현황» 엑셀의 작성자 칸을 쓴다. 판매 줄만, 거래일자+거래처명+판매금액으로 전표에 맞춘다.
+   이 PC 에만 날짜별로 둔다(localStorage MSB_WR, 최근 10일) — 같은 브라우저의 다른 묶기(자동실행컴에서 묶기·14:29 자동 묶기)도 쓴다. */
+const MSB_WR_LS='MSB_WR';
+function msbWrK(v){return String(v==null?'':v).replace(/\s+/g,'')}
+function msbWrD(v){if(typeof v==='number'&&v>0&&v<100000){const d=new Date(Math.round((v-25569)*864e5));return isNaN(d)?'':d.toISOString().slice(0,10)}
+ const t=String(v==null?'':v).replace(/[^\d]/g,'');return t.length>=8?t.slice(0,4)+'-'+t.slice(4,6)+'-'+t.slice(6,8):''}
+function msbWrN(v){const n=typeof v==='number'?v:parseFloat(String(v==null?'':v).replace(/[^\d.-]/g,''));return isFinite(n)?Math.round(n):0}
+function msbWrNm(w){return String(w==null?'':w).replace(/（/g,'(').replace(/）/g,')').replace(/\s+/g,' ').trim()}
+/* 엑셀 한 장(2차원 배열) → 판매 줄 [{d 날짜, n 거래처(빈칸 뺌), a 판매금액, w 작성자, m 적요 앞 40자}] — 머리줄을 못 찾으면 null */
+function msbWrRows(aoa){const nk=function(h){return String(h==null?'':h).replace(/[\s()（）]/g,'')};
+ let h=-1;for(let i=0;i<Math.min(aoa.length,15);i++){const r=(aoa[i]||[]).map(nk);if(r.indexOf('작성자')>=0&&r.indexOf('거래처명')>=0&&r.indexOf('거래일자')>=0){h=i;break}}
+ if(h<0)return null;
+ const H=aoa[h].map(nk),c=function(n){return H.indexOf(n)};
+ const cD=c('거래일자'),cN=c('거래처명'),cG=c('구분'),cA=c('판매금액'),cS=c('공급가액'),cV=c('부가세'),cM=c('적요'),cW=c('작성자'),out=[];
+ for(let i=h+1;i<aoa.length;i++){const r=aoa[i]||[];
+  if(cG>=0&&String(r[cG]==null?'':r[cG]).indexOf('판매')<0)continue;
+  const d=msbWrD(r[cD]),n=msbWrK(r[cN]),w=msbWrNm(r[cW]);if(!d||!n||!w)continue;
+  let a=cA>=0?msbWrN(r[cA]):0;if(!a&&(cS>=0||cV>=0))a=(cS>=0?msbWrN(r[cS]):0)+(cV>=0?msbWrN(r[cV]):0);
+  out.push({d:d,n:n,a:a,w:w,m:cM>=0?msbWrK(r[cM]).slice(0,40):''})}
+ return out}
+function msbWrAll(){const mem=window._msbWrMem;
+ try{const o=JSON.parse(localStorage.getItem(MSB_WR_LS)||'null');if(o&&o.d&&(!mem||o.at>=mem.at))return o.d}catch(e){}
+ return mem?mem.d:{}}
+/* 읽은 줄을 날짜별로 넣는다(같은 날짜는 새 엑셀로 바꿈, 최근 10일만) — 넣은 [날짜, 건수] 를 돌려준다 */
+function msbWrPut(rows){if(!rows.length)return [];const by={};rows.forEach(function(r){(by[r.d]=by[r.d]||[]).push([r.n,r.a,r.w,r.m])});
+ const cur=Object.assign({},msbWrAll());Object.keys(by).forEach(function(d){cur[d]=by[d]});
+ const o={};Object.keys(cur).sort().reverse().slice(0,10).forEach(function(d){o[d]=cur[d]});
+ const rec={at:Date.now(),d:o};window._msbWrMem=rec;
+ try{localStorage.setItem(MSB_WR_LS,JSON.stringify(rec))}catch(e){console.warn('작성자 엑셀을 이 PC 에 못 둠 — 이 창에서만 씀',e)}
+ return Object.keys(by).filter(function(d){return o[d]}).sort().map(function(d){return [d,by[d].length]})}
+function msbWrRead(files,cb){
+ const run=function(){let left=files.length,got=[];const bad=[];
+  const fin=function(){let ds=[];try{ds=msbWrPut(got)}catch(e){console.warn('작성자 엑셀 넣기 실패',e)}cb(ds,bad)};
+  files.forEach(function(f){const fr=new FileReader();
+   fr.onload=function(){try{const wb=XLSX.read(new Uint8Array(fr.result),{type:'array'});let rows=null;
+     wb.SheetNames.some(function(sn){rows=msbWrRows(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}));return !!rows});
+     if(rows&&rows.length)got=got.concat(rows);else bad.push(f.name)}catch(e){console.warn('작성자 엑셀 읽기 실패',f.name,e);bad.push(f.name)}
+    if(--left===0)fin()};
+   fr.onerror=function(){bad.push(f.name);if(--left===0)fin()};
+   fr.readAsArrayBuffer(f)})};
+ if(window.XLSX)return run();
+ const sc=document.createElement('script');sc.src=CDN;sc.onload=run;sc.onerror=function(){cb([],files.map(function(f){return f.name}))};document.head.appendChild(sc)}
+/* 전표 하나의 작성자 — '' = 못 찾음, null = 그 날짜 엑셀이 없음 */
+function msbWrFind(u,all){const L=all[u.date];if(!L||!L.length)return null;
+ const k=msbWrK(u.n),kb=k.replace(/\[[^\]]*\]$/,'');
+ let c=L.filter(function(r){return r[0]===k});if(!c.length)c=L.filter(function(r){return r[0].replace(/\[[^\]]*\]$/,'')===kb});
+ if(!c.length)return '';
+ const one=function(A){const w={};A.forEach(function(r){w[r[2]]=1});const ks=Object.keys(w);return ks.length===1?ks[0]:''};
+ if(u.tot==null)return one(c);   /* 합계금액을 못 읽은 전표 — 그 거래처 그날 작성자가 한 사람일 때만 */
+ const ca=c.filter(function(r){return r[1]===u.tot});if(!ca.length)return '';
+ let w=one(ca);if(w)return w;
+ const mm=msbWrK(u.memo).slice(0,20);if(mm){w=one(ca.filter(function(r){return r[3]&&r[3].slice(0,20)===mm}));if(w)return w}
+ return ''}
+/* 전표마다 u.wr(작성자)·u._wrq(그 날짜 엑셀이 있음) — 이 묶음 날짜의 엑셀이 하나도 없으면 아무것도 안 찍고 말도 안 함 */
+function msbWrMark(units){const all=msbWrAll();MSB.wrOn=false;
+ units.forEach(function(u){u.wr='';u._wrq=0});
+ if(!Object.keys(all).length)return;
+ units.forEach(function(u){if(!u.ok||u.mu)return;const w=msbWrFind(u,all);if(w===null)return;u._wrq=1;MSB.wrOn=true;if(w)u.wr=w})}
+/* 묶음 결과 줄 — 묶음에 실제로 찍힌 전표만 센다(택배·용차처럼 묶음에서 뺀 전표는 안 셈) */
+function msbWrSum(){if(!MSB.wrOn)return '';const P=new Set();(MSB.groups||[]).forEach(function(g){(g.units||[]).forEach(function(u){P.add(u)})});
+ const pr=(MSB.units||[]).filter(function(u){return u.ok&&!u.mu&&(!P.size||P.has(u))});
+ const n=pr.filter(function(u){return u.wr}).length,ms=pr.filter(function(u){return u._wrq&&!u.wr}).map(function(u){return u.n}),no=pr.filter(function(u){return !u._wrq}).length;
+ return '<div style="color:'+(ms.length?'#b45309':'#0f8a5f')+';font-weight:800;margin-top:4px">✍ 작성자 — '+n+'건 전표 아래에 찍었습니다'
+  +(ms.length?' · 엑셀에서 못 찾은 '+ms.length+'건 (엑셀 받은 뒤 새로 들어오거나 금액이 바뀐 전표 — 일별영업현황을 다시 받아 같이 고르면 찍힙니다): '+ms.slice(0,15).map(esc).join(' · ')+(ms.length>15?' 외 '+(ms.length-15)+'건':''):'')
+  +(no?' · 엑셀에 없는 날짜의 전표 '+no+'건은 안 찍음':'')+'</div>'}
+function msbWrBadge(){const all=msbWrAll(),ds=Object.keys(all).sort();
+ if(!ds.length)return '<span style="color:#8a99a8">(일별영업현황 엑셀도 같이 고르면 ✍작성자)</span>';
+ return '<span style="color:#0f8a5f;font-weight:800" title="이 PC 에 둔 sERP 일별영업현황 엑셀 — 이 날짜들을 묶으면 전표 아래에 작성자가 찍힙니다">✍ 작성자 엑셀 '+ds.slice(-4).map(function(d){return md(d)+' '+all[d].length+'건'}).join(' · ')+(ds.length>4?' 외 '+(ds.length-4)+'일':'')+'</span>'
+  +'<button class="btn" style="padding:2px 8px;font-size:12px" onclick="msbWrClear()" title="이 PC 에 둔 작성자 엑셀을 지웁니다">지우기</button>'}
+function msbWrClear(){window._msbWrMem=null;try{localStorage.removeItem(MSB_WR_LS)}catch(e){}render()}
 function msbDown(){if(!MSB.out)return;const a=document.createElement('a');a.href=MSB.out;a.download=MSB.outName;document.body.appendChild(a);a.click();a.remove()}
 
 /* ===== 날짜만 눌러 불러오기 (2026-10-27 사장님 «날짜 클릭만으로 되게 해») =====
@@ -9364,12 +9456,12 @@ function tabMsb(){
   +'<button class="btn" style="background:#7c5cd6;color:#fff" onclick="msbMine()" title="이 PC의 sERP로 뽑아 묶습니다 — 누른 뒤 바탕화면 「거래명세표뽑기(이PC)」를 누르면 날짜가 자동으로 잡힙니다 (2026-11-17)">💻 이 PC에서 묶기</button>'
   +'<button class="btn" style="background:#b45309;color:#fff" onclick="msbSjByDate()" title="삼정 — 자동실행컴이 이카운트 «거래명세서인쇄» 에서 그날 삼정 거래명세서를 뽑아 와(1~2분) 동선·기사 도장을 찍어 묶습니다. 평일 14:29 자동 묶기 때는 저절로 됩니다 (2026-12-03)">📥 삼정 자동 뽑기</button>'
   +'<span id="msbsjm">'+sjmBtn(md0)+'</span></div>';   /* 추가분만·보고서만·새로 뽑기 단추는 뺐다 (2026-11-10 사장님 «ERP에서 묶기만 빼고 없애») */
- h+='<div style="margin:6px 2px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#6b7c90;font-size:12.5px">또는 직접 받은 PDF 파일로: <input type="file" id="msbf" accept="application/pdf,.pdf" onchange="msbPick(this)" style="display:none"><input type="file" id="msbfsj" accept="application/pdf,.pdf" onchange="msbPickSJ(this)" style="display:none">'
-  +'<button class="btn" style="background:#2F7FE8;color:#fff" onclick="msbPickOpen(0)" title="광일 — sERP 에서 직접 받은 거래명세표 PDF 를 골라 전부 도장 찍습니다">📄 광일 파일 도장찍기</button>'
+ h+='<div style="margin:6px 2px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#6b7c90;font-size:12.5px">또는 직접 받은 PDF 파일로: <input type="file" id="msbf" accept="application/pdf,.pdf,.xls,.xlsx" multiple onchange="msbPick(this)" style="display:none"><input type="file" id="msbfsj" accept="application/pdf,.pdf" onchange="msbPickSJ(this)" style="display:none">'
+  +'<button class="btn" style="background:#2F7FE8;color:#fff" onclick="msbPickOpen(0)" title="광일 — sERP 에서 직접 받은 거래명세표 PDF 를 골라 전부 도장 찍습니다. sERP 일별영업현황 엑셀도 같이 고르면(Ctrl+클릭) 전표 아래에 작성자가 찍힙니다">📄 광일 파일 도장찍기</button>'
   +'<button class="btn" style="background:#b45309;color:#fff" onclick="msbPickSJOpen()" title="삼정 — 이카운트에서 PDF 로 저장한 거래명세서에 동선·기사 도장을 찍어 동선 차례로 묶습니다">📄 삼정 파일 도장찍기</button>'
   +'<button class="btn" style="background:#0f8a5f;color:#fff" onclick="msbPickOpen(1)" title="직접 받은 PDF 에서 지난 묶기에 없던 전표(새 것·바뀐 것)만 도장 찍습니다">➕ 광일 추가분만 도장찍기</button>'
   +'<button class="btn" style="background:#5b6b7c;color:#fff" onclick="msbPickOpen(0,1)" title="직접 받은 PDF 로 보고 장 + 동선별 표지만">📑 광일 보고서만</button>'
-  +(MSB.out?'<button class="btn" onclick="msbDown()">⬇ 다시 내려받기 — '+esc(MSB.outName)+'</button>':'')
+  +(MSB.out?'<button class="btn" onclick="msbDown()">⬇ 다시 내려받기 — '+esc(MSB.outName)+'</button>':'')+msbWrBadge()
   +(MSBSJ.out&&MSBSJ.out!==MSB.out?'<button class="btn" style="background:#b45309;color:#fff" onclick="msbDownSJ()" title="방금 묶은 삼정 묶음을 내려받습니다">⬇ 삼정 묶음 — '+esc(MSBSJ.outName)+'</button>':'')
   +'<span id="msbst" style="font-weight:700;color:#2F7FE8">'+esc(MSB.st)+'</span></div>'
   +'<div id="msbdone" style="margin:0 2px 10px;font-size:12.5px;color:#0f8a5f">'+msbDoneTxt(md0)+'</div>'
