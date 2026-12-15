@@ -2147,7 +2147,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261214c';
+const APPVER='20261215a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -9210,6 +9210,301 @@ async function msbSjBuild(bytes,units){
    const t=u.trip==='초과'?'초과분':(u.drv||(RID[u.g]&&!u.noOrd?'기사 빈칸':''));if(!t)return;const mw=jk?58:96;let dz=14;while(dz>8.5&&tw(t,dz)>mw)dz-=.5;
    p2.drawText(fit(t,dz,mw),{x:194,y:818-d,size:dz,font:font,color:u.trip==='초과'||!u.drv?RED:BLK})})})});
  return await out.save()}
+/* ===== 이카운트 거래명세서 → 광일 양식 + 동선 도장 (2026-12-14 강현아님 «일단 불러오기는 나중에하고 삼정 거래명세서를 첨부하면 지금 광일 양식의 거래명세서 형태로 나오게하는거부터 하자»
+   · 2026-12-15 «동선 따는것도 해야하는거야 똑같이») =====
+   이카운트(삼정, 2027-01 부터는 광일도) 거래명세서 PDF 를 읽어 지금 광일 sERP 거래명세표 모양으로 새로 그리고, 도장찍기와 똑같이 동선·기사 도장을 찍어 동선 차례로 묶는다.
+   - 공급자가 광일체어 → 광일 양식(sERP 와 같은 글자 자리)으로 그린 PDF 를 «📄 광일 파일 도장찍기»(msbRun) 에 그대로 넣는다 — 번호표·적요·작성자·계좌 줄·보고·표지·묶은 기록 다 지금과 같다.
+   - 그 밖(삼정) → «📄 삼정 파일 도장찍기» 와 같은 방법(msbSjParse·msbSjLearn·msbSjClass)으로 동선·기사·회차·직납을 맞추고, 보고 쪽도 그 묶음 것 그대로.
+     전표 쪽만 광일 양식으로 다시 그려 도장을 광일 도장 자리(오른쪽 위 x396)에 찍는다. 지금 삼정 묶음(MSBSJ)·자동 묶기는 안 건드림.
+   틀 파일 없이 전부 코드로 그림(광일 도장·계좌를 코드에 두지 않음). 공급자 칸·도장 그림·계좌 줄은 그 이카운트 명세서에 찍힌 것을 옮긴다.
+   자리는 sERP 거래명세표(12/8 한 장)에서 글자 하나하나 잰 값. 표 칸은 무자료 그리기와 같은 msbMuTable. */
+var ECO={out:null,name:'',txt:''};   /* var — render() 가 이 줄보다 먼저 불려도 window.ECO 로 안전 */
+const EC_DY=412.6;
+function ecPickOpen(){const f=document.getElementById('msbfec');if(!f)return;f.value='';f.click()}
+function ecPick(inp){const f=inp.files&&inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=function(){ecRun(fr.result,f.name)};fr.readAsArrayBuffer(f)}
+function ecDown(){if(!ECO.out)return;const a=document.createElement('a');a.href=ECO.out;a.download=ECO.name;document.body.appendChild(a);a.click();a.remove()}
+function ecIsKw(u){const s=u&&u.sp||{};return /137-?81-?50515/.test(String(s.reg||''))||/광일체어/.test(String(s.nm||''))}
+async function ecRun(bytes,name){
+ try{msbSt('준비 중 (PDF 도구·글꼴 받기)…');await msbLibs();
+  const units=await ecParse(bytes);
+  if(!units.length){let kw=false;try{kw=(await msbParse(bytes)).some(function(u){return u.ok})}catch(e){}
+   throw new Error(kw?'광일(sERP) 거래명세표입니다 — «📄 광일 파일 도장찍기» 로 올려 주세요':'이카운트 거래명세서 PDF 가 아닌 것 같습니다 («일련번호» 를 못 읽음)')}
+  if(units.filter(ecIsKw).length*2>units.length){
+   /* 광일 — 광일 양식으로 그린 PDF 를 광일 도장찍기에 그대로 */
+   msbSt('광일 양식으로 그리는 중 — 전표 '+units.length+'건…');
+   const r=await ecBuild(bytes,units.map(function(e){return {e:e}}),{serp:1});
+   const ab=r.pdf.buffer.slice(r.pdf.byteOffset,r.pdf.byteOffset+r.pdf.byteLength);
+   /* 글꼴에 없는 글자(㈜·※ 등)는 (주)·* 로 그려진다 → 도장찍기가 그 PDF 를 읽은 바로 뒤에 거래처·적요만 이카운트 원래 글자로 되돌려
+      배차 자료의 «㈜○○» 와 그대로 맞게 한다. 이 PDF 를 읽을 때만(같은 바이트) — 다른 읽기는 그대로 */
+   const nzz=function(t){return String(t||'').replace(/\s+/g,'')},keep=msbParse;
+   msbParse=async function(b){const U=await keep.apply(this,arguments);
+    if(b===ab)U.forEach(function(u){const m=u&&u.ok&&u.pages&&r.pm[u.pages[0]];if(!m)return;
+     const gn=r.gl(m.n);if(gn!==m.n&&nzz(u.n)===nzz(gn))u.n=m.n;
+     const gm=r.gl(m.memo);if(gm!==m.memo&&u.memo&&nzz(gm).indexOf(nzz(u.memo))===0)u.memo=m.memo});
+    return U};
+   try{await msbRun(ab,'이카운트 '+String(name||''))}finally{msbParse=keep}
+   return}
+  await ecSjRun(bytes,name,units);
+ }catch(e){console.error(e);msbSt('⚠ '+(e&&e.message||e))}}
+/* 삼정(광일 아닌 공급자) — 삼정 도장찍기와 같은 동선 맞추기 + 그 보고 쪽, 전표만 광일 양식 */
+async function ecSjRun(bytes,name,ecU){
+ const raw=await msbSjParse(bytes);
+ if(!raw.some(function(u){return u.ok}))throw new Error('이카운트 거래명세서의 거래처 «貴中» 줄을 못 읽음');
+ msbSt('삼정 전표 '+raw.length+'건 — 전표 주소로 동선을 맞추는 중…');
+ try{if(msbSjLearn(raw)){build();save();if(!window.NOPUSH)syncPush()}}catch(e){console.warn('삼정 전표 주소 반영 실패',e)}
+ const units=msbSjClass(raw);
+ msbSt('보고 쪽 만드는 중…');
+ const sjPdf=await msbSjBuild(bytes,units);   /* 보고 쪽을 지금 삼정 묶음과 똑같이 얻으려고 — 전표 쪽은 버리고 광일 양식으로 다시 그린다 */
+ const rep=await PDFLib.PDFDocument.load(sjPdf);
+ const nrep=Math.max(0,rep.getPageCount()-units.reduce(function(a,u){return a+u.pages.length},0));
+ const byPg={},used={};ecU.forEach(function(e){e.pages.forEach(function(p){byPg[p]=e})});
+ const list=[];units.forEach(function(u){if(!u.ok)return;let e=byPg[u.pages[0]]||null;if(e&&used[e.pages[0]])return;if(e)used[e.pages[0]]=1;list.push({e:e,u:u})});
+ ecU.forEach(function(e){if(!used[e.pages[0]])list.push({e:e,u:null})});   /* 삼정 읽기가 놓친 전표 — 도장 없이 맨 뒤에 */
+ msbSt('광일 양식으로 그리는 중 — 전표 '+list.length+'건…');
+ const r=await ecBuild(bytes,list,{rep:{doc:rep,n:nrep}});
+ const D=msbSjD(units)||SEL,ok=units.filter(function(u){return u.ok}),LN=MSB.sjLearn;
+ const c=function(f){return ok.filter(f).length},nr=c(function(u){return !!RID[u.g]}),nj=c(function(u){return u.jik&&RID[u.g]}),nu=ok.filter(function(u){return u.g==='un'}),nx=c(function(u){return u.g==='x'}),ni=c(function(u){return u.g==='in'});
+ const nw=ok.filter(function(u){return u.g==='we'}),no=ok.filter(function(u){return u.noOrd});
+ const fb=list.filter(function(it){return !it.e}).length,ns=list.filter(function(it){return !it.u}).length,bad=ecU.filter(function(e){return e.chk});
+ if(ECO.out)try{URL.revokeObjectURL(ECO.out)}catch(e){}
+ ECO={out:URL.createObjectURL(new Blob([r.pdf],{type:'application/pdf'})),name:'삼정_거래명세서_동선별_'+D+'_광일양식.pdf',np:r.np};
+ ECO.txt='🔁 삼정 → 광일 양식 '+md(D)+' — 전표 '+ok.length+'건 · 보고 '+nrep+'장 + 명세서 '+r.np+'장 · 동선 묶음 '+nr+'건'+(nj?'(직납 '+nj+'건은 보고서 바로 뒤)':'')
+  +(nw.length?' · 주말·휴일 도착 '+nw.length+'건('+nw.map(function(u){return u.n+' ['+mdw(u.wk)+']'}).join(', ')+') 따로 모음':'')
+  +(nu.length?' · 미배차 '+nu.length+'건('+nu.map(function(u){return u.n}).join(', ')+')':'')+(nx?' · 배차 제외 '+nx+'건':'')+(ni?' · 광일체어(사내) '+ni+'건':'')
+  +(LN&&LN.dst.length?' · 배송지로 동선: '+LN.dst.join(', '):'')+(LN&&LN.ad.length?' · 전표 주소로 주소록 채움: '+LN.ad.join(', '):'')
+  +(no.length?' · ⚠ 배차 자료에 없는 전표 '+no.length+'건('+no.map(function(u){return u.n}).join(', ')+') — 적재 계산에 안 들어감':'')
+  +(fb?' · ⚠ 광일 양식으로 못 바꾼 전표 '+fb+'건(이카운트 원본 그대로)':'')+(ns?' · ⚠ 동선을 못 맞춘 전표 '+ns+'건(맨 뒤)':'')+(r.noSeal?' · 도장 그림을 못 옮긴 전표 '+r.noSeal+'건':'')
+  +(bad.length?' · ⚠ 품목 금액 합이 명세서 금액과 다른 전표 '+bad.length+'건('+bad.slice(0,5).map(function(u){return u.n}).join(', ')+') — 원본과 맞춰 보세요':'');
+ msbSt('');render();ecDown();msbSt('✅ '+ECO.txt)}
+/* 이카운트 명세서 읽기 — 한 장에 같은 전표가 위·아래 두 번(간격 약 420pt), 위 사본만 본다. 같은 일련번호 = 이어지는 쪽.
+   우리 도장 묶음(«삼정_거래명세서_동선별»)도 받는다 — 보고 쪽(일련번호 없음)·도장 글자(동선·기사·직납)는 건너뜀 */
+async function ecParse(bytes){
+ const doc=await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))}).promise;
+ const ZW=new RegExp('['+String.fromCharCode(0x200b,0xfeff,0x200e,0x200f)+']','g');
+ const units=[];let last=null;
+ const srt=function(L){return L.slice().sort(function(a,b){return a.x-b.x})};
+ const join=function(L){let t='',px=null;srt(L).forEach(function(a){if(px!=null&&a.x-px>1.8)t+=' ';t+=a.s;px=a.x+a.w});return t.replace(/\s+/g,' ').trim()};
+ const lobj=function(L){const ys=[];L.forEach(function(a){if(!ys.some(function(y){return Math.abs(y-a.y)<=1.5}))ys.push(a.y)});ys.sort(function(a,b){return b-a});
+  return ys.map(function(y){const it=L.filter(function(a){return Math.abs(a.y-y)<=1.5});return {y:y,t:join(it),x0:Math.min.apply(null,it.map(function(a){return a.x})),x1:Math.max.apply(null,it.map(function(a){return a.x+a.w}))}}).filter(function(o){return o.t})};
+ const lines=function(L){return lobj(L).map(function(o){return o.t})};
+ /* 이카운트는 한글을 글자 사이에서도 줄 바꿈 — 앞 줄이 칸 끝까지 찼고 한글끼리 이어지면 띄우지 않고 붙인다 («그루터|기제공», «채운에|비뉴») */
+ const HG=/[가-힣]/,glue=function(A,full){let t='';A.forEach(function(o,i){if(!i){t=o.t;return}t+=(full(A[i-1])&&HG.test(t.slice(-1))&&HG.test(o.t.charAt(0))?'':' ')+o.t});return t.replace(/\s+/g,' ').trim()};
+ const cell=function(L,xr){return glue(lobj(L),function(o){return xr!=null&&o.x1>xr-14})};
+ const nv=function(t){return msbNum(String(t==null?'':t).replace(/[()￦₩\s]/g,''))};
+ const nz=function(t){return String(t||'').replace(/\s+/g,'')};
+ try{
+  for(let i=1;i<=doc.numPages;i++){msbSt('이카운트 명세서 읽는 중 '+i+'/'+doc.numPages+'쪽');
+   const p=await doc.getPage(i),tc=await p.getTextContent();
+   const all=tc.items.map(function(it){return {x:it.transform[4],y:it.transform[5],w:it.width||0,s:String(it.str||'').replace(ZW,'')}}).filter(function(a){return a.s.trim()});
+   const ser=all.filter(function(a){return /일련번호/.test(a.s)}).sort(function(a,b){return b.y-a.y});
+   if(!ser.length)continue;
+   const dy=ser.length>=2?ser[0].y-ser[1].y:420,cut=ser.length>=2?ser[1].y+8:ser[0].y-dy+8;
+   const top=all.filter(function(a){return a.y>cut});
+   const row=function(y,tol){return top.filter(function(a){return Math.abs(a.y-y)<=(tol||3)})};
+   const lab=function(re,x0){return top.filter(function(a){return re.test(a.s.replace(/\s+/g,''))&&a.x>=(x0||0)}).sort(function(a,b){return b.y-a.y})[0]};
+   const after=function(L,a,x1){return join(L.filter(function(b){return b.x>a.x+a.w-0.5&&b.x<(x1==null?9999:x1)}))};
+   const s0=ser[0],TEL=lab(/^TEL$/i,290);
+   const sv=join(row(s0.y).filter(function(a){return a.x>s0.x+s0.w-1&&a.x<(TEL&&TEL.x>s0.x?TEL.x-0.5:470)}));
+   const m=sv.match(/(\d{4})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*-\s*(\d+)/);
+   const date=m?m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2):'',no=m?m[4]:'';
+   /* 공급자 (오른쪽 칸, x≥290) — 이카운트 양식엔 등록번호·상호·성명·주소·TEL 만. 업태·종목·팩스는 양식에 생기면 읽는다 */
+   const sp={reg:'',nm:'',ceo:'',ad:'',tel:'',up:'',jm:'',fax:''};
+   if(TEL)sp.tel=after(row(TEL.y),TEL);
+   const sNm=lab(/^성명$/,290),sHo=lab(/^상호$/,290),sAd=lab(/^주소$/,290);
+   if(sNm){const r=row(sNm.y);sp.ceo=after(r,sNm);sp.reg=join(r.filter(function(a){return a.x>=355&&a.x<sNm.x-0.5&&/\d/.test(a.s)}))}
+   if(!sp.reg){const g=lab(/사업자/,290);if(g)sp.reg=join(top.filter(function(a){return a.x>=355&&a.x<470&&Math.abs(a.y-g.y)<=8&&/\d{2,}-\d{2}-\d{3,}/.test(a.s)}))}
+   if(sHo)sp.nm=after(row(sHo.y),sHo);
+   if(sAd){sp.ad=after(row(sAd.y),sAd);const l2=top.filter(function(a){return a.x>=sAd.x+sAd.w&&a.y<sAd.y-4&&a.y>sAd.y-13});if(l2.length)sp.ad=(sp.ad+' '+cell(l2)).trim()}
+   {const sJm=lab(/^종목$/,290),sUp=lab(/^업태$/,290),sFx=lab(/^(FAX|팩스|팩스번호)$/i,290);
+    if(sUp)sp.up=after(row(sUp.y),sUp,sJm&&Math.abs(sJm.y-sUp.y)<4?sJm.x-0.5:null);if(sJm)sp.jm=after(row(sJm.y),sJm);if(sFx)sp.fax=after(row(sFx.y),sFx)}
+   /* 공급받는자 (왼쪽 상자, x<292) — «○○ 貴中» · 주소 줄들 · ☎ */
+   const gw=top.filter(function(a){return /貴/.test(a.s)&&a.x<292}).sort(function(a,b){return b.y-a.y})[0];
+   let n='';if(gw){const up=top.filter(function(a){return a.x<292&&a.y>gw.y+4&&a.y<gw.y+15});
+    n=((up.length?cell(up)+' ':'')+join(row(gw.y,1.5).filter(function(a){return a.x<gw.x-0.5}))+(/^[^貴]+貴/.test(gw.s)?' '+gw.s.split('貴')[0]:'')).replace(/\s*貴\s*中?\s*$/,'').replace(/\s+/g,' ').trim()}
+   const ph=top.filter(function(a){return /☎/.test(a.s)&&a.x<292}).sort(function(a,b){return b.y-a.y})[0];
+   let tel='';if(ph){const t=join(row(ph.y,1.5).filter(function(a){return a.x>=ph.x-0.5&&a.x<292})).replace(/☎/g,'').trim();const mt=t.match(/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/);tel=mt?mt[0]:t}
+   const adO=gw?lobj(top.filter(function(a){return a.x<292&&a.y<gw.y-4&&a.y>(ph?ph.y+4:gw.y-46)})):[];
+   /* 꽉 찬 줄 다음 줄은 이어지는 줄 — 단, 같은 주소가 다시 시작되면(배송지 칸에 같은 주소) 새 칸 */
+   const fullB=function(o){return o.x0<24&&o.x1>262},grp=[];adO.forEach(function(o,k){const g=grp[grp.length-1];
+    if(k&&fullB(adO[k-1])&&nz(o.t).slice(0,6)!==nz(g[0].t).slice(0,6))g.push(o);else grp.push([o])});
+   const adG=grp.map(function(g){return glue(g,fullB)}).filter(function(t){return /[0-9A-Za-z가-힣]/.test(t)});
+   const ad=adG[0]||'',rest=adG.slice(1).filter(function(t,k,A){return nz(t)!==nz(ad)&&A.findIndex(function(z){return nz(z)===nz(t)})===k});
+   /* 둘째 칸부터: 배송지·연락처 같은 메모는 적요 줄로, «4층»·«(관양동)» 같은 짧은 주소 끝은 주소 뒤에(그릴 때 칸에 들어가면) */
+   const isNote=function(t){return /배송|주소\s*:|:|☎|0\d{1,2}-\d{3,4}-\d{4}/.test(t)};
+   const adx=rest.filter(function(t){return !isNote(t)}).join(' '),memo=rest.filter(isNote).join(' / ');
+   /* 금액(전표 전체 — 쪽마다 같은 값) */
+   const wn=top.filter(function(a){return /[￦₩]/.test(a.s)}).sort(function(a,b){return b.y-a.y})[0];
+   const tot=wn?nv(join(row(wn.y).filter(function(a){return a.x>=wn.x-0.5}))):null;
+   /* 품목 표 — 줄마다 일자(x<40) 칸이 기준. 숫자는 오른쪽 끝 자리로 수량·단가·공급가액·부가세를 가름 */
+   const hd=lab(/^품목명$/),vat=lab(/^VAT$/i),its=[];
+   if(hd&&vat){
+    const H5=function(re){return top.filter(function(a){return re.test(a.s.replace(/\s+/g,''))&&a.x>=380&&Math.abs(a.y-hd.y)<8})[0]};
+    const hQ=H5(/^수량$/),hU=H5(/^단가$/),hA=H5(/^공급가액$/),hV=H5(/^부가세$/);
+    const xQ=hQ?hQ.x-3:398,rQ=hU?hU.x:444,rU=hA?hA.x:489,rA=hV?hV.x:547;
+    const body=top.filter(function(a){return a.y<hd.y-6&&a.y>vat.y+6});
+    const isD=function(a){return a.x<40&&/^\d{1,2}\/\d{1,2}$/.test(a.s.trim())};
+    const T=body.filter(isD).sort(function(a,b){return b.y-a.y}).map(function(c){return {y:c.y,d:c.s.trim(),p:[],s:[],m:[],q:null,u:null,a:null,v:null}});
+    body.forEach(function(a){if(!T.length||isD(a))return;
+     let k=0,bd=1e9;T.forEach(function(t,j){const d=Math.abs(t.y-a.y);if(d<bd){bd=d;k=j}});const t=T[k];
+     if(a.x>=xQ){const s=a.s.trim();if(!/^-?[\d,]+$/.test(s)||Math.abs(a.y-t.y)>4)return;const v=parseInt(s.replace(/,/g,''),10)||0,r=a.x+a.w;
+      if(r<=rQ+1)t.q=v;else if(r<=rU+1)t.u=v;else if(r<=rA+1)t.a=v;else t.v=v;return}
+     if(a.x>=40&&a.x<184)t.p.push(a);else if(a.x>=184&&a.x<284)t.s.push(a);else if(a.x>=284)t.m.push(a)});
+    T.forEach(function(t){const it={d:t.d,p:cell(t.p,184),s:cell(t.s,284),m:cell(t.m,xQ),q:t.q,u:t.u,a:t.a,v:t.v};if(it.p||it.q!=null)its.push(it)})}
+   /* 전미수·총미수 · 오른쪽 아래 계좌 상자 */
+   const jm=lab(/^전미수$/),cm=lab(/^총미수$/);
+   const pre=jm?nv(join(row(jm.y).filter(function(a){return a.x>jm.x+jm.w-0.5&&a.x<(cm&&Math.abs(cm.y-jm.y)<4?cm.x-0.5:9999)}))):null;
+   const post=cm?nv(after(row(cm.y),cm)):null;
+   const by=jm?jm.y-10:(vat?vat.y-30:cut+60);
+   const bank=lines(top.filter(function(a){return a.y<by&&a.x>=300})).join(' ').replace(/\s+/g,' ').trim();
+   if(last&&last.no&&last.date===date&&last.no===no&&nz(last.n)===nz(n)){last.pages.push(i);last.its=last.its.concat(its);if(pre!=null)last.pre=pre;if(post!=null)last.post=post;if(!last.bank)last.bank=bank;continue}
+   units.push(last={date:date,no:no,n:n,ad:ad,adx:adx,memo:memo,tel:tel,fax:'',sp:sp,tot:tot,pre:pre,post:post,bank:bank,its:its,pages:[i]})}
+ }finally{try{doc.destroy()}catch(e){}}
+ units.forEach(function(u){let a=0,v=0,q=0;u.its.forEach(function(it){a+=it.a||0;v+=it.v||0;q+=it.q||0});u.sa=a;u.sv=v;u.sq=q;
+  if(u.tot==null)u.tot=a+v;else if(a+v!==u.tot)u.chk=1});
+ return units}
+/* 이카운트 쪽의 도장 그림 — 공급자 칸 쪽(오른쪽) 그림 중 위 사본 것. {ref, x0,y0,x1,y1} */
+function ecSealFind(doc,pi){const P=PDFLib,pg=doc.getPage(pi),one=function(o){return o instanceof P.PDFRef?doc.context.lookup(o):o};
+ const res=pg.node.Resources(),xo=res&&res.lookup(P.PDFName.of('XObject'));if(!xo)return null;
+ const c=one(pg.node.get(P.PDFName.of('Contents'))),L=[];if(c instanceof P.PDFArray){for(let i=0;i<c.size();i++)L.push(one(c.get(i)))}else if(c)L.push(c);
+ let txt='';L.forEach(function(st){const b=st instanceof P.PDFRawStream?P.decodePDFRawStream(st).decode():(st&&st.getContents?st.getContents():new Uint8Array(0));
+  for(let i=0;i<b.length;i+=8192)txt+=String.fromCharCode.apply(null,b.subarray(i,i+8192));txt+='\n'});
+ const mul=function(m,k){return [m[0]*k[0]+m[1]*k[2],m[0]*k[1]+m[1]*k[3],m[2]*k[0]+m[3]*k[2],m[2]*k[1]+m[3]*k[3],m[4]*k[0]+m[5]*k[2]+k[4],m[4]*k[1]+m[5]*k[3]+k[5]]};
+ const tk=txt.split(/\s+/),stk=[];let ctm=[1,0,0,1,0,0],best=null;
+ for(let i=0;i<tk.length;i++){const t=tk[i];
+  if(t==='q')stk.push(ctm.slice());else if(t==='Q'){if(stk.length)ctm=stk.pop()}
+  else if(t==='cm'&&i>=6){const v=tk.slice(i-6,i).map(Number);if(v.every(isFinite))ctm=mul(v,ctm)}
+  else if(t==='Do'&&i>=1&&tk[i-1].charAt(0)==='/'){const ref=xo.get(P.PDFName.of(tk[i-1].slice(1))),ob=one(ref);
+   const dict=ob&&ob.dict;if(!dict||String(dict.get(P.PDFName.of('Subtype')))!=='/Image')continue;
+   const xs=[ctm[4],ctm[0]+ctm[4],ctm[2]+ctm[4],ctm[0]+ctm[2]+ctm[4]],ys=[ctm[5],ctm[1]+ctm[5],ctm[3]+ctm[5],ctm[1]+ctm[3]+ctm[5]];
+   const b={ref:ref,x0:Math.min.apply(null,xs),x1:Math.max.apply(null,xs),y0:Math.min.apply(null,ys),y1:Math.max.apply(null,ys)};
+   if(b.x1-b.x0<15||b.y1-b.y0<15||b.x0<280)continue;
+   if(!best||b.y1>best.y1)best=b}}
+ return best}
+/* 광일 양식으로 그리기 — list=[{e:이카운트 전표(ecParse), u:삼정 동선 결과(msbSjClass) 또는 없음}], 전표마다 품목 9줄씩 한 장(넘치면 PAGE n/m), 마지막 장에 수량총계·합계.
+   opt.serp — 광일 도장찍기(msbRun)에 넣을 것: 계좌 줄을 안 그림(도장찍기가 MSB_BANK 를 그림)·적요는 x431 앞에서 끊음(sERP 처럼).
+   opt.rep — {doc,n} 앞에 붙일 보고 쪽. 두 줄 품목은 보이지 않는 한 줄 글자를 같이 넣어 도장찍기 보고서가 품목 이름을 통째로 읽게 한다 */
+async function ecBuild(bytes,list,opt){
+ opt=opt||{};
+ const P=PDFLib,PD=P.PDFDocument,rgb=P.rgb;
+ const src=await PD.load(bytes,{ignoreEncryption:true});
+ const out=await PD.create();out.registerFontkit(fontkit);
+ const font=await out.embedFont(_msbFont);
+ const W=595.32,H=841.92,DY=EC_DY,BLK=rgb(0,0,0),WHT=rgb(1,1,1),RED=rgb(.85,.15,.1),BLU=rgb(.1,.35,.85);
+ const tw=function(t,s){try{return font.widthOfTextAtSize(t,s)}catch(e){return String(t).length*s*0.9}};
+ let CS=null;try{CS=new Set(font.getCharacterSet())}catch(e){}
+ const GM={'㈜':'(주)','㈔':'(사)','㈲':'(유)','※':'*','★':'*','☆':'*','→':'->','↔':'<->','×':'x','～':'~','–':'-','—':'-','…':'...','‘':"'",'’':"'",'“':'"','”':'"','Φ':'지름','φ':'지름','ϕ':'지름','ø':'지름','Ø':'지름','⌀':'지름'};   /* 글꼴에 없는 글자 — Φ 는 삼정 도장찍기처럼 «지름» */
+ const gl=function(t){t=String(t==null?'':t);return CS?Array.from(t).map(function(c){return CS.has(c.codePointAt(0))?c:(GM[c]||'')}).join(''):t};
+ const fit=function(t,z,w){t=gl(t);while(t.length>1&&tw(t,z)>w)t=t.slice(0,-1);return t};
+ const hex=function(c){c=String(c).replace('#','');return rgb(parseInt(c.slice(0,2),16)/255,parseInt(c.slice(2,4),16)/255,parseInt(c.slice(4,6),16)/255)};
+ const K={H:H,WHT:WHT,BLK:BLK,font:font,tw:tw,gl:gl,doc:out};
+ const HF=[{dy:0,LC:rgb(.94,0,0),FC:rgb(1,.851,.863),TC:rgb(.94,0,0),
+   sub:[['[',260.6],['공',265.1],['급',274.1],['자',283.1],['보',295.1],['관',304.1],['용',313.1],[']',322.1]],sy:779.0},
+  {dy:DY,LC:rgb(.05,0,.96),FC:rgb(.745,.843,1),TC:rgb(.05,0,.96),
+   sub:[['[',250.1],['공',254.7],['급',263.7],['받',275.7],['는',284.7],['자',293.7],['보',305.7],['관',314.7],['용',323.7],[']',332.7]],sy:779.2}];
+ /* 이름표 글자 [글자, x, y(위 반쪽), 크기] — sERP 거래명세표 그대로 */
+ const LB=[['거',217.1,798.1,20],['래',250.3,798.1,20],['명',283.5,798.1,20],['세',316.7,798.1,20],['표',349.9,798.1,20],
+  ['P',479.2,773.8,9],['A',485.2,773.8,9],['G',491.1,773.8,9],['E',498.0,773.8,9],[':',507.0,773.8,9],
+  ['일',24.4,754.7,9],['자',51.3,754.7,9],[':',63.4,754.7,9],['거',24.4,737.2,9],['래',39.4,737.2,9],['처',54.3,737.2,9],[':',63.3,737.2,9],
+  ['주',24.4,719.5,9],['소',51.3,719.5,9],[':',63.4,719.5,9],['전',24.4,701.8,9],['화',33.4,701.8,9],['번',45.4,701.8,9],['호',54.4,701.8,9],[':',63.4,701.8,9],
+  ['팩',158.9,701.8,9],['스',167.9,701.8,9],['번',176.9,701.8,9],['호',185.9,701.8,9],[':',197.9,701.8,9],
+  ['합',24.4,679.8,12],['계',37.7,679.8,12],['금',51.0,679.8,12],['액',64.2,679.8,12],
+  ['등',300.5,753.8,9],['록',310.7,753.8,9],['번',320.9,753.8,9],['호',331.1,753.8,9],['상',300.5,735.1,9],['호',331.1,735.1,9],['성',475.1,735.1,9],['명',488.9,735.1,9],
+  ['주',300.5,716.2,9],['소',331.1,716.2,9],['업',300.5,697.1,9],['태',331.1,697.1,9],['종',437.5,697.1,9],['목',469.2,697.1,9],
+  ['전',300.5,678.0,9],['화',310.7,678.0,9],['번',320.9,678.0,9],['호',331.1,678.0,9],['팩',437.5,678.0,9],['스',448.1,678.0,9],['번',458.8,678.0,9],['호',469.2,678.0,9]];
+ /* 한 줄 — 칸 폭(mw)에 맞춰 줄이고(mn 까지) 그래도 길면 자름. al 'r' 이면 x 가 오른쪽 끝 */
+ const T1=function(pg,s,x,y,sz,mw,al,mn){s=gl(s);if(!s)return;let z=sz;if(mw){while(z>(mn||6.5)&&tw(s,z)>mw)z-=0.2;while(s.length>1&&tw(s,z)>mw)s=s.slice(0,-1)}
+  pg.drawText(s,{x:al==='r'?x-tw(s,z):x,y:y,size:z,font:font,color:BLK})};
+ /* 품목·비고 칸 — 한 줄(9→7pt)로 안 되면 두 줄(7→5pt), 그래도 넘치면 둘째 줄 끝을 자름 */
+ const wrap=function(s,z,mw){const L=[];let cu='';(s.match(/[^\s,\/·)]+[\s,\/·)]*|[\s,\/·)]+/g)||[s]).forEach(function(wd){if(!cu||tw(cu+wd,z)<=mw)cu+=wd;else{L.push(cu.trim());cu=wd}});if(cu.trim())L.push(cu.trim());
+  const R=[];L.forEach(function(l){if(tw(l,z)<=mw){R.push(l);return}let c='';Array.from(l).forEach(function(ch){if(c&&tw(c+ch,z)>mw){R.push(c);c=ch}else c+=ch});if(c)R.push(c)});return R};
+ const lay=function(s,mw){s=gl(s);if(!s)return null;let z=9;while(z>7&&tw(s,z)>mw)z-=0.2;
+  if(tw(s,z)<=mw)return {s:s,z:z,one:1};
+  z=7;let R=wrap(s,z,mw);while(z>5&&R.length>2){z-=0.2;R=wrap(s,z,mw)}
+  let l2=R.slice(1).join(' ');while(l2.length>1&&tw(l2,z)>mw)l2=l2.slice(0,-1);
+  return {s:s,z:z,l1:R[0]||'',l2:l2}};
+ /* 두 줄 칸: 보이는 두 줄은 yb±3.5(도장찍기가 한 줄로 안 묶게), 줄 바닥(yb)에는 보이지 않는 한 줄(투명) — 도장찍기 보고서의 품목 이름용 */
+ const T2=function(pg,L,x,yb){if(!L)return;if(L.one){pg.drawText(L.s,{x:x,y:yb,size:L.z,font:font,color:BLK});return}
+  pg.drawText(L.s,{x:x,y:yb,size:Math.min(L.z,6),font:font,color:BLK,opacity:0});
+  pg.drawText(L.l1,{x:x,y:yb+3.5,size:L.z,font:font,color:BLK});if(L.l2)pg.drawText(L.l2,{x:x,y:yb-3.5,size:L.z,font:font,color:BLK})};
+ const ln=function(pg,x0,y0,x1,y1,w,c){pg.drawLine({start:{x:x0,y:y0},end:{x:x1,y:y1},thickness:w,color:c})};
+ const N=function(v){return v==null?'':won(v)};
+ /* 도장 — 원본 그림을 그대로 옮겨(한 번만) 곱하기 섞기로 얹는다: 흰 바탕이 칸 선을 가리지 않게 */
+ const sealRef={},sealOf=function(pi){let b=null;try{b=ecSealFind(src,pi)}catch(e){console.warn('도장 찾기 실패',e)}if(!b)return null;
+  const key=String(b.ref);if(!sealRef[key]){try{const cp=P.PDFObjectCopier.for(src.context,out.context);sealRef[key]=b.ref instanceof P.PDFRef?cp.copy(b.ref):out.context.register(cp.copy(b.ref))}catch(e){console.warn('도장 옮기기 실패',e);return null}}
+  return {ref:sealRef[key],w:b.x1-b.x0,h:b.y1-b.y0}};
+ /* 삼정 동선 도장 — 삼정 도장찍기와 같은 글자(동선-회차·기사·직납), 자리는 광일 도장 자리(오른쪽 위 x396·아래 반쪽은 413 아래) */
+ const sjCol=function(u){return u.g==='un'?rgb(.61,.64,.69):u.g==='x'?rgb(.28,.33,.41):u.g==='in'?rgb(.36,.42,.49):hex(msbCL(u.g))};
+ const sjStamp=function(pg,u){if(!u||!u.ok||u.g==='in')return;
+  const lb=gl(msbSjLab(u)),c=sjCol(u),jk=u.jik&&RID[u.g];let z=13;while(z>8&&tw(lb,z)>124)z-=.5;const bw=Math.max(66,tw(lb,z)+16);
+  [0,DY].forEach(function(d,k){pg.drawRectangle({x:396,y:789-d,width:bw,height:27,color:c});
+   pg.drawText(lb,{x:396+(bw-tw(lb,z))/2,y:797-d,size:z,font:font,color:WHT});
+   let x=400+bw;
+   if(jk){pg.drawRectangle({x:x,y:791-d,width:33,height:23,color:BLU});pg.drawText('직납',{x:x+(33-tw('직납',10.5))/2,y:798-d,size:10.5,font:font,color:WHT});x+=37}
+   if(k)return;   /* 기사는 위(공급자 보관용)에만 — 지금 삼정 도장과 같게 */
+   const t=u.trip==='초과'?'초과분':(u.drv||(RID[u.g]&&!u.noOrd?'기사 빈칸':''));if(!t)return;
+   const mw=572-x;let dz=15;while(dz>8.5&&tw(gl(t),dz)>mw)dz-=.5;
+   pg.drawText(fit(t,dz,mw),{x:x,y:797-d,size:dz,font:font,color:u.trip==='초과'||!u.drv?RED:BLK})})};
+ /* 광일 양식으로 못 바꾼 전표(삼정 읽기만 읽은 것) — 이카운트 원본 그대로 + 삼정 도장 자리 */
+ const sjStampEc=function(pg,u,dy){if(!u||!u.ok||u.g==='in')return;const lb=gl(msbSjLab(u)),c=sjCol(u);let z=12.5;while(z>8&&tw(lb,z)>72)z-=.5;
+  [0,dy].forEach(function(d,k){pg.drawRectangle({x:12,y:811-d,width:80,height:25,color:c});pg.drawText(lb,{x:12+(80-tw(lb,z))/2,y:819.5-d,size:z,font:font,color:WHT});
+   if(k)return;const t=u.trip==='초과'?'초과분':(u.drv||'');if(t)pg.drawText(fit(t,14,96),{x:194,y:818-d,size:14,font:font,color:u.trip==='초과'?RED:BLK})})};
+ if(opt.rep&&opt.rep.n>0){const rp=await out.copyPages(opt.rep.doc,Array.from({length:opt.rep.n},function(_,i){return i}));rp.forEach(function(p){out.addPage(p)})}
+ const fbI=[];list.forEach(function(it){if(!it.e&&it.u&&it.u.ok)it.u.pages.forEach(function(p){fbI.push(p-1)})});
+ const fbP=fbI.length?await out.copyPages(src,fbI):[];let fi=0;
+ let np=0,noSeal=0;const pm={};
+ for(const it of list){
+  const u=it.e,su=it.u;
+  if(!u){if(!su)continue;su.pages.forEach(function(_p,pi){const pg=fbP[fi++];if(!pg)return;out.addPage(pg);np++;sjStampEc(pg,su,(su.dys&&su.dys[pi])||420)});continue}
+  const PER=9,pn=Math.max(1,Math.ceil(u.its.length/PER)),seal=sealOf(u.pages[0]-1);if(!seal)noSeal++;
+  const bank=opt.serp?'':u.bank;
+  const paid=(u.pre!=null&&u.post!=null&&u.tot!=null)?u.pre+u.tot-u.post:null;
+  const adJ=u.adx?(u.ad+' '+u.adx).trim():u.ad,adFit=!u.adx||tw(gl(adJ),8)<=222;
+  const adLine=adFit?adJ:u.ad,memoLine=[adFit?'':u.adx,u.memo].filter(Boolean).join(' / ');
+  for(let k=0;k<pn;k++){
+   const pg=out.addPage([W,H]),its=u.its.slice(k*PER,(k+1)*PER),lastP=k===pn-1;np++;pm[out.getPageCount()]={n:u.n,memo:memoLine};
+   let sx=null,gs=null;
+   if(seal){sx=pg.node.newXObject('EcSeal',seal.ref);gs=pg.node.newExtGState('EcMul',out.context.obj({Type:'ExtGState',BM:'Multiply'}))}
+   HF.forEach(function(h){const d=h.dy;
+    msbMuTable(pg,K,d,h.LC,h.FC,h.TC);
+    /* 제목 밑줄 두 줄 · 합계금액 상자 · 공급자 칸 */
+    ln(pg,215.6,794.1-d,371.6,794.1-d,.375,h.LC);ln(pg,215.6,792.6-d,371.6,792.6-d,.375,h.LC);
+    pg.drawRectangle({x:20.6,y:672.6-d,width:59.4,height:24.2,borderColor:h.LC,borderWidth:1.5});
+    pg.drawRectangle({x:80.0,y:672.6-d,width:216.0,height:24.2,borderColor:h.LC,borderWidth:1.5});
+    [748.3,729.7,710.5,691.5].forEach(function(y){ln(pg,299.3,y-d,573.1,y-d,.3,h.LC)});
+    ln(pg,340.8,672.6-d,340.8,767.0-d,.3,h.LC);ln(pg,473.6,729.7-d,473.6,748.3-d,.3,h.LC);ln(pg,498.6,729.7-d,498.6,748.3-d,.3,h.LC);
+    ln(pg,436.0,672.6-d,436.0,710.5-d,.3,h.LC);ln(pg,479.0,672.6-d,479.0,710.5-d,.3,h.LC);
+    pg.drawRectangle({x:299.3,y:672.6-d,width:273.8,height:94.4,borderColor:h.LC,borderWidth:1.0});
+    LB.forEach(function(c){pg.drawText(c[0],{x:c[1],y:c[2]-d,size:c[3],font:font,color:h.TC})});
+    h.sub.forEach(function(c){pg.drawText(c[0],{x:c[1],y:h.sy-d,size:9,font:font,color:h.TC})});
+    /* 값 */
+    T1(pg,(k+1)+' / '+pn,537.6,773.8-d,9);
+    T1(pg,u.date,72.5,754.7-d,9,222);T1(pg,u.n,72.5,737.2-d,9,222);T1(pg,adLine,72.5,719.5-d,9,222);
+    T1(pg,u.tel,72.5,701.8-d,9,84);T1(pg,u.fax,209.8,701.8-d,9,84);
+    if(u.tot!=null)T1(pg,won(u.tot),293.2,677.0-d,20,205,'r',12);
+    T1(pg,u.sp.reg,342.4,753.8-d,9,228);T1(pg,u.sp.nm,342.4,735.1-d,9,129);T1(pg,u.sp.ceo,500.2,735.1-d,9,70);
+    T1(pg,u.sp.ad,342.4,716.2-d,9,229);T1(pg,u.sp.up,342.4,697.1-d,9,92);T1(pg,u.sp.jm,480.5,697.1-d,9,91);
+    T1(pg,u.sp.tel,342.4,678.0-d,9,92);T1(pg,u.sp.fax,480.5,678.0-d,9,91);
+    /* 품목 줄 — 두 줄 칸이 있는 줄은 숫자·날짜를 1.6pt 올려 가운데에 */
+    let ry=639.7-d;its.forEach(function(it){
+     const Lp=lay([it.p,it.s].filter(Boolean).join(' '),101),Lm=lay(it.m,98),yb=ry+((Lp&&!Lp.one)||(Lm&&!Lm.one)?1.6:0);
+     T1(pg,it.d,22.1,yb,9,23);T2(pg,Lp,47.5,yb);T2(pg,Lm,151.7,yb);
+     if(it.q!=null)T1(pg,N(it.q),286.0,yb,9,38,'r');if(it.u!=null)T1(pg,N(it.u),344.5,yb,9,56,'r');
+     if(it.a!=null)T1(pg,N(it.a),418.8,yb,9,72,'r');if(it.v!=null)T1(pg,N(it.v),483.9,yb,9,63,'r');
+     if(it.a!=null||it.v!=null)T1(pg,N((it.a||0)+(it.v||0)),572.4,yb,9,86,'r');ry-=15});
+    if(lastP){T1(pg,'수량총계',47.5,ry,9);T1(pg,N(u.sq),286.0,ry,9,38,'r');
+     if(u.pre!=null)T1(pg,N(u.pre),283.8,487.3-d,9,205,'r');
+     T1(pg,N(u.sa),463.0,487.3-d,9,66,'r');T1(pg,N(u.sv),527.5,487.3-d,9,62,'r');
+     if(u.tot!=null)T1(pg,N(u.tot),157.2,467.4-d,9,79,'r');if(paid!=null)T1(pg,N(paid),295.8,467.4-d,9,80,'r');if(u.post!=null)T1(pg,N(u.post),434.8,467.4-d,9,80,'r')}
+    else T1(pg,'(다음 장에 계속)',47.5,ry,8);
+    T1(pg,memoLine,22.1,447.5-d,9,opt.serp?408:549);
+    if(bank){let bs=9.5;const bt=gl(bank);while(bs>5&&tw(bt,bs)>552)bs-=0.25;pg.drawText(bt,{x:(W-tw(bt,bs))/2,y:432-d,size:bs,font:font,color:BLK})}
+    /* 도장 — 성명 칸 오른쪽(옛 광일 도장 자리), 원본 가로세로 비율 */
+    if(sx){const hh=38,ww=hh*seal.w/seal.h;pg.pushOperators(P.pushGraphicsState(),P.setGraphicsState(gs),P.concatTransformationMatrix(ww,0,0,hh,552.5-ww/2,746.5-hh/2-d),P.drawObject(sx),P.popGraphicsState())}});
+   /* 가운데 자르는 점선 */
+   pg.drawLine({start:{x:15.5,y:421.6},end:{x:580,y:421.6},thickness:.6,color:BLK,dashArray:[3,4.5]});
+   if(su)sjStamp(pg,su);
+  }}
+ return {pdf:await out.save(),np:np,noSeal:noSeal,pm:pm,gl:gl}}
 let MSBSJ={},MSBSJN='';   /* MSBSJ = 마지막으로 묶은 삼정 묶음 {out,outName,txt,d,at} — 광일을 묶어도 남는다 · MSBSJN = 묶기 화면에 알릴 삼정 한 줄 (2026-12-03) */
 async function msbRunSJ(bytes,name,quiet){
  try{MSB={name:name||'',units:null,groups:null,st:'',out:null,outName:'',sj:1};if(!quiet)MSBSJN='';
@@ -9456,9 +9751,11 @@ function tabMsb(){
   +'<button class="btn" style="background:#7c5cd6;color:#fff" onclick="msbMine()" title="이 PC의 sERP로 뽑아 묶습니다 — 누른 뒤 바탕화면 「거래명세표뽑기(이PC)」를 누르면 날짜가 자동으로 잡힙니다 (2026-11-17)">💻 이 PC에서 묶기</button>'
   +'<button class="btn" style="background:#b45309;color:#fff" onclick="msbSjByDate()" title="삼정 — 자동실행컴이 이카운트 «거래명세서인쇄» 에서 그날 삼정 거래명세서를 뽑아 와(1~2분) 동선·기사 도장을 찍어 묶습니다. 평일 14:29 자동 묶기 때는 저절로 됩니다 (2026-12-03)">📥 삼정 자동 뽑기</button>'
   +'<span id="msbsjm">'+sjmBtn(md0)+'</span></div>';   /* 추가분만·보고서만·새로 뽑기 단추는 뺐다 (2026-11-10 사장님 «ERP에서 묶기만 빼고 없애») */
- h+='<div style="margin:6px 2px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#6b7c90;font-size:12.5px">또는 직접 받은 PDF 파일로: <input type="file" id="msbf" accept="application/pdf,.pdf,.xls,.xlsx" multiple onchange="msbPick(this)" style="display:none"><input type="file" id="msbfsj" accept="application/pdf,.pdf" onchange="msbPickSJ(this)" style="display:none">'
+ h+='<div style="margin:6px 2px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#6b7c90;font-size:12.5px">또는 직접 받은 PDF 파일로: <input type="file" id="msbf" accept="application/pdf,.pdf,.xls,.xlsx" multiple onchange="msbPick(this)" style="display:none"><input type="file" id="msbfsj" accept="application/pdf,.pdf" onchange="msbPickSJ(this)" style="display:none"><input type="file" id="msbfec" accept="application/pdf,.pdf" onchange="ecPick(this)" style="display:none">'
   +'<button class="btn" style="background:#2F7FE8;color:#fff" onclick="msbPickOpen(0)" title="광일 — sERP 에서 직접 받은 거래명세표 PDF 를 골라 전부 도장 찍습니다. sERP 일별영업현황 엑셀도 같이 고르면(Ctrl+클릭) 전표 아래에 작성자가 찍힙니다">📄 광일 파일 도장찍기</button>'
   +'<button class="btn" style="background:#b45309;color:#fff" onclick="msbPickSJOpen()" title="삼정 — 이카운트에서 PDF 로 저장한 거래명세서에 동선·기사 도장을 찍어 동선 차례로 묶습니다">📄 삼정 파일 도장찍기</button>'
+  +'<button class="btn" style="background:#7c3aed;color:#fff" onclick="ecPickOpen()" title="이카운트에서 PDF 로 저장한 거래명세서를 지금 광일 거래명세표 양식으로 다시 그리고, 도장찍기와 똑같이 동선·기사 도장을 찍어 동선 차례로 묶습니다 — 공급자가 광일이면 «광일 파일 도장찍기», 삼정이면 «삼정 파일 도장찍기» 와 같은 방법으로 동선을 맞춥니다">🔁 이카운트 → 광일 양식 도장찍기</button>'
+  +(window.ECO&&ECO.out?'<button class="btn" style="background:#7c3aed;color:#fff" onclick="ecDown()" title="방금 만든 광일 양식 묶음을 다시 내려받습니다">⬇ 광일 양식 — '+esc(ECO.name)+'</button>':'')
   +'<button class="btn" style="background:#0f8a5f;color:#fff" onclick="msbPickOpen(1)" title="직접 받은 PDF 에서 지난 묶기에 없던 전표(새 것·바뀐 것)만 도장 찍습니다">➕ 광일 추가분만 도장찍기</button>'
   +'<button class="btn" style="background:#5b6b7c;color:#fff" onclick="msbPickOpen(0,1)" title="직접 받은 PDF 로 보고 장 + 동선별 표지만">📑 광일 보고서만</button>'
   +(MSB.out?'<button class="btn" onclick="msbDown()">⬇ 다시 내려받기 — '+esc(MSB.outName)+'</button>':'')+msbWrBadge()
