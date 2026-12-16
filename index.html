@@ -283,6 +283,14 @@ button,select,input{font-family:inherit}
 .jpnm .tg em.tm{background:#fff1e0;color:#b3560f;border-color:#f2c99a}
 .erpdot{display:inline-block;font-style:normal;color:#e02020;font-size:13px;line-height:1;
  margin-right:3px;vertical-align:1px;text-shadow:0 0 1px rgba(224,32,32,.5)}
+.rpnm .erpdot{font-size:17px;vertical-align:-1px;margin-right:4px}   /* 보고서처럼 — ERP수시 ● 크게 (2026-12-16 강현아님 «웹에 보고서에도») */
+/* 출고정지 말풍선 — 거래처 이름 밑 (2026-12-16 강현아님 «보고서에 이거 없애고 밑의 동선별 내역에 말풍선을 붙여줘») */
+.holdbub{display:inline-block!important;align-self:flex-start;position:relative;margin:7px 0 3px!important;padding:2px 9px;border-radius:10px;background:#c0392b;color:#fff!important;
+ font-size:12px!important;font-weight:800;line-height:1.55;letter-spacing:-.2px;white-space:nowrap;font-style:normal;text-decoration:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.holdbub:before{content:'';position:absolute;left:14px;top:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:6px solid #c0392b}
+/* 그날 부른 차 — 품목·개수 칸 (상자 .dcard 의 span·b 가 블록·작은 회색이라 되돌림, 2026-12-16) */
+.dcard .ycdit span,.dcard .ycdit b{display:inline;margin:0;letter-spacing:0;font-size:inherit}
+.dcard .ycdit span{color:inherit}.dcard .ycdit b{font-weight:900;color:#172433}.dcard .ycdit .yit{white-space:nowrap}
 .t35tag{display:inline-block;font-style:normal;background:#fdecea;color:#c0392b;border:1px solid #f3b7ae;
  border-radius:4px;padding:0 5px;margin-right:4px;font-size:10px;font-weight:900;line-height:1.5;vertical-align:1px;letter-spacing:-.3px}
 .jdtag{display:inline-block;font-style:normal;background:#eef7ee;color:#1f7a3d;border:1px solid #b8ddc2;
@@ -2206,7 +2214,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261216a';
+const APPVER='20261216c';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -5093,7 +5101,7 @@ function nbRow(o,j){
  return '<div id="hit'+o.i+'" class="ritem'+(ST[o.i]==='done'?' dn':'')+addCls(o)+'">'
   +'<b onclick="event.stopPropagation();srchGo('+o.i+')">'+(j+1)+'</b>'
   +'<div class="rtx" onclick="event.stopPropagation();srchGo('+o.i+')" title="'+(o.n+(ad?' — '+ad:'')).replace(/"/g,'&quot;')+'">'
-   +'<u>'+t35Tag(o)+addTag(o)+tmTag(o)+erTag(o)+erpTag(o)+jdTag(o)+sjTag(o)+o.n+'</u>'
+   +'<u>'+t35Tag(o)+addTag(o)+tmTag(o)+erTag(o)+erpTag(o)+jdTag(o)+sjTag(o)+o.n+'</u>'+holdBub(o)
    +(ad?'<span class="radd'+(A.memo?' rgo':'')+'">'+(A.memo?'\u25B6 ':'')+ad+'</span>':'')+'</div>'
   +'<i>'+o.qty+'개</i>'
   +'<button class="chipbtn rt" title="동선 바꾸기 — 명세서 확인되면 동선으로 보내세요" onclick="event.stopPropagation();openBub(\'rt\','+o.i+')">\uD83D\uDEE3\uFE0F</button>'
@@ -5190,7 +5198,7 @@ function rpOverview(by,tl,today){let rows='';
     +'<td title="'+SLIP_TIP+'">'+(function(){const c=slipCnt(g.items);return c.n+'건'+(c.sj?'<small class="rpsjn">삼정 '+c.sj+'건</small>':'')})()+'</td><td title="품목 개수 '+g.q+'개">'+g.eq+'개</td>'
     +'<td'+(g.p>100?' class="rpred"':'')+'>'+(g.p==null?'':g.p+'%')+'</td>'
     +'<td class="rpo7">'+(g.ov?ycNote(g)+(g.cuto?'✂ 코스를 잘라 낸 쪽 — 한 차 더 필요':only1(x.id,(list[0]||{}).d||SEL)?'1차만 가는 동선 — 넘친 분량':'1차·2차에 못 싣는 분량'):g.blank&&/오전/.test(g.why||'')?'오전·일찍 — 2차로 못 줌':g.cf||g.t35?esc(g.why):g.cut?esc(g.cuts):g.cutr?'✂ 코스를 잘라 낸 쪽':g.trip==='2'?'2차':'')+'</td></tr>'})});
- return rpHold(today)+(rows?'<div class="dcard rpbox" style="cursor:default"><div class="rpovh">동선별 한눈에</div><div class="rpwrap"><table class="rptb rpov">'
+ return (rows?'<div class="dcard rpbox" style="cursor:default"><div class="rpovh">동선별 한눈에</div><div class="rpwrap"><table class="rptb rpov">'
   +'<colgroup><col style="width:168px"><col style="width:66px"><col style="width:96px"><col style="width:58px"><col style="width:64px"><col style="width:58px"><col></colgroup>'
   +'<tr><th>동선</th><th>차</th><th>기사</th><th>전표</th><th>의자 환산</th><th>적재</th><th>비고</th></tr>'+rows+'</table></div>'+rpSpare(today||[])+'</div>':'')}
 /* 동선 하나 — 색 띠 + 회차 띠 + 번호 | 거래처 | 의자이름 | 개수 | 총계 | 바꾸기 */
@@ -5218,14 +5226,14 @@ function rpRoute(x,list,tl){if(!list||!list.length)return '';
     +'<button class="chipbtn tr" title="몇 차로 나갈지" onclick="event.stopPropagation();openBub(\'tr\','+o.i+')">'+(TRIP[o.key]?TRIP[o.key]+'차':'⏱')+'</button>'+drvTag(o);
    its.forEach(function(it,k){
     h+='<tr class="'+(k===0?'rptop':'rpsub')+dnc+'"'+(k===0?' id="hit'+o.i+'"':'')+'>';
-    if(k===0)h+='<td class="rpc1" rowspan="'+rs+'">'+no+'</td><td class="rpc2" rowspan="'+rs+'" onclick="event.stopPropagation();srchGo('+o.i+')"><div class="rpnm">'+t35Tag(o)+addTag(o)+tmTag(o)+erTag(o)+erpTag(o)+jdTag(o)+sjTag(o)+esc(o.n)+'</div>'
+    if(k===0)h+='<td class="rpc1" rowspan="'+rs+'">'+no+'</td><td class="rpc2" rowspan="'+rs+'" onclick="event.stopPropagation();srchGo('+o.i+')"><div class="rpnm">'+t35Tag(o)+addTag(o)+tmTag(o)+erTag(o)+erpTag(o)+jdTag(o)+sjTag(o)+esc(o.n)+'</div>'+holdBub(o)
      +(A.t?'<div class="rpad'+(A.memo?' rgo':'')+'">'+(A.memo?'▶ ':'')+esc(A.t)+'</div>':'')+(g.ov?ycRowTag(ycOf(g.ycM,o.n))+crsLeftTag(o,ycOf(g.ycM,o.n)):g.cf?crsRowTag(o):g.t35?t35RowTag(o):'')+'</td>';
     h+='<td class="rpc3'+(it.fee?' rpfee':'')+'">'+esc(it.p)+(it.s?' <i>'+esc(it.s)+'</i>':'')+'</td><td class="rpc4'+(it.fee?' rpfee':'')+'"'+(it.fee?' title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':'')+'>'+(it.fee?'('+it.q+')':it.q)+'</td>';
     if(k===0)h+='<td class="rpc5" rowspan="'+rs+'">'+o.qty+'개'+(function(){const e=Math.round(loadOfFor(o)*capBase(o.d));return e!==o.qty&&e>0?'<div class="rpsj" title="적재 계산에 쓰는 의자 환산 개수 — 60개가 1톤 한 차">환산 '+e+'개'+(o.sjmw?' ⚠':'')+'</div>':''})()+'</td><td class="rpc6" rowspan="'+rs+'" onclick="event.stopPropagation()">'+btn+'</td>';
     h+='</tr>'})})});
  return h+'</table></div></div>'}
 /* ===== 동선별 «📋 보고서처럼» 인쇄 — 묶음 보고(도장찍기 맨 앞 장)처럼 (2026-12-02 강현아님 «동선별에서 인쇄를 누르면 거래명세서 도장찍기처럼 보고서가 나오게») =====
-   화면에 보이는 표 그대로 종이에: 제목 띠 · 합계 한 줄 · 출고정지 · 동선별 한눈에 · 기사 전체·남는 기사 · 동선마다 표(번호·거래처·의자이름·개수·총계).
+   화면에 보이는 표 그대로 종이에: 제목 띠 · 합계 한 줄 · 동선별 한눈에(출고정지는 12/16 부터 동선 표 줄마다 말풍선) · 기사 전체·남는 기사 · 동선마다 표(번호·거래처·의자이름·개수·총계).
    «바꾸기» 칸·단추는 빼고 색은 그대로. ⋯ → 🖨️ 인쇄 · Ctrl+P · «🖨 보고서 인쇄» 단추 어느 쪽으로 눌러도 같다 */
 let RPP_ON=0,RPP_ST=null;
 const RPP_CSS='<style>#ycbprt .rpp,#ycbprt .rpp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#ycbprt .rpp{color:#000;font-size:12.5px;background:#fff}'
@@ -6563,22 +6571,23 @@ function ycbDayBox(D,pr){if(!/^\d{4}-\d\d-\d\d$/.test(String(D||'')))return '';
  YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(x,k){if(!x||!(x.n||x.reg||+x.fee))return;const sa=ycbSA(x);if(!sa)return;
   if(sa.s===D||(sa.a>=a0&&sa.a<=D))L.push({c:c,k:k,x:x,s:sa.s,a:sa.a})})});
  const cnt=function(rs){return rs.filter(function(r){return !r.x.link}).length};
- const box='<div class="dcard" style="border:1.5px solid #9dbdf0;background:#f5f9ff">',head='<b style="font-size:15px;color:#1e3f7a">🚚 '+mdw(D)+' 부른 차 '+cnt(L)+'대</b>';
+ const box='<div class="dcard" style="border:1.5px solid #9dbdf0;background:#f5f9ff">',head='<b style="font-size:19px;color:#1e3f7a">🚚 '+mdw(D)+' 부른 차 '+cnt(L)+'대</b>';   /* 글씨 크게 (2026-12-16 강현아님 «글씨 전체적으로 크게») */
  const scope='상차일 기준 — '+mdw(D)+' 상차 + 전날 상차해 '+(a0<D?mdw(a0)+'~'+mdw(D):mdw(D))+' 도착';
- if(!L.length)return box+head+' <span style="font-size:12px;color:#8b9aab">— '+scope+'인 차가 세 업체 내역에 없습니다</span></div>';
+ if(!L.length)return box+head+' <span style="font-size:14px;color:#8b9aab">— '+scope+'인 차가 세 업체 내역에 없습니다</span></div>';
  const per=YC_CO.map(function(c){const n=cnt(L.filter(function(r){return r.c===c}));return n?(YC_EMO[c]||'')+' '+ycShort(c)+' '+n+'대':''}).filter(Boolean).join(' · ');
  let fee=0;L.forEach(function(r){if(r.x.co!=='착불')fee+=(+r.x.fee||0)});
  const G={};L.forEach(function(r){const g=r.s+'|'+r.a;(G[g]=G[g]||[]).push(r)});
- let h=box+(pr?'':'<button class="btn g" style="float:right;padding:3px 10px;font-size:12px;margin-left:8px" onclick="ycbPrintDay(\''+D+'\')" title="이 칸만 A4 한 장으로 인쇄합니다">🖨️ 인쇄</button>')+head+' <span style="font-size:13px;color:#28457f;font-weight:700;margin-left:6px">'+per+'</span>'
-  +'<div style="font-size:12px;color:#5b6b7c;margin:3px 0 4px">'+scope+' · 같은 차로 묶은 줄은 한 대 · 운임 '+won(fee)+'원(부가세 별도)</div>'
-  +'<table style="width:100%;border-collapse:collapse;font-size:13px">';
+ let h=box+(pr?'':'<button class="btn g" style="float:right;padding:3px 10px;font-size:12px;margin-left:8px" onclick="ycbPrintDay(\''+D+'\')" title="이 칸만 A4 한 장으로 인쇄합니다">🖨️ 인쇄</button>')+head+' <span style="font-size:16px;color:#28457f;font-weight:700;margin-left:6px">'+per+'</span>'
+  +'<div style="font-size:14px;color:#5b6b7c;margin:4px 0 5px">'+scope+' · 같은 차로 묶은 줄은 한 대 · 운임 '+won(fee)+'원(부가세 별도)</div>'
+  +'<table style="width:100%;border-collapse:collapse;font-size:15.5px">';
  Object.keys(G).sort().forEach(function(g){const rs=G[g],s0=rs[0].s,a1=rs[0].a;
-  h+='<tr><td colspan="5" style="padding:7px 4px 3px;font-weight:800;color:#1e5bb8;border-top:1px solid #c7d7ee">'+(s0===a1?mdw(s0)+' 당착':mdw(s0)+' 상차 → '+mdw(a1)+' 도착')+' · '+cnt(rs)+'대</td></tr>';
+  h+='<tr><td colspan="6" style="padding:9px 4px 4px;font-weight:800;font-size:16.5px;color:#1e5bb8;border-top:1px solid #c7d7ee">'+(s0===a1?mdw(s0)+' 당착':mdw(s0)+' 상차 → '+mdw(a1)+' 도착')+' · '+cnt(rs)+'대</td></tr>';
   rs.sort(function(p,q){return YC_CO.indexOf(p.c)-YC_CO.indexOf(q.c)||p.k-q.k}).forEach(function(r){const x=r.x;
    h+='<tr><td style="padding:3px 4px;white-space:nowrap;width:1%">'+(YC_EMO[r.c]||'')+' '+esc(ycShort(r.c))+'</td>'
-    +'<td style="padding:3px 4px">'+(x.link?'<span style="color:#8b9aab">└ 같은 차 · </span>':'')+esc(String(x.n||'(거래처 빈칸)'))+'</td>'
-    +'<td style="padding:3px 4px;white-space:nowrap">'+esc(String(x.reg||''))+'</td>'
-    +'<td style="padding:3px 4px;white-space:nowrap">'+esc(String(x.tnm||x.tk||''))+'</td>'
+    +'<td style="padding:3px 4px">'+(x.link?'<span style="color:#8b9aab">└ 같은 차 · </span>':'')+esc(String(x.n||'(거래처 빈칸)'))+(function(){const b=ycbHoldBub(x);return b?' '+b:''})()+'</td>'
+    +'<td style="padding:4px 6px;white-space:nowrap;font-size:19px;font-weight:900;color:#172433">'+esc(String(x.reg||''))+'</td>'   /* 지역 크게 (2026-12-16) */
+    +'<td style="padding:4px 6px;white-space:nowrap;font-weight:700">'+esc(String(x.tnm||x.tk||''))+'</td>'
+    +'<td class="ycdit" style="padding:4px 6px;font-size:14.5px;line-height:1.45;color:#334155">'+(function(){try{return ycbItems(x,true)}catch(e){return ''}})()+'</td>'   /* 차종 옆 품목·개수 (2026-12-16 강현아님 «차종 옆에 의자 뭐뭐 몇개») */
     +'<td style="padding:3px 4px;white-space:nowrap;text-align:right">'+(x.co==='착불'?'착불':won(+x.fee||0))+'</td></tr>'})});
  return h+'</table></div>'}
 /* 그날 부른 차 — 이 칸만 인쇄 (2026-12-11 강현아님 «인쇄버튼해줘») */
@@ -7722,7 +7731,7 @@ function ycbBlock(co){
    const v=Math.round(pay*1.1);acc+=v;sum+=pay;
    const dd=(x.d===last)?'':md(x.d);last=x.d;
    h+='<tr'+(KKNO[k]?' class="nokk"':'')+'><td class="ycdc" style="white-space:nowrap" title="눌러서 날짜 바꾸기" onclick="ycbDateEdit(this,\''+co+'\','+k+')">'+kkqCk(co,k)+(dd||'<span class="ycdr">'+md(x.d)+'</span>')+'</td>'
-    +'<td><input value="'+String(x.n).replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'n\',this.value)" style="width:165px"></td>'
+    +'<td><input value="'+String(x.n).replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'n\',this.value)" style="width:165px">'+(function(){const b=ycbHoldBub(x);return b?'<div style="margin-top:1px">'+b+'</div>':''})()+'</td>'
     +'<td><input value="'+String(x.reg||'').replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'reg\',this.value)" style="width:74px" placeholder="지역"></td>'
     +(x.link?'<td class="lnk">↳ 위 줄과 <b>같은 차</b></td>'
      :'<td><select onchange="ycbSet(\''+co+'\','+k+',\'tk\',this.value)">'
@@ -8441,7 +8450,7 @@ async function msbBuild(bytes,groups,coversOnly){
   if(C.y-19-40<C.BOT)C.np();head2();let last=null;
   const bar=function(t,fill,color){const h=18;if(C.y-h-30<C.BOT){C.np();head2()}tBox(C.cv,X[0],C.y,X[X.length-1]-X[0],h,fill||BGH,LND,.9);let z=11;while(z>7&&tw(t,z)>X[X.length-1]-X[0]-16)z-=.3;tTxt(C.cv,[t],z,X[0]+4,C.y,X[X.length-1]-X[0]-8,h,'l',color||BLK);C.y-=h};
   rows.forEach(function(r){if(r.bar){last=r;bar(r.bar,r.fill,r.color);return}
-   const nL=brk(r.name,9.4,Wd[1]-8),sL=r.sub?brk(r.sub,7.8,Wd[1]-8):[];
+   const nL=brk(r.name,9.4,Wd[1]-8-(r.erp?11:0)),sL=r.sub?brk(r.sub,7.8,Wd[1]-8):[];   /* r.erp — 이름 앞 빨간 동그라미 자리 (2026-12-16) */
    /* 도장 글은 줄마다 들어가는 만큼 */
    const tg=[];let cur=[],cw=0;(r.tags||[]).forEach(function(t){const w=tw(t,7.4)+7;if(cur.length&&cw+w>Wd[1]-8){tg.push(cur);cur=[];cw=0}cur.push({t:t,w:w});cw+=w+3});if(cur.length)tg.push(cur);
    const hB=nL.length*11.6+tg.length*11.5+sL.length*9.6+(r.note?brk(r.note,7.8,Wd[1]-8).length*9.6:0)+6;
@@ -8453,7 +8462,7 @@ async function msbBuild(bytes,groups,coversOnly){
    const yt=C.y;
    tBox(C.cv,X[0],yt,Wd[0],h,r.fill);tTxt(C.cv,[String(r.no||'')],9,X[0],yt,Wd[0],h,'c',r.noc||null);
    tBox(C.cv,X[1],yt,Wd[1],h,r.fill);
-   {let yy=yt-(h-hB)/2-3;nL.forEach(function(l){C.cv.drawText(l,{x:X[1]+4,y:yy-9.2,size:9.4,font:font,color:BLK});yy-=11.6});
+   {let yy=yt-(h-hB)/2-3;nL.forEach(function(l,li){if(r.erp&&li===0)C.cv.drawEllipse({x:X[1]+8.3,y:yy-5.9,xScale:3.9,yScale:3.9,color:RED});C.cv.drawText(l,{x:X[1]+4+(r.erp?11:0),y:yy-9.2,size:9.4,font:font,color:BLK});yy-=11.6});
     tg.forEach(function(ln){let fx=X[1]+4;ln.forEach(function(t){C.cv.drawRectangle({x:fx,y:yy-9.8,width:t.w,height:9.6,borderColor:RED,borderWidth:.7});C.cv.drawText(t.t,{x:fx+3.5,y:yy-7.6,size:7.4,font:font,color:RED});fx+=t.w+3});yy-=11.5});
     sL.forEach(function(l){C.cv.drawText(l,{x:X[1]+4,y:yy-7.6,size:7.8,font:font,color:GRY});yy-=9.6});
     if(r.note)brk(r.note,7.8,Wd[1]-8).forEach(function(l){C.cv.drawText(l,{x:X[1]+4,y:yy-7.6,size:7.8,font:font,color:RED});yy-=9.6})}
@@ -8526,7 +8535,7 @@ async function msbBuild(bytes,groups,coversOnly){
  const nsRow=function(z,cover){const o=z.o;let ad='';if(cover){try{const DD=destOf(o)||{};ad=o.dst||(DD.src==='적요'?DD.t:'')||ADDR[o.n]||''}catch(e){ad=String(o.dst||'')}}
   const m={},od=[];kwIts(o).forEach(function(it){const n=itNm(String(it.p||'').trim());if(!n)return;if(!(n in m)){m[n]=0;od.push(n)}m[n]+=(+it.q||0)});
   const its=od.map(function(n){return {p:n,q:m[n]||'',c:NSC}}).concat(sjHas(o)?sjItL(o,null,true):[]);
-  return {no:'없음',noc:z.w.x?NSC:RED,name:o.n,tags:[z.w.why],sub:ad,items:its.length?its:[{p:'(품목 없음)',q:''}],tot:kwQ(o),totx:sjHas(o)?'+삼정 '+sjQ(o)+'개분':'',totc:SJB,fill:NSF,amt:''}};
+  return {no:'없음',noc:z.w.x?NSC:RED,erp:o&&o.erp?1:0,name:o.n,tags:[z.w.why],sub:ad,items:its.length?its:[{p:'(품목 없음)',q:''}],tot:kwQ(o),totx:sjHas(o)?'+삼정 '+sjQ(o)+'개분':'',totc:SJB,fill:NSF,amt:''}};
  /* 그 주문이 실린 차 — «3동선(김포·일산·파주) 김태용» */
  const ordTk=function(o){const TL=groups.tripLoad||{},TO=groups.tripOrds||{};
   for(const k of Object.keys(TO)){if(k.indexOf(o.d+'§')!==0||TO[k].indexOf(o)<0)continue;const p=k.split('§'),dv=Object.keys(TL[k]||{}).filter(function(x){return x&&x.indexOf('용차')!==0}).join('·');
@@ -8660,12 +8669,15 @@ async function msbBuild(bytes,groups,coversOnly){
      tGrid(C,LM,[118,122,TWD-314,74],['동선 · 까닭 · 분량','거래처','품목','공급가 · 용차'],rows,{hc:rgb(.72,.12,.1)})}
     const ex=[];if(LP.free.length)ex.push('짐 없는 기사 '+LP.free.join('·'));if(LP.one.length)ex.push('2차 없는 기사 '+LP.one.join(' · '));if(LP.idle.length)ex.push('실린 것이 없는 차 '+LP.idle.join(' · '));
     }}
+  /* 거래처 앞 빨간 동그라미 풀이 (2026-12-16 강현아님 «프린트시에도 거래처 옆에 erp 수시집은 빨간 동그라미 표시해») */
+  if(groups.some(function(g){return (g.units||[]).some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})})){if(C.y-18<C.BOT)C.np();
+   C.cv.drawEllipse({x:LM+4,y:C.y-8.2,xScale:3.9,yScale:3.9,color:RED});C.cv.drawText('= ERP수시 거래처 (이름 앞 빨간 동그라미) — 거래명세서 지참 / 대금 수령 주의',{x:LM+11,y:C.y-11,size:9,font:font,color:RED});C.y-=17}
   /* 동선마다 표 — 거래처 · 의자이름 · 개수 · 총계 */
   groups.forEach(function(g){const r=RID[g.id]&&g.id!=='jn',D=(g.units[0]||{}).date||d0,col=hex(msbCL(g.id)),tks=r?tTks(g):[0],more=r?tSjMore(g.id,D,tCov(g)):[],h2=r&&(tks.length>1||tks[0]!==1||more.length>0),rows=[];let no=0,gq=more.reduce(function(a,b){return a+b.q},0),gn=more.reduce(function(a,b){return a+b.nq},0);
    tks.forEach(function(t){const us=r?g.units.filter(function(u){return msbTk(u)===t}):g.units,p=r?tPct(g,us,t,D):null,Z=r?tSj(g.id,us,t,D):null;if(Z){gq+=Z.q;gn+=Z.nq}
     if(r)rows.push({bar:(t===99?'초과분 ('+ycBar(ycUs(us,g.id)).replace(' 보내야 함','')+')':(h2?msbRL(g.id)+'-'+msbTkL(t):msbRL(g.id))+'   '+(tDrv(us)||'기사 빈칸'))+'   ·   '+us.length+'건'+tNsN(Z)+(Z&&Z.only.length?' + 삼정만 '+Z.only.length+'곳':'')+'   ·   의자 '+S.nq(us)+'개'+tEq(Z,S.nq(us),us)+tNs(Z)+(Z&&Z.q?' + 삼정 가구 '+Z.q+'개분':'')+(p==null?'':'   ·   적재 '+p+'%'),fill:t===99?rgb(1,.92,.91):BGH,color:t===99?RED:BLK});
     const m={},od=[];us.forEach(function(u){const k=u.n+(u.jik?' [직납]':'')+(g.id==='un'&&u.why?' ('+u.why+')':'');if(!m[k]){m[k]=[];od.push(k)}m[k].push(u)});
-    od.forEach(function(k){const L=m[k],sx=Z?tMix(Z,L):null;no++;rows.push({no:no,name:k+(L.length>1?'  ('+L.length+'장)':''),tags:t===99?ycTg(L,g.id):null,items:tItems(L).concat(sx?sx.items:[]),tot:S.nq(L),totx:sx?'+삼정 '+sx.q+'개분':'',totc:SJB})});
+    od.forEach(function(k){const L=m[k],sx=Z?tMix(Z,L):null;no++;rows.push({no:no,erp:L.some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})?1:0,name:k+(L.length>1?'  ('+L.length+'장)':''),tags:t===99?ycTg(L,g.id):null,items:tItems(L).concat(sx?sx.items:[]),tot:S.nq(L),totx:sx?'+삼정 '+sx.q+'개분':'',totc:SJB})});
     if(Z){Z.ns.forEach(function(z){rows.push(nsRow(z,false))});Z.only.forEach(function(o){rows.push(sjRow(o,false))})}});   /* 전표 없는 곳 · 삼정만 가는 곳 — 그 차 줄 맨 뒤에 */
    more.forEach(function(b){rows.push({bar:sjBar(g.id,b),fill:b.os.length?SJF:NSF,color:BLK});moreRows(b,false).forEach(function(x){rows.push(x)})});
    if(C.y-90<C.BOT)C.np();
@@ -8729,11 +8741,12 @@ async function msbBuild(bytes,groups,coversOnly){
    let notes='';try{notes=mnNotes((o&&o.n)||u.n).map(function(z){return z.note}).filter(Boolean).join(' / ')}catch(e){}
    const fl=(u.moved?[md(u.moved)+' 이미 찍음']:[]).concat(u.jik&&rt9&&!coversOnly?['전표는 보고서 뒤 직납 묶음']:[],u.noms?['명세표 주지마세요']:[],u.sd&&u.sd===u.date&&u.od!==u.date?[md(u.od)+' 전표']:[],u.flags||[],r&&g.id!=='jn'&&msbTk(u)===99?ycTg([u],g.id):[]);
    const sx9=_Z?tMix(_Z,[u]):null;
-   rows.push({no:i+1,name:(g.id==='fo'?'['+(u.fw||'전표o')+'] ':'')+(g.id==='jn'?'['+msbRL(u.g)+'] ':'')+u.n+(u.est?' (추정)':'')+(u.jik?' [직납]':'')+(u.early?' ['+u.early+']':''),
+   rows.push({no:i+1,erp:(u.flags||[]).indexOf('ERP수시')>=0?1:0,name:(g.id==='fo'?'['+(u.fw||'전표o')+'] ':'')+(g.id==='jn'?'['+msbRL(u.g)+'] ':'')+u.n+(u.est?' (추정)':'')+(u.jik?' [직납]':'')+(u.early?' ['+u.early+']':''),
     tags:fl,sub:addr+(g.id==='un'&&u.why?(addr?'  ':'')+'— '+u.why:''),note:notes?'주의: '+notes:'',items:tItems([u]).concat(sx9?sx9.items:[]),tot:u.qty||0,totx:sx9?'+삼정 '+sx9.q+'개분':'',totc:SJB,amt:u.tot!=null?won(u.tot):''})});
   sjFl();
   more9.forEach(function(b){rows.push({bar:sjBar(g.id,b)+(b.os.length?'   ·   전표는 삼정 묶음':''),fill:b.os.length?SJF:NSF,color:BLK});moreRows(b,true).forEach(function(x){rows.push(x)})});
   tSlips(C,30,[26,176,W-60-26-176-40-56-66,40,56,66],['번호','거래처','의자이름','개수','총계','금액'],rows,{hc:LND});
+  if(rows.some(function(r9){return r9&&r9.erp})){if(C.y-16<C.BOT)C.np();C.cv.drawEllipse({x:36,y:C.y-8,xScale:3.4,yScale:3.4,color:RED});C.cv.drawText('= ERP수시 거래처 (이름 앞 빨간 동그라미) — 거래명세서 지참 / 대금 수령 주의',{x:43,y:C.y-11,size:8.5,font:font,color:RED});C.y-=12}   /* 2026-12-16 */
   {const jk9=rt9&&!coversOnly?g.units.filter(function(u){return u.jik}):[],jp9=jk9.reduce(function(a,u){return a+u.pages.length},0);
    if(jk9.length){if(C.y-16<C.BOT)C.np();C.cv.drawText('* 직납 '+jk9.length+'건('+jp9+'장)의 전표는 보고서 바로 뒤 직납 묶음에 있습니다 — 이 표지 뒤에는 '+(np-jp9)+'장',{x:32,y:C.y-11,size:8.5,font:font,color:BLU});C.y-=12}}
   if(nn9){if(C.y-16<C.BOT)C.np();C.cv.drawText('* 번호 칸 «없음» = 이 차에 실리지만 이 묶음에 전표가 없는 곳 (까닭은 거래처 밑 빨간 글)',{x:32,y:C.y-11,size:8.5,font:font,color:NSC});C.y-=12}
@@ -10058,7 +10071,19 @@ let MNHC={src:null,m:{},m2:{}};
 function mnHold(n){const H=(SJN.hold||{}).rows||[];if(!H.length||!n)return null;
  if(MNHC.src!==H){const m={},m2={};H.forEach(function(r){if(!r||!r.n)return;m[String(r.n).replace(/\s/g,'')]=r;const k=mnNm(r.n);if(k&&!m2[k])m2[k]=r});MNHC={src:H,m:m,m2:m2}}
  return MNHC.m[String(n).replace(/\s/g,'')]||MNHC.m2[mnNm(n)]||null}
-/* 동선별 «보고서처럼» 화면 맨 위 — 그날 전표 가운데 출고정지 명단 업체 */
+/* 출고정지 말풍선 — 동선 표·배차 필요 줄의 거래처 이름 밑 (2026-12-16 강현아님 «보고서에 이거 없애고 밑의 동선별 내역에 말풍선을 붙여줘»).
+   명단(board 13)은 처음 부를 때 받아 오고 받으면 다시 그린다 — 맨 위 상자(rpHold)가 하던 일 */
+/* 용차내역서 줄 — 오늘 이후 날짜만, 합친 거래처(ns)는 하나라도 걸리면 (2026-12-16 강현아님 «달아줘») */
+function ycbHoldBub(x){try{if(!x||!x.n||String(x.d||'')<mnToday())return '';
+  const ns=(Array.isArray(x.ns)&&x.ns.length)?x.ns:[x.n];
+  for(let i=0;i<ns.length;i++){const b=holdBub({n:ns[i]});if(b)return b}
+  return ''}catch(e){return ''}}
+function holdBub(o){try{if(!o||!o.n)return '';
+  if(!SJN._loaded){SJN._loaded=1;sjnLoad().then(function(){SJN._loaded=1;render()})}
+  const h=mnHold(o.n);if(!h)return '';
+  return '<span class="holdbub" title="두 달 넘은 미수 — 출고정지 명단'+(SJN.hold&&SJN.hold.at?' '+esc(SJN.hold.at):'')+'">⛔ 출고정지'+(h.s?' · 미수 '+won(h.s)+'원':'')+'</span>'
+ }catch(e){return ''}}
+/* 동선별 «보고서처럼» 화면 맨 위 — 그날 전표 가운데 출고정지 명단 업체 (12/16 부터 안 씀 — 줄마다 말풍선 holdBub) */
 function rpHold(today){try{
   if(!SJN._loaded){SJN._loaded=1;sjnLoad().then(function(){SJN._loaded=1;render()})}
   const seen={},L=[];(today||[]).forEach(function(o){if(!o||ST[o.i]==='del'||seen[o.n])return;const h=mnHold(o.n);if(!h)return;seen[o.n]=1;const r=ASSIGN[o.i];
