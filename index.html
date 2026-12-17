@@ -147,7 +147,7 @@ button,select,input{font-family:inherit}
 .items li.itxoff{opacity:.5}
 .items li.itxoff>span,.items li.itxoff>b{text-decoration:line-through}
 .items li.itxoff .itxb{color:#c9761a}
-.items li .itxtag{color:#c9761a;font-weight:800;text-decoration:none;display:inline-block}
+.items li .itxtag{color:#c9761a;font-weight:800;text-decoration:none;display:inline-block}.itxtag.ptag{color:#7a5d12}
 .cdrv{display:flex;align-items:center;gap:7px;margin-top:8px;background:#f5f8fb;border-radius:9px;padding:6px 10px}
 .cdrv span{font-size:11px;font-weight:800;color:#8b9aab}
 .cdrv select{flex:1;padding:6px 8px;border:1px solid #dde5ee;border-radius:7px;font-size:12.5px;font-weight:700;background:#fff}
@@ -1014,6 +1014,7 @@ b.sjma{font-size:27px;font-weight:900;color:#33475c}
 .rptb .rpc6 em{font-size:10.5px;padding:1px 5px;margin:1px;display:inline-block;vertical-align:middle;white-space:nowrap}
 .rpbox .rpred{color:#d92d20!important;font-weight:800}
 .rptb td.rpfee{color:#a3afbd;font-weight:600}
+.rppt{color:#7a5d12}.rpptg{display:inline-block;font-style:normal!important;font-size:10.5px;font-weight:800;color:#7a5d12;border:1px solid #dcc78f;background:#fbf6e6;border-radius:4px;padding:0 4px;margin-left:4px;line-height:1.35}.ptq{color:#7a5d12;font-weight:700}
 .rptb .rpwhy{font-size:12px;font-weight:700;color:#b45309}
 .rpbox .rpyc{font-weight:800;color:#0f5f37!important;font-size:inherit}.rpbox .rpyc.no{color:#b42318!important;text-decoration:underline}
 /* 동선별 한눈에 비고 — 용차 거래처를 누르면 아래 그 거래처 줄로 (2026-12-15 강현아님 «비고에 용차를 누르면 그 거래처껄로 이동하게») */
@@ -1923,6 +1924,20 @@ const NEWTRIP_D='2026-11-24';
 const OUT_D0='2026-11-25';   /* «N일출고» 적요로 날짜를 옮기는 것은 이 날 출고분부터 (지난 배차·월별현황은 그대로) */
 /* 실을 짐이 아닌 줄 — 적재(대분)에서 뺀다. «설계시추가 [5단>>6단으로수정] 24» 가 0.4대분으로 잡히던 것 (2026-11-23) */
 const NOLOAD_RE=/설계시추가|수출박스비용|반품비|출장비|설치비|운임|운반비|택배비|배송비|퀵비|박스비|용차비|스티커|샘플칩|카다로그|카달로그/;
+/* 부품 — 배차 개수·적재에 안 넣는다 (2026-12-16 강현아님 «배차 적재시 부품수량은 잡지 말아야지 중심봉이런거 부품» · «왕팔 좌우 이런거는 부품이라 개수세지마»).
+   ① «…만» 으로 끝나는 부품 이름(중심봉만·등판만·오발만·다리만·캡만…)  ② 이름 앞부분(/ ( , 또는 «-한글» 앞)이 부품(캐스타·볼트·팔걸이(조)·왕팔…)
+   ③ «왕팔 좌우»·«좌우 1조» 같은 짝 부품  ④ A/S 줄 — «의자» 가 든 줄(A/S 한 의자 가져다주세요)은 빼고.
+   «진찰용B형/링사발»·«챠밍팔무/조절링»·«장수메쉬B형대(검사출)-코지오발» 처럼 뒤에 붙은 것은 의자 옵션이라 부품 아님. 삼정 품목은 안 봄.
+   12/1~12/16 자료로 맞춰 봄 — 12/8 «광일왕팔 좌우세트 68조» 가 의자 68개, 12/16 «매직로라등판만» 60개가 의자 30개분으로 잡혔었다 */
+const PART_D='2026-12-17',JIN3_D='2026-12-17',
+ PART_ONLY_RE=/(중심봉|가스\s*실린더|실린더|캐스타|캐스터|바퀴|발굽|오발|사발|조절링|발통|팔걸이|조절팔|왕팔|좌판|등판|상부|하부|방석|머리집|머리|헤드레스트|브라켓|클러치|연결대|볼트|너트|나사|마개|스펀지|덮개|커버|카바|패드|럭킹|틸트|레버|다리|원단|레자|메쉬|사출|캡)\s*만(?!들|원|큼|족|약|나|남)/,
+ PART_NM_RE=/중심봉|실린더|캐스타|캐스터|발굽|사발|오발|다리|조절링|발통|전선캡|다리캡|오발캡|마감캡|마스터키|장키|방지봉|볼트|너트|나사|브라켓|클러치|연결대|마개|스펀지|덮개|패킹|부품|부속|SUB-?ASSY|팔걸이|왕팔|등판|좌판/i,
+ PART_LR_RE=/(왕팔|팔)\s*\(?\s*좌우|좌우\s*(세트|셋트|\d*\s*조)/;
+function partIt(it,d){if(!it||!(d&&String(d)>=PART_D)||sjItem(it))return false;const p=String(it.p||'');if(!p)return false;
+ return PART_ONLY_RE.test(p)||PART_LR_RE.test(p)||PART_NM_RE.test(p.replace(/A\/S/gi,'AS').split(/[\/(,]|-(?=\s*[가-힣])/)[0])||(/A\/S/i.test(p)&&!/의자/.test(p))}
+/* 묶음(PDF) 전표 하나의 부품 개수 — 거래명세표 품목 줄에서 (2026-12-16 «거기서도 빼기»). 같은 거래처 전표 여러 장이 배차 전표 하나에 붙기도 해서 배차 쪽 값을 빼지 않고 그 장의 줄로 센다 */
+function uPartQ(u){if(!u||!(u.date&&String(u.date)>=PART_D))return 0;return (u.its||[]).reduce(function(a,x){return a+(x&&partIt({p:x.p,s:x.s},u.date)?(+x.q||0):0)},0)}
+function uChQ(u){const q=+(u&&u.qty)||0,p=uPartQ(u);return q>0&&p>0?Math.max(0,q-p):q}
 /* 개수에서도 빼는 줄 — 설치비·운임 같은 돈 줄 (2026-12-01 강현아님). 12/2 전표부터. 스티커·샘플칩·카다로그는 물건이라 개수에는 둔다 */
 const FEE_RE=/설계시추가|수출박스비용|반품비|출장비|설치비|운임|운반비|택배비|배송비|퀵비|박스비|용차비|화물비/,QTYFEE_D='2026-12-02';
 /* 초과분을 용차로 뺄 수 있는 기준 — 초과분 공급가(삼정 포함)가 이 금액을 넘어야 (2026-12-02 강현아님) */
@@ -2297,7 +2312,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261216h';
+const APPVER='20261217a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2830,7 +2845,12 @@ function capOfIt0(it,d){
    const per=Math.max(1,Math.floor(1600/W)*Math.floor(4000/D),Math.floor(1600/D)*Math.floor(4000/W));
    return {c:Math.min(per*SJ_SEMI_LY,300),l:'삼정 반조립 상판 '+W+'×'+D+' · '+SJ_SEMI_LY+'단'}}
   return {c:24,l:'삼정 반조립(사이즈 없음) · 1톤 24개'}}
- const r=capOf(n);
+ /* 진찰용 — 3개 = 의자 1개, C형만 6개 = 1개 (2026-12-16 강현아님 «진찰용은 3개가 의자1개로» · «C형은 6개 그대로»).
+    «진찰용B형/링사발»·«진찰용C형/…/250m검정중심봉» 처럼 옵션에 부품 이름이 붙어 부품 칸(한 차 400개)으로 세던 것도 여기로 */
+ if(d&&String(d)>=JIN3_D&&/진찰용/.test(n)&&!sjItem(it)){const c6=/진찰용\s*C/i.test(n);return {c:capBase(d)*(c6?6:3),l:c6?'진찰용 C형 — 6개 = 의자 1개':'진찰용 — 3개 = 의자 1개 (C형은 6개)',id:'jinC'}}
+ let r=capOf(n);
+ /* «챠밍팔무/조절링»·«A/S 한 의자» 처럼 옵션·글귀에 부품 이름이 들어 부품 칸(한 차 400개)으로 세던 의자 — 부품(partIt)이 아니면 / 앞 이름으로 (2026-12-17 전표부터) */
+ if(r.id==='part'&&d&&String(d)>=PART_D&&!sjItem(it)&&!partIt(it,d)&&n.indexOf('/')>0){const r2=capOf(n.split('/')[0]);if(r2&&r2.id!=='part')r=r2}
  if(d&&String(d)>=CHAIR60_D){
   if(String(d)>=CHRATIO_D){
    if(r.id==='half')return {c:capBase(d)*2,l:'절반수량 (루트·매틱·매직·시소) — 2개 = 의자 1개',id:r.id};   /* 처음엔 루트·신형매틱로라만 → 같은 날 «다른 매틱·매직·시소도 같이» */
@@ -3021,12 +3041,13 @@ function sjItem(it){
 }
 function isSJ(o){return (o.items||[]).some(sjItem)}
 /* 2026-10-13 수량을 '의자 N · 삼정 N' 으로 나눠 보여준다 (사용자: "25개가 의자 몇개 삼정 몇개 이런식으로") */
-function qtySplit(o){let ch=0,sj=0;(o.items||[]).forEach(function(it){if(!it||it.x||feeIt(it,o.d))return;const q=+it.q||0;if(sjItem(it))sj+=q;else ch+=q});
+function qtySplit(o){let ch=0,sj=0;(o.items||[]).forEach(function(it){if(!it||it.x||feeIt(it,o.d)||partIt(it,o.d))return;const q=+it.q||0;if(sjItem(it))sj+=q;else ch+=q});
  if(!ch&&!sj)ch=+o.qty||0;return {ch:ch,sj:sj}}
 function qtyTxt(o){const s=qtySplit(o);const b='<span class="sjq" style="cursor:pointer" title="누르면 삼정 품목이 보여요" onclick="sjPop('+(o.i!=null?o.i:-1)+',event)">삼정 '+s.sj+sjmChip(o)+'</span>';
  /* 개수를 누르면 품목 내역 거품 — 카드는 안 접힌다 (2026-11-18 강현아님) */
  const c='<span class="sjq" style="cursor:pointer;color:inherit" title="누르면 품목 내역이 보여요" onclick="itPop('+(o.i!=null?o.i:-1)+',event)">';
- if(s.sj&&s.ch)return c+'의자 '+s.ch+'</span> · '+b;if(s.sj)return b;return c+s.ch+'<small>개</small></span>'}
+ const pq=o.qp?' <small class="ptq" title="부품 — 개수·적재에 안 넣습니다">+부품 '+o.qp+'</small>':'';   /* 부품 (2026-12-16) */
+ if(s.sj&&s.ch)return c+'의자 '+s.ch+'</span> · '+b+pq;if(s.sj)return b+pq;return c+s.ch+'<small>개</small></span>'+pq}
 /* 「삼정 N」 딱지 → 삼정 품목 거품 (2026-11-17 강현아님 «접지 말고 내역이 보이게») */
 function sjPop(i,ev){if(ev){ev.stopPropagation();ev.preventDefault()}
  const o=(typeof ORDERS!=='undefined'?ORDERS:[]).filter(function(x){return x&&x.i===i})[0];if(!o)return;
@@ -3049,8 +3070,8 @@ function itPop(i,ev){if(ev){ev.stopPropagation();ev.preventDefault()}
  let el=document.getElementById('sjpop');if(el)el.remove();
  el=document.createElement('div');el.id='sjpop';
  el.style.cssText='position:fixed;z-index:9999;background:#fff;border:1.5px solid #0f5f37;border-radius:10px;box-shadow:0 10px 26px rgba(15,25,40,.28);padding:10px 12px;max-width:380px;max-height:320px;overflow:auto;font-size:12.5px;line-height:1.5';
- el.innerHTML='<b style="color:#0f5f37">품목 — '+esc(o.n)+' <span style="color:#8b9aab;font-weight:600">'+(+o.qty||0)+'개</span></b>'+panelNote(L)+'<div style="margin-top:5px">'
-  +(L.length?L.map(function(it){return (sjItem(it)?'<span style="color:#c2410c;font-weight:700">[삼정]</span> ':'')+esc(String(it.p||''))+(it.s?' <span style="color:#8b9aab">'+esc(String(it.s))+'</span>':'')+' <b>×'+(+it.q||0)+'</b>'}).join('<br>'):'(품목 내역이 없는 전표 — 수량 '+(+o.qty||0)+'개)')
+ el.innerHTML='<b style="color:#0f5f37">품목 — '+esc(o.n)+' <span style="color:#8b9aab;font-weight:600">'+(+o.qty||0)+'개</span>'+(o.qp?' <span class="ptq">+부품 '+o.qp+'</span>':'')+'</b>'+panelNote(L)+'<div style="margin-top:5px">'
+  +(L.length?L.map(function(it){return (sjItem(it)?'<span style="color:#c2410c;font-weight:700">[삼정]</span> ':'')+(partIt(it,o.d)?'<span class="ptq">[부품]</span> ':'')+esc(String(it.p||''))+(it.s?' <span style="color:#8b9aab">'+esc(String(it.s))+'</span>':'')+' <b>×'+(+it.q||0)+'</b>'}).join('<br>'):'(품목 내역이 없는 전표 — 수량 '+(+o.qty||0)+'개)')
   +'</div><div style="margin-top:5px;color:#8b9aab;font-size:11px">다른 곳을 누르면 닫혀요</div>';
  document.body.appendChild(el);
  const _z=uiZ(),x=Math.max(8,Math.min(((ev&&ev.clientX)||120)/_z,window.innerWidth/_z-400)),y=Math.max(8,Math.min(((ev&&ev.clientY)||120)/_z+12,window.innerHeight/_z-el.offsetHeight-12));   /* 화면 축소분 (2026-11-20) */
@@ -3547,7 +3568,8 @@ function build(fresh){
   o.items.forEach(function(it){it.x=ITX[itxKey(o,it)]?1:0});
   const use=o.items.filter(function(it){return !it.x});
   o.nx=o.items.length-use.length;
-  o.qty=use.reduce((a,b)=>a+(feeIt(b,o.d)?0:b.q),0);const ldI=String(o.d)>=NEWTRIP_D?use.filter(function(it){return !NOLOAD_RE.test(String(it.p||''))}):use;
+  o.qp=use.reduce(function(a,b){return a+(!feeIt(b,o.d)&&partIt(b,o.d)?(+b.q||0):0)},0);   /* 부품 개수 — 개수·적재에서 뺌 (2026-12-16) */
+  o.qty=use.reduce((a,b)=>a+(feeIt(b,o.d)||partIt(b,o.d)?0:b.q),0);const ldI=String(o.d)>=NEWTRIP_D?use.filter(function(it){return !NOLOAD_RE.test(String(it.p||''))&&!partIt(it,o.d)}):use;
   o.load=loadOf({items:ldI},o.d);
   o.loadY=String(o.d)>=CAP_BASE_D?loadOf({items:ldI}):o.load;   /* 용차·합바 계산은 60개 기준 그대로 (2026-11-24) */
   {const J=jgOf(ldI);o.jgM=J.m;o.jgN=J.n;o.jgL=J.L;if(J.m>0)o.loadY=Math.max(0,o.loadY-J.ld)+J.m*2.3/4.48}   /* 장의자는 짐칸 길이로 (2026-12-11 유성가구 누비장의자 33개 = 5톤초장축) */
@@ -3756,7 +3778,8 @@ function drawWx(){
 /* 동선별 화면의 녹색 줄에서 기사 바꾸기
    · 그 동선 전체면 동선 담당 기사(CAR)를 교체
    · 회차 분할 등 일부만이면 해당 건들만 개별 지정(DRVOV) */
-function grpWhole(rid,ids,cur){const all=ORDERS.filter(function(o){return o.d===SEL&&ASSIGN[o.i]===rid&&ST[o.i]!=='del'});if((ids||[]).some(function(i){return ORDERS[i]&&t35Auto(ORDERS[i])}))return false;   /* 3.5톤에 저절로 실린 묶음 — 그 전표들만 바꾼다 (2026-12-10) */
+function grpWhole(rid,ids,cur){if(String(cur||'')==='__NX')return false;   /* 넘친 짐 차 — 그 전표들만 (2026-12-17) */
+ const all=ORDERS.filter(function(o){return o.d===SEL&&ASSIGN[o.i]===rid&&ST[o.i]!=='del'});if((ids||[]).some(function(i){return ORDERS[i]&&t35Auto(ORDERS[i])}))return false;   /* 3.5톤에 저절로 실린 묶음 — 그 전표들만 바꾼다 (2026-12-10) */
  return ids.length>=all.length||!CAR[rid]||String(cur||'')===String(CAR[rid]||'')}
 /* (2026-12-09) 그 동선 기사가 맡은 묶음(1차·2차 어느 띠든)이거나 동선 전체거나 동선 기사가 빈칸이면 동선 담당 기사(CAR)를 바꾼다 — 고른 기사가 그날 다른 동선을 맡고 있으면 서로 맞바꿈(rtDrvSwap)
    · 남의 차(2차 받은 기사·코스 싣기 등)가 맡은 묶음이면 전처럼 그 건들만 개별 지정(DRVOV)
@@ -3801,8 +3824,8 @@ function rtDrvSwap(rid,name,ids,cur){
 /* 말풍선 기사 칸 밑글 — 차 · 그날 맡은 번호 동선 (2026-12-09 맞바꾸면 누가 어디로 가는지 고르기 전에 보이게) */
 function drvWhere(n,veh){let r=[];try{r=Object.keys(CAR||{}).filter(function(k){return swapRt(k)&&CAR[k]===n}).map(msbRL)}catch(e){}return (veh?veh+' · ':'')+(r.length?r.join('·'):'동선 없음')}
 /* 동선별(보고서처럼) 화면 — 회차 띠·«동선별 한눈에» 표의 기사 이름을 눌러 바꾸기 (2026-12-09). 카드 화면의 «기사 ▾» 단추와 같은 말풍선(openBubG) */
-function rpDvTag(rid,g,inner){if(!g||g.ov||!g.items||!g.items.length||offRoute(rid)||rid==='jn')return inner;
- return '<span class="rpdvb" title="눌러서 기사 바꾸기 — 고른 기사가 다른 동선을 맡고 있으면 서로 맞바뀝니다" data-rid="'+esc(rid)+'" data-ids="'+g.items.map(function(o){return o.i}).join(',')+'" data-cur="'+esc(g.nm||'')+'" onclick="rpDvClick(event,this)">'+inner+'<i class="rpcar">▾</i></span>'}
+function rpDvTag(rid,g,inner){if(!g||(g.ov&&!g.nxk)||!g.items||!g.items.length||offRoute(rid)||rid==='jn')return inner;
+ return '<span class="rpdvb" title="눌러서 기사 바꾸기 — 고른 기사가 다른 동선을 맡고 있으면 서로 맞바뀝니다" data-rid="'+esc(rid)+'" data-ids="'+g.items.map(function(o){return o.i}).join(',')+'" data-cur="'+esc(g.nxk?'__NX':g.nm||'')+'" onclick="rpDvClick(event,this)">'+inner+'<i class="rpcar">▾</i></span>'}
 function rpDvClick(e,el){if(e)e.stopPropagation();const ids=String(el.getAttribute('data-ids')||'').split(',').filter(function(z){return z!==''}).map(Number);if(!ids.length)return;openBubG(el.getAttribute('data-rid'),ids,el.getAttribute('data-cur')||'')}
 function autoAssign(){if(!confirm('거래처정보·주소·적요·학습 이력으로 다시 배정합니다.'))return;
  ASGK={};ORDERS.forEach(o=>{ASGK[o.key]=guess(o);ASSIGN[o.i]=ASGK[o.key]});save();render();toast('자동배정 완료 ✨')}
@@ -3882,8 +3905,8 @@ function card(o,big){
   o.d!==SEL?'<span class="chip d">'+o.d+'</span>':'',
   DOVR[o.key]?'<span class="chip c">일자변경</span>':''].join('');
  const items=o.items.map(function(it){const c=capOfIt(it,o.d);
-  const k=o.items.indexOf(it);
-  return '<li'+(it.x?' class="itxoff"':'')+'><span title="'+c.l+' · 1톤 '+(c.c>=10?Math.round(c.c):Math.round(c.c*10)/10)+'개 만재">'+it.p+(it.s==='[삼정가구]'?' <i style="color:#b5651d;font-weight:700">삼정</i>':(it.s?' <i>'+it.s+'</i>':''))+(it.x?' <i class="itxtag">따로 감</i>':'')+'</span><b>'+it.q+'</b>'
+  const k=o.items.indexOf(it),pt=!it.x&&partIt(it,o.d);
+  return '<li'+(it.x?' class="itxoff"':'')+'><span title="'+(pt?'부품 — 개수·적재에 안 넣습니다':c.l+' · 1톤 '+(c.c>=10?Math.round(c.c):Math.round(c.c*10)/10)+'개 만재')+'">'+it.p+(it.s==='[삼정가구]'?' <i style="color:#b5651d;font-weight:700">삼정</i>':(it.s?' <i>'+it.s+'</i>':''))+(it.x?' <i class="itxtag">따로 감</i>':pt?' <i class="itxtag ptag">부품</i>':'')+'</span><b'+(pt?' class="ptq" title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(pt?'('+it.q+')':it.q)+'</b>'
    +'<u class="itxb" title="'+(it.x?'다시 목록에 넣기':'따로 가는 건 — 목록에서 빼기')+'" onclick="event.stopPropagation();itxTog('+o.i+','+k+')">'+(it.x?'\u21a9':'\u2715')+'</u></li>'}).join('');
  let acts;
  if(big){acts='<div class="acts">'+(done
@@ -4020,10 +4043,21 @@ const R1ONLY_D='2026-12-02',R1ONLY={r4:1,r6:1,r7:1,rw:1,r9:1,r10:1},R1DAWN={r9:1
 /* 날짜별 «2차는 이 동선만» — 그날은 여기 없는 동선도 1차만 (2026-12-07 강현아님 «12/8일자 2차는 1동선과 2동선만 가능해»).
    3.5톤·추가기타 같은 칸은 그대로(숫자 동선만). 날짜를 더할 때는 여기 한 줄 */
 const R2DAY={'2026-12-08':{r1:1,r2:1}};
+/* ===== 넘친 짐은 기사 없이 그 동선의 다음 차로 (2026-12-17 강현아님 «한 기사가 여러동선을 가는건 불가능하대 4와 5동선은 서로 왔다갔다가 가능»
+   «그래서 일단 넘치면 넘치는대로 기사배정하지 말고 놔둬봐» «동선별 2차나 3차 배정을 하고», 12/18 전표부터) =====
+   전에는 한 차를 넘친 짐을 다른 기사에게 저절로 줬다 — 짐 없는 기사 1차 · 1차만 있는 기사 2차(«3동선 다녀와서 2차») · 코스 싣기(다른 동선 차에 같이)
+   · 3.5톤(배진성) · 용차 불가 2차(ycnFill) · 작은 1·2동선을 남의 2차로. 12/17 보고서의 «9-3 김태용(2차) 3동선 다녀와서 2차» «10-2 안정수(2차) 1동선 다녀와서 2차» 는 실제로 못 간다.
+   이제 넘친 짐은 그 동선의 다음 차(1차만 가는 동선 «7동선-2»·«7동선-3», 2차까지 가는 동선 «1동선-3»)로 100%씩 나눠 «기사 빈칸» 으로 둔다 — a2Calc 가 나눈 번호(a2Cn) 그대로.
+   기사는 사람이 정한다. 용차 가능·불가 표시는 전처럼. 동선 기사 자기 1차·2차 · 작은 2차 합치기 · 용차 불가 건부터 자기 차에 · 7동선 코스 자르기 · 조달 설치 · 손으로 정한 것은 그대로 */
+const NOX_D='2026-12-18';
+function noxOn(D){return String(D||'')>=NOX_D}
+/* 넘친 짐 차 이름 «7동선-2·3» — 그 전표들이 a2Calc 에서 받은 차 번호 */
+function nxLab(rid,list){try{const o=(list||[])[0];if(!o||!noxOn(o.d)||!/^r(\d+|w)$/.test(String(rid||'')))return '';const ks=[];
+ list.forEach(function(z){const k=a2Cn(z);if(k&&ks.indexOf(k)<0)ks.push(k)});ks.sort(function(a,b){return a-b});return ks.length?msbRL(rid)+'-'+ks.join('·'):''}catch(e){return ''}}
 function only1(rid,d){d=String(d||'');if(d<R1ONLY_D)return false;if(R1ONLY[rid])return true;const t=R2DAY[d];return !!(t&&/^r\d+$/.test(String(rid||''))&&!t[rid])}
 let SM12=null;
 /* 그날 작은 1·2동선 {r1:1} — 짐이 반 차 이하이고 오전·일찍이 없을 때 */
-function small12(D){if(String(D||'')<R1ONLY_D)return {};if(!SM12)SM12={};if(SM12[D])return SM12[D];const m={},L={},early={};
+function small12(D){if(String(D||'')<R1ONLY_D||noxOn(D))return {};if(!SM12)SM12={};if(SM12[D])return SM12[D];const m={},L={},early={};
  ORDERS.forEach(function(o){if(o.d!==D||ST[o.i]==='del')return;const r=ASSIGN[o.i];if(!SMALL12[r])return;L[r]=(L[r]||0)+loadOfFor(o);if(o.urg===0)early[r]=1});
  const nwOn=Object.keys(NEW_DRV).some(function(n){return isNewD(n,D)}),cd=nwOn?(CARD[D]||DAY_DRV[D]||autoRotate(D)):{};
  Object.keys(L).forEach(function(r){if(L[r]>0&&L[r]<=SMALL12_P*(capFactor(r,D)||1)+1e-9&&!early[r]&&!(nwOn&&isNewD(cd[r],D)))m[r]=1});
@@ -4126,7 +4160,7 @@ let A2C={},A2OFF=0;
 const CUT_D='2026-12-04';
 const CUT_RT={r7:['안양시','군포시','의왕시','수원시','화성시','오산시','용인시','광주시','성남시','서울 서초구','이천시','여주시']};   /* 서초구 = 내곡(유성사무용가구) — 성남 바로 옆 */
 let CUTF={},CUTHIT={};       /* CUTF 날짜§동선 → 'W'|'E' (a2Calc 가 정한다) · CUTHIT 날짜§동선§기사 → 이번 셈에서 실제로 자른 방향(셈하는 동안만) */
-function a2Map(D){if(A2C[D])return A2C[D];const M=A2C[D]=a2Calc(D);if(!A2OFF){t35Fill(D,M);ycnFill(D,M)}return M}
+function a2Map(D){if(A2C[D])return A2C[D];const M=A2C[D]=a2Calc(D);if(!A2OFF&&!noxOn(D)){t35Fill(D,M);ycnFill(D,M)}return M}   /* 12/18 전표부터 둘 다 안 함 (2026-12-17) */
 /* ===== 3.5톤(배진성)은 날마다 저절로 싣는다 (2026-12-10 강현아님 «12/11 배진성씨 차는 왜 자꾸 비워져있는거야?» → «응 앞으로 배진성 항상 넣어» · «삼정꺼는 비오는날은 특히 더 탑차에 실어야해», 12/11 전표부터) =====
    전에는 «손으로만 배차» 라 사람이 안 실은 날은 늘 빈 차였다.
    다른 기사 1차 · 2차 · 코스 싣기가 다 정해진 뒤 맨 끝에 —
@@ -4390,6 +4424,7 @@ function a2Calc0(D){const out={m:{},cn:{},cut:{},co:{}};if(A2OFF)return out;A2OF
   const horo=function(v,b){return vehOf(v.n)!=='호로'||(horo50(D)?b.L<=capOfDrv(b.rid,v.n,D)*(1+TRIP_EPS)+1e-9:horoChairs(b.list)<=HORO_CHAIR_CAP)};   /* 12/17 부터 호로차 한 차 = 의자 50개 */
   const NEAR={r1:1,r2:1,r3:1,r5:1},asg2=[];
   P.sort(function(a,b){return (s2(a)?1:0)-(s2(b)?1:0)});   /* 작은 1·2동선은 맨 나중에 — 남는 2차 자리에 같이 싣게 */
+  if(noxOn(D))P=[];   /* 12/18 전표부터 넘친 짐·기사 빈칸 짐을 다른 기사에게 안 줌 — 차 번호(out.cn)만 매겨 «N동선-2 기사 빈칸» 으로 (2026-12-17) */
   P.forEach(function(b){
    if(s2(b)){const e=asg2.filter(function(x){return (horo50(D)&&vehOf(x.v.n)==='호로'?x.L+b.L/b.cf<=HORO_FULL/capBase(D)*(1+TRIP_EPS)+1e-9:x.L+b.L/b.cf<=1+TRIP_EPS)&&horo(x.v,b)}).sort(function(p,q){return (q.rids[b.rid]?1:0)-(p.rids[b.rid]?1:0)||q.L-p.L})[0];
     if(e){b.list.forEach(function(o){out.m[o.key]={d:e.v.n,tr:e.v.tr,cn:b.cn}});e.L+=b.L/b.cf;e.rids[b.rid]=1;return}}
@@ -4448,9 +4483,9 @@ function a2Calc0(D){const out={m:{},cn:{},cut:{},co:{}};if(A2OFF)return out;A2OF
         const st=isS(e);if(strong&&!st)return;if(!st&&z.wk&&z.wk!==u.g)return;   /* 약한 근거로는 한 차에 한 동네만 더 — 기사 코스가 지그재그 되지 않게 */
         const c={u:u,z:z,e:e,weak:!st};if(!best||better(c,best))best=c})});
       if(!best)return;place(best)}};
-    pass(CRS_STRONG,true,false);pass(CRS_WEAK,false,false);pass(CRS_STRONG,true,true);
-    /* 그래도 남은 것 — 까닭 */
-    UL.forEach(function(u){if(u.done)return;let t='';
+    if(!noxOn(D)){pass(CRS_STRONG,true,false);pass(CRS_WEAK,false,false);pass(CRS_STRONG,true,true)}   /* 12/18 전표부터 코스 싣기 안 함 (2026-12-17) */
+    /* 그래도 남은 것 — 까닭 (12/18 전표부터는 다른 차에 실어 보지 않으니 안 씀) */
+    if(!noxOn(D))UL.forEach(function(u){if(u.done)return;let t='';
      if(!u.g)t='배송지 주소를 못 읽어 가는 길을 못 맞춤';
      else{const B=[];Object.keys(SL).forEach(function(sk){const z=SL[sk];if(!can(u,z))return;const e=ev(u,z);if(!e||e.sc<CRS_WEAK)return;B.push({z:z,room:Math.max(0,z.cap-z.L)})});
       B.sort(function(a,b){return b.room-a.room});const BR=B.filter(function(b){return b.room>=0.03*b.z.cap});
@@ -5128,7 +5163,7 @@ function loadPlan(D){
   const D1={},D2={},rawP=function(a){return (a.list||[]).reduce(function(x,o){return x+loadOfFor(o)},0)/(a.cap||1)};
   rows.forEach(function(a){const cf=a.cap||1,L=a.L||0,o=a.list[0]||{};
    if(a.big){res.over.push({k:'한 건이 한 차를 넘음',rid:a.rid,os:[o],L:L,txt:nmR(a.rid)+' '+o.n+' '+(L/cf<1.15?'적재 '+pc(L,cf):f(L)+'대분')+' — 한 건이 한 차를 넘음 (동선 기사 '+a.d+'): '+ordItems(o).join(', ')+(o.sjm?' · 가구'+sjmChip(o).replace(' · ',' '):'')});return}
-   if(a.trip===3){res.over.push({k:'1차·2차에 싣고 남음',rid:a.rid,os:a.list,L:L,txt:nmR(a.rid)+' '+a.d+' '+(can2nd(a.d)?'1차·2차에 싣고 남은 ':'1차만 도는 기사라 남은 ')+a.list.length+'건 '+f(L)+'대분: '+a.list.map(function(z){return z.n}).join(', ')});return}
+   if(a.trip===3){res.over.push({k:noxOn(D)?'넘친 짐 — '+(nxLab(a.rid,a.list)||'다음 차')+' 기사 빈칸':'1차·2차에 싣고 남음',rid:a.rid,os:a.list,L:L,txt:nmR(a.rid)+' '+a.d+' '+(can2nd(a.d)?'1차·2차에 싣고 남은 ':'1차만 도는 기사라 남은 ')+a.list.length+'건 '+f(L)+'대분: '+a.list.map(function(z){return z.n}).join(', ')});return}
    if(L>cf*(1+TRIP_EPS)+0.0001)res.over.push({k:'손으로 정한 '+a.trip+'차 초과',rid:a.rid,who:a.d+' '+a.trip+'차',it:'적재 '+pc(L,cf),L:L-cf,txt:nmR(a.rid)+' '+a.d+' '+a.trip+'차 — 손으로 정한 분량이 '+pc(L,cf)+' (100% 넘는 '+f(L-cf)+'대분)'});
    if(a.trip===2){res.two.push(nmR(a.rid)+' '+a.d+' '+a.list.length+'건 '+pc(L,cf)+(/^(r9|r10|rw)$/.test(a.rid)?' [먼 동선 — 같은 날 두 번 어려움]':''));D2[a.d]=D2[a.d]||{p:0,rt:[]};D2[a.d].p+=L/cf;D2[a.d].rt.push({r:a.rid,p:L/cf,pr:rawP(a)})}
    else if(a.trip===1&&!a.jdi)(D1[a.d]=D1[a.d]||[]).push({r:a.rid,p:L/cf,pr:rawP(a),m:estRoute(a.rid,a.list),dv:(a.list.length?driveFor(a.rid,a.list)[0]:0),q:a.q||0})});   /* 조달 설치하는 기사는 «2차 없는 기사» 에 안 넣음 (2026-11-26) */
@@ -5340,6 +5375,11 @@ function rpGroups(x,list,tl){const gm={},grps=[],d=(list[0]||{}).d||SEL,rs=msbRL
     sp.b.forEach(function(z,i){if(z.list.length)out.push({nm:'',trip:'',blank:i+1,items:z.list})});
     const ov=sp.ovr.list.concat(sp.big);if(ov.length)out.push({nm:'',trip:'초과',items:ov});return}catch(e){}}
   out.push({nm:nm==='미지정'?'':nm,trip:trip,items:g.items})});
+ /* 넘친 짐 — 기사 없이 그 동선의 다음 차로 (2026-12-17 강현아님 «동선별 2차나 3차 배정을 하고», 12/18 전표부터) */
+ if(noxOn(d)&&/^r(\d+|w)$/.test(x.id)){const o2=[];out.forEach(function(g){if(g.trip!=='초과'||!g.nm){o2.push(g);return}
+   const by={},ks=[],rest=[];g.items.forEach(function(o){const k=a2Cn(o);if(!k){rest.push(o);return}if(!by[k]){by[k]=[];ks.push(k)}by[k].push(o)});
+   ks.sort(function(a,b){return a-b}).forEach(function(k){o2.push({nm:'',trip:'초과',nxk:k,items:by[k]})});
+   if(rest.length)o2.push({nm:g.nm,trip:'초과',items:rest})});out=o2}
  if(isNewTrip(list)){const od=function(g){return g.trip==='초과'?9:(g.nm&&g.items[0]&&(a2Of(g.items[0])||{}).cf?8:t35Car(g.items[0]&&g.items[0].d,x.id,g.nm,+g.trip||1)?7:(+g.trip||0))};out.sort(function(a,b){return od(a)-od(b)})}
  if(out.length===1&&out[0].trip==='1')out[0].trip='';
  const nbk=out.filter(function(g){return g.blank}).length;
@@ -5353,6 +5393,7 @@ function rpGroups(x,list,tl){const gm={},grps=[],d=(list[0]||{}).d||SEL,rs=msbRL
   if(g.ov){g.ycM=ycRoute(d,x.id);g.cu=ycList(g.ycM,g.items.map(function(o){return o.n}));const c=ycCnt(g.cu);g.nok=c.a;g.nno=c.b}   /* 거래처마다 공급가(광일+삼정) 250만 넘어야 용차 (2026-12-02) */
   const rn=/^r\d+$/.test(x.id);
   g.lab=rs+(g.n2?(rn?'-'+g.trip:' '+g.trip+'차'):'');g.car=g.ov?'초과분':g.blank?'-':g.n2?(rn?rs.replace('동선','')+'-'+g.trip:g.trip+'차'):(rn?'1':'1차');
+  if(g.nxk){g.lab=rs+(rn?'-'+g.nxk:' '+g.nxk+'차');g.car=rn?rs.replace('동선','')+'-'+g.nxk:g.nxk+'차';g.bl='기사 빈칸';if(g.items.every(function(o){return o.urg===0}))g.why='오전·일찍 건 — 1차로 갈 차'}   /* 넘친 짐 차 (2026-12-17) */
   {const z0=g.nm&&!g.ov&&g.items[0]?a2Of(g.items[0]):null;if(z0&&z0.cf&&z0.d===g.nm){g.cf=1;g.car='같이';g.why='코스 싣기 · '+(z0.rn?z0.rn+' 가는 ':'')+z0.d+' '+z0.tr+'차에 같이'}}
   {const z1=g.nm&&!g.ov&&!g.why&&g.items[0]?a2Of(g.items[0]):null;if(z1&&z1.yn&&z1.d===g.nm)g.why=z1.vs;   /* 용차 불가 → 2차 (2026-12-16) */
    else if(g.nm&&!g.ov&&!g.why&&g.p!=null&&g.p>102&&String(d)>=SQZ_D){try{const sp=tripSplit(x.id,g.nm,sortLocked(x.id,g.items));if(sp.b[0].mg)g.why='작은 2차 '+sp.b[0].mg+'건을 1차에 같이 — 따로 한 번 더 안 다녀오게 (105%까지)'}catch(e){}}}
@@ -5376,34 +5417,47 @@ function vehCap(n,d){const v=vehOf(n);return v==='3.5톤'?Math.round(cap35(d)*ca
 /* 기사 전체(이름순) · 남는 기사 표시 (2026-12-02 강현아님 «전체기사를 쓰고 남는기사를 표시해봐» «이름순으로»)
    — 전에는 짐 없는 기사와 2차 자리 남은 기사만 남는 자리 많은 차례로 보였다. 이제 명단의 기사 전원을 가나다순으로:
      짐이 하나도 없으면 «남는 기사», 1차만 있거나 2차가 덜 찼으면 «2차 남음», 나머지는 왜 자리가 없는지 */
-function rpSpare(today){const D=SEL,usedR={};
- const rn=ROUTES.filter(function(r){return /^r\d+$|^rw$/.test(r.id)}),r2t=String(D)>=R1ONLY_D?rn.filter(function(r){return !only1(r.id,D)}).map(function(r){return r.id.slice(1)}).join('·')+'동선':'',
-  r1t=rn.filter(function(r){return only1(r.id,D)}).map(function(r){return r.id==='rw'?'수요일':r.id.slice(1)}).join('·')+'동선';
- today.forEach(function(o){const r=ASSIGN[o.i];if(!r||!RID[r]||r==='jn'||r==='nb'||ST[o.i]==='del')return;const d=effDrv(o);if(d){const u=usedR[d]||(usedR[d]={});u[r]=(u[r]||0)+1}});
- let LP=null;try{LP=loadPlan(D)}catch(e){console.warn('2차 자리 셈 실패',e)}
- const A={};((LP&&LP.all)||[]).forEach(function(z){A[z.n]=z});
- const nms=DRVS.map(function(d){return d[0]}).filter(function(n){return n&&!/^용차/.test(n)&&drvOn(n,D)});
- Object.keys(usedR).forEach(function(n){if(!/^용차/.test(n)&&nms.indexOf(n)<0)nms.push(n)});
+/* 기사 전체 표의 셈 — 화면(rpSpare)과 묶음 보고 PDF 가 같이 쓴다 (2026-12-16 강현아님 «보고서에 이거도 나오게»).
+   D 가 화면 날짜(SEL)와 다르면 그 날 차 배정(CAR)으로 잠깐 바꿔 센다 — 묶음 쪽 셈과 같은 방식 */
+function spareData(D,today){const s0=SEL,c0=CAR;let sw=false;
+ if(D&&D!==SEL){SEL=D;CAR=CARD[D]||DAY_DRV[D]||autoRotate(D);sw=true}
+ try{const usedR={};
+  const rn=ROUTES.filter(function(r){return /^r\d+$|^rw$/.test(r.id)}),r2t=String(D)>=R1ONLY_D?rn.filter(function(r){return !only1(r.id,D)}).map(function(r){return r.id.slice(1)}).join('·')+'동선':'',
+   r1t=rn.filter(function(r){return only1(r.id,D)}).map(function(r){return r.id==='rw'?'수요일':r.id.slice(1)}).join('·')+'동선';
+  (today||[]).forEach(function(o){const r=ASSIGN[o.i];if(!r||!RID[r]||r==='jn'||r==='nb'||ST[o.i]==='del')return;const d=effDrv(o);if(d){const u=usedR[d]||(usedR[d]={});u[r]=(u[r]||0)+1}});
+  let LP=null;try{LP=loadPlan(D)}catch(e){console.warn('2차 자리 셈 실패',e)}
+  const A={};((LP&&LP.all)||[]).forEach(function(z){A[z.n]=z});
+  const nms=DRVS.map(function(d){return d[0]}).filter(function(n){return n&&!/^용차/.test(n)&&drvOn(n,D)});
+  Object.keys(usedR).forEach(function(n){if(!/^용차/.test(n)&&nms.indexOf(n)<0)nms.push(n)});
+  nms.sort(function(a,b){return String(a).localeCompare(String(b),'ko')});
+  let nf=0,n2=0;
+  const rows=nms.map(function(n){const z=A[n]||{n:n,rt:[],rt2:[],p:0,p2:0,m:0,st:'free'},U=usedR[n]||null;
+   /* 배차 셈에 안 잡히는 일(AS·회수 동선, 넘친 분량만 있는 동선)을 맡은 기사 */
+   const ex=Object.keys(U||{}).filter(function(r){return !z.rt.some(function(y){return y.r===r})&&!z.rt2.some(function(y){return y.r===r})});
+   const t35=String(D)>=T35_D&&isBizD(D)&&vehOf(n)==='3.5톤',off=t35&&t35Drv(D)!==n;   /* 3.5톤 — 이날 쉬게 / 다시 싣기 (2026-12-10) */
+   const st=z.st==='free'&&U?'none':z.st,k=st==='free'?(off?'off':'free'):st==='room'?'room':'none';
+   if(k==='free')nf++;else if(k==='room')n2++;
+   const room=k==='room'?(z.room==null?1:z.room):0;
+   return {n:n,z:z,k:k,note:DRV_NOTE[n]||(isNewD(n,D)?NEW_NOTE:''),ho:vehOf(n)==='호로',t35:t35,off:off,U:U,ex:ex,room:room,ch:k==='room'?Math.round(room*vehCap(n,D)/5)*5:k==='free'?vehCap(n,D):0}});
+  return {D:D,nms:nms,rows:rows,nf:nf,n2:n2,r2t:r2t,r1t:r1t}}
+ finally{if(sw){SEL=s0;CAR=c0}}}
+function rpSpare(today){const SD=spareData(SEL,today),D=SD.D,nms=SD.nms,nf=SD.nf,n2=SD.n2,r2t=SD.r2t,r1t=SD.r1t;
  if(!nms.length)return '';
- nms.sort(function(a,b){return String(a).localeCompare(String(b),'ko')});
  const hr=function(m){m=Math.round(m/10)*10;const h=Math.floor(m/60),mm=m%60;return m?(h?h+'시간':'')+(mm?' '+mm+'분':''):''};
  const rt=function(L){return L.map(function(r){return esc(msbRL(r.r)+rgNm(r.r))+' <b>'+Math.round((r.pr!=null?r.pr:r.p)*100)+'%</b>'+(r.jdi?' <i class="rpsj2">조달 설치</i>':'')}).join('<br>')};
- let rows='',nf=0,n2=0;
- nms.forEach(function(n){const z=A[n]||{n:n,rt:[],rt2:[],p:0,p2:0,m:0,st:'free'},note=DRV_NOTE[n]||(isNewD(n,D)?NEW_NOTE:''),ho=vehOf(n)==='호로',U=usedR[n]||null;
-  /* 배차 셈에 안 잡히는 일(AS·회수 동선, 넘친 분량만 있는 동선)을 맡은 기사 */
-  const ex=Object.keys(U||{}).filter(function(r){return !z.rt.some(function(y){return y.r===r})&&!z.rt2.some(function(y){return y.r===r})});
-  const t35=String(D)>=T35_D&&isBizD(D)&&vehOf(n)==='3.5톤',off=t35&&t35Drv(D)!==n;   /* 3.5톤 — 이날 쉬게 / 다시 싣기 (2026-12-10) */
-  const st=z.st==='free'&&U?'none':z.st,exT=ex.map(function(r){return esc(msbRL(r)+rgNm(r))+' '+U[r]+'건'}).join('<br>');
+ let rows='';
+ SD.rows.forEach(function(x){const n=x.n,z=x.z,note=x.note,ho=x.ho,U=x.U,t35=x.t35,off=x.off;
+  const exT=x.ex.map(function(r){return esc(msbRL(r)+rgNm(r))+' '+U[r]+'건'}).join('<br>');
   let c12,c3,pill='',cls='rpsx';
-  if(st==='free'&&off){cls='rpsfn';pill='<b class="rpsb o">이날 쉼</b>';c12='<td colspan="2">쉬는 날 — 짐을 저절로 안 실음</td>';c3='<span class="rpsno">없음</span>'}
-  else if(st==='free'){nf++;cls=note?'rpsfn':'rpsf';pill='<b class="rpsb f">남는 기사</b>';
+  if(x.k==='off'){cls='rpsfn';pill='<b class="rpsb o">이날 쉼</b>';c12='<td colspan="2">쉬는 날 — 짐을 저절로 안 실음</td>';c3='<span class="rpsno">없음</span>'}
+  else if(x.k==='free'){cls=note?'rpsfn':'rpsf';pill='<b class="rpsb f">남는 기사</b>';
    c12='<td colspan="2"><span class="rpsok">짐 없음</span> — 1차·2차 다 비어 있음</td>';
    c3='한 차 다<small>의자 약 '+vehCap(n,D)+'개'+(ho?' · 가구 위주':'')+'</small>'}
   else{const one=(z.rt.length?rt(z.rt)+(z.m?'<small>어림 '+hr(z.m)+'</small>':''):'')+(exT?(z.rt.length?'<br>':'')+exT:'');
    c12='<td class="rpsl">'+(one||'없음')+'</td>';
-   if(st==='room'){n2++;cls='rps2';pill='<b class="rpsb r">2차 남음</b>';const room=z.room==null?1:z.room,ch=Math.round(room*vehCap(n,D)/5)*5;
+   if(x.k==='room'){cls='rps2';pill='<b class="rpsb r">2차 남음</b>';
     c12+='<td class="rpsl">'+(z.rt2.length?rt(z.rt2):'<span class="rpsok">없음</span>')+'</td>';
-    c3=Math.round(room*100)+'%<small>의자 약 '+ch+'개'+(ho?' · 가구 위주':'')+'</small>'}
+    c3=Math.round(x.room*100)+'%<small>의자 약 '+x.ch+'개'+(ho?' · 가구 위주':'')+'</small>'}
    else{c12+='<td class="rpsl">'+(z.rt2.length?rt(z.rt2):'<span class="rpsdash">—</span>')+'</td>';
     c3='<span class="rpsno">없음</span>'+(z.why?'<small>'+esc(z.why)+'</small>':'')}}
   rows+='<tr class="'+cls+'"><td class="rps1">'+esc(n)+(pill?'<br>'+pill:'')+(note?'<small>'+esc(note)+'</small>':'')+(t35?'<button class="rpt35" onclick="t35Tg(\''+esc(n)+'\')" title="'+(off?'이 날 짐을 다시 저절로 싣습니다':'이 날 이 차에는 짐을 저절로 안 싣습니다 — 쉬는 날·차 고치는 날')+'">'+(off?'다시 싣기':'이날 쉬게')+'</button>':'')+'</td><td>'+vehNm(n)+'</td>'+c12+'<td class="rpsrm">'+c3+'</td></tr>'});
@@ -5418,10 +5472,10 @@ function rpOverview(by,tl,today){let rows='';
   G.forEach(function(g,i){
    rows+='<tr>'+(i===0?'<td class="rpo1" rowspan="'+G.length+'" style="background:'+x.cl+'">'+esc(msbRL(x.id))+(rgNm(x.id)?'<small>'+esc(rgNm(x.id).replace(/[()]/g,''))+'</small>':'')+'</td>':'')
     +'<td'+(g.ov?' class="rpred"':'')+'>'+esc(g.car)+'</td>'
-    +'<td'+(g.ov||!g.nm?' class="rpred"':'')+'>'+(g.ov?(!g.nno?'용차 필요':!g.nok?'용차 불가':'용차 '+g.nok+'곳<br>불가 '+g.nno+'곳'):rpDvTag(x.id,g,esc(g.nm||g.bl||'기사 빈칸')))+'</td>'
+    +'<td'+(g.ov||!g.nm?' class="rpred"':'')+'>'+(g.ov&&!g.nxk?(!g.nno?'용차 필요':!g.nok?'용차 불가':'용차 '+g.nok+'곳<br>불가 '+g.nno+'곳'):rpDvTag(x.id,g,esc(g.nm||g.bl||'기사 빈칸')))+'</td>'
     +'<td title="'+SLIP_TIP+'">'+(function(){const c=slipCnt(g.items);return c.n+'건'+(c.sj?'<small class="rpsjn">삼정 '+c.sj+'건</small>':'')})()+'</td><td title="품목 개수 '+g.q+'개">'+g.eq+'개</td>'
     +'<td'+(g.p>100?' class="rpred"':'')+'>'+(g.p==null?'':g.p+'%')+'</td>'
-    +'<td class="rpo7">'+(g.ov?ycNote(g)+(g.cuto?'✂ 코스를 잘라 낸 쪽 — 한 차 더 필요':only1(x.id,(list[0]||{}).d||SEL)?'1차만 가는 동선 — 넘친 분량':'1차·2차에 못 싣는 분량'):g.blank&&/오전/.test(g.why||'')?'오전·일찍 — 2차로 못 줌':g.cf||g.t35?esc(g.why):g.cut?esc(g.cuts):g.cutr?'✂ 코스를 잘라 낸 쪽':g.trip==='2'?'2차':'')+'</td></tr>'})});
+    +'<td class="rpo7">'+(g.ov?ycNote(g)+(g.nxk?(g.cuto?'✂ 코스를 잘라 낸 쪽 · ':'')+(g.why?esc(g.why)+' · ':'')+'넘친 짐 — 기사를 정해 주세요':g.cuto?'✂ 코스를 잘라 낸 쪽 — 한 차 더 필요':only1(x.id,(list[0]||{}).d||SEL)?'1차만 가는 동선 — 넘친 분량':'1차·2차에 못 싣는 분량'):g.blank&&/오전/.test(g.why||'')?'오전·일찍 — 2차로 못 줌':g.cf||g.t35?esc(g.why):g.cut?esc(g.cuts):g.cutr?'✂ 코스를 잘라 낸 쪽':g.trip==='2'?'2차':'')+'</td></tr>'})});
  return (rows?'<div class="dcard rpbox" style="cursor:default"><div class="rpovh">동선별 한눈에</div><div class="rpwrap"><table class="rptb rpov">'
   +'<colgroup><col style="width:168px"><col style="width:66px"><col style="width:96px"><col style="width:58px"><col style="width:64px"><col style="width:58px"><col></colgroup>'
   +'<tr><th>동선</th><th>차</th><th>기사</th><th>전표</th><th>의자 환산</th><th>적재</th><th>비고</th></tr>'+rows+'</table></div>'+rpSpare(today||[])+'</div>':'')}
@@ -5436,13 +5490,13 @@ function rpRoute(x,list,tl){if(!list||!list.length)return '';
  let no=0;
  G.forEach(function(g){
   h+='<tr class="rpbar'+(g.ov?' ov':'')+'"><td colspan="6">'
-   +(g.ov?'<b>초과분 ('+ycBar(g.cu)+')</b><span class="rpdot">·</span><span class="rpycn" title="그 날 그 동선에 가는 같은 거래처의 광일+삼정 전표 공급가를 합쳐 250만원을 넘어야 용차로 뺄 수 있습니다 — 아래 줄마다 표시">거래처마다 공급가 250만 넘어야 용차</span>'+(only1(x.id,(list[0]||{}).d||SEL)?'<span class="rpdot">·</span>'+esc(msbRL(x.id))+'은 1차만 가는 동선':'')+(g.cuto?'<span class="rpdot">·</span><span class="rpwhy">✂ 코스를 잘라 낸 쪽 — 한 차 더 필요</span>':'')+(g.cutx?'<span class="rpdot">·</span><span class="rpwhy">'+esc(g.cutx)+'</span>':''):'<b>'+esc(g.lab)+'</b><span class="rpsp"></span>'+rpDvTag(x.id,g,(g.nm?'<b class="rpdv">'+esc(g.nm)+'</b>':'<b class="rpred">'+esc(g.bl||'기사 빈칸')+'</b>')))
+   +(g.nxk?'<b>'+esc(g.lab)+'</b><span class="rpsp"></span>'+rpDvTag(x.id,g,'<b class="rpred">기사 빈칸</b>')+'<span class="rpdot">·</span><b>넘친 짐 ('+ycBar(g.cu)+')</b>'+(g.cuto?'<span class="rpdot">·</span><span class="rpwhy">✂ 코스를 잘라 낸 쪽</span>':''):g.ov?'<b>초과분 ('+ycBar(g.cu)+')</b><span class="rpdot">·</span><span class="rpycn" title="그 날 그 동선에 가는 같은 거래처의 광일+삼정 전표 공급가를 합쳐 250만원을 넘어야 용차로 뺄 수 있습니다 — 아래 줄마다 표시">거래처마다 공급가 250만 넘어야 용차</span>'+(only1(x.id,(list[0]||{}).d||SEL)?'<span class="rpdot">·</span>'+esc(msbRL(x.id))+'은 1차만 가는 동선':'')+(g.cuto?'<span class="rpdot">·</span><span class="rpwhy">✂ 코스를 잘라 낸 쪽 — 한 차 더 필요</span>':'')+(g.cutx?'<span class="rpdot">·</span><span class="rpwhy">'+esc(g.cutx)+'</span>':''):'<b>'+esc(g.lab)+'</b><span class="rpsp"></span>'+rpDvTag(x.id,g,(g.nm?'<b class="rpdv">'+esc(g.nm)+'</b>':'<b class="rpred">'+esc(g.bl||'기사 빈칸')+'</b>')))
    +'<span class="rpdot">·</span>'+(function(){const c=slipCnt(g.items);return '전표 '+c.n+'건'+(c.sj?' (삼정 '+c.sj+'건)':'')})()+'<span class="rpdot">·</span>의자 환산 '+g.eq+'개'+(g.p==null?'':'<span class="rpdot">·</span>적재 약 '+g.p+'%')+(g.why?'<span class="rpdot">·</span><span class="rpwhy">'+esc(g.why)+'</span>':'')
    +(g.ov||g.cf||x.id==='as'?'':'<span class="rpdur">⏱ 약 '+fmtDur(estRoute(x.id,g.items))+'</span>')+'</td></tr>';
   g.items.forEach(function(o){no++;
    const A=rowAddr(o),m={},od=[];
-   (o.items||[]).filter(function(z){return !z.x}).forEach(function(it){const p=String(it.p||'').trim(),sp=String(it.s||'').trim(),k=p+'\u0001'+sp;if(!(k in m)){m[k]={p:p,s:sp,q:0,fee:feeIt(it,o.d)?1:0};od.push(k)}m[k].q+=(+it.q||0)});
-   let its=od.map(function(k){return m[k]}).sort(function(a,b){return (a.fee-b.fee)||(b.q-a.q)});   /* 설치비·운임 줄은 맨 아래 회색 — 개수에 안 넣음 (2026-12-01) */   /* 같은 이름은 합치고 많은 것부터 — 묶음 보고와 같게 */
+   (o.items||[]).filter(function(z){return !z.x}).forEach(function(it){const p=String(it.p||'').trim(),sp=String(it.s||'').trim(),k=p+'\u0001'+sp;if(!(k in m)){m[k]={p:p,s:sp,q:0,fee:feeIt(it,o.d)?1:0,pt:partIt(it,o.d)?1:0};od.push(k)}m[k].q+=(+it.q||0)});
+   let its=od.map(function(k){return m[k]}).sort(function(a,b){return (a.fee-b.fee)||((a.pt||0)-(b.pt||0))||(b.q-a.q)});   /* 부품 줄은 의자 밑 «(15)» (2026-12-16) */   /* 설치비·운임 줄은 맨 아래 회색 — 개수에 안 넣음 (2026-12-01) */   /* 같은 이름은 합치고 많은 것부터 — 묶음 보고와 같게 */
    if(!its.length)its=[{p:o.nx?'(따로 감 — 목록에서 뺌)':'(품목 없음)',s:'',q:o.qty}];
    const rs=its.length,dnc=ST[o.i]==='done'?' rpdn':'';
    const btn='<button class="chipbtn drv" title="기사 바꾸기" onclick="event.stopPropagation();openBub(\'drv\','+o.i+')">'+(DRVOV[o.key]?'👤':'🚚')+'</button>'
@@ -5452,8 +5506,8 @@ function rpRoute(x,list,tl){if(!list||!list.length)return '';
     h+='<tr class="'+(k===0?'rptop':'rpsub')+dnc+'"'+(k===0?' id="hit'+o.i+'"':'')+'>';
     if(k===0)h+='<td class="rpc1" rowspan="'+rs+'">'+no+'</td><td class="rpc2" rowspan="'+rs+'" onclick="event.stopPropagation();srchGo('+o.i+')"><div class="rpnm">'+t35Tag(o)+addTag(o)+tmTag(o)+erTag(o)+erpTag(o)+jdTag(o)+sjTag(o)+esc(o.n)+'</div>'+holdBub(o)
      +(A.t?'<div class="rpad'+(A.memo?' rgo':'')+'">'+(A.memo?'▶ ':'')+esc(A.t)+'</div>':'')+(g.ov?ycRowTag(ycOf(g.ycM,o.n))+crsLeftTag(o,ycOf(g.ycM,o.n)):g.cf?crsRowTag(o):g.t35?t35RowTag(o):'')+'</td>';
-    h+='<td class="rpc3'+(it.fee?' rpfee':'')+'">'+esc(it.p)+(it.s?' <i>'+esc(it.s)+'</i>':'')+'</td><td class="rpc4'+(it.fee?' rpfee':'')+'"'+(it.fee?' title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':'')+'>'+(it.fee?'('+it.q+')':it.q)+'</td>';
-    if(k===0)h+='<td class="rpc5" rowspan="'+rs+'">'+o.qty+'개'+(function(){const e=Math.round(loadOfFor(o)*capBase(o.d));return e!==o.qty&&e>0?'<div class="rpsj" title="적재 계산에 쓰는 의자 환산 개수 — 60개가 1톤 한 차">환산 '+e+'개'+(o.sjmw?' ⚠':'')+'</div>':''})()+'</td><td class="rpc6" rowspan="'+rs+'" onclick="event.stopPropagation()">'+btn+'</td>';
+    h+='<td class="rpc3'+(it.fee?' rpfee':it.pt?' rppt':'')+'">'+esc(it.p)+(it.s?' <i>'+esc(it.s)+'</i>':'')+(it.pt&&!it.fee?' <i class="rpptg">부품</i>':'')+'</td><td class="rpc4'+(it.fee?' rpfee':it.pt?' rppt':'')+'"'+(it.fee?' title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':it.pt?' title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(it.fee||it.pt?'('+it.q+')':it.q)+'</td>';
+    if(k===0)h+='<td class="rpc5" rowspan="'+rs+'">'+o.qty+'개'+(function(){const e=Math.round(loadOfFor(o)*capBase(o.d));return e!==o.qty&&e>0?'<div class="rpsj" title="적재 계산에 쓰는 의자 환산 개수 — 60개가 1톤 한 차">환산 '+e+'개'+(o.sjmw?' ⚠':'')+'</div>':''})()+(o.qp?'<div class="rpsj rppt" title="부품 — 개수·적재에 안 넣습니다">+부품 '+o.qp+'</div>':'')+'</td><td class="rpc6" rowspan="'+rs+'" onclick="event.stopPropagation()">'+btn+'</td>';
     h+='</tr>'})})});
  return h+'</table></div></div>'}
 /* ===== 동선별 «📋 보고서처럼» 인쇄 — 묶음 보고(도장찍기 맨 앞 장)처럼 (2026-12-02 강현아님 «동선별에서 인쇄를 누르면 거래명세서 도장찍기처럼 보고서가 나오게») =====
@@ -5521,7 +5575,7 @@ function rlTable(x,g,nm,rlc){
  const no=rtNo(x),trp=String(g.L||'').slice(String(nm||'').length);
  const gq=g.items.reduce(function(a,o){return a+o.qty},0);
  let h='<div class="rthd"><span class="rtno2">'+no+'</span><b>'+String(x.nm).replace(/^\d+\.\s*/,'')+'</b>'
-  +'<span class="rtdrv"'+(trp==='초과'?' style="background:#e04b45;color:#fff"':'')+'>🚚 '+(nm||'기사 미지정')+(/^[12]$/.test(trp)?' '+trp+'차':trp==='초과'?' 초과 — 용차 권장':'')+'</span>'
+  +'<span class="rtdrv"'+(trp==='초과'?' style="background:#e04b45;color:#fff"':'')+'>🚚 '+(trp==='초과'&&nxLab(x.id,g.items)?'기사 빈칸 — 넘친 짐 '+nxLab(x.id,g.items):(nm||'기사 미지정')+(/^[12]$/.test(trp)?' '+trp+'차':trp==='초과'?' 초과 — 용차 권장':''))+'</span>'
   +'<span class="rtcnt"><i>'+g.items.length+'</i>곳'+(function(){const c=slipCnt(g.items);return c.sj?'<em>·</em>삼정 전표 <i>'+c.sj+'</i>건':''})()+'<em>·</em><i>'+gq+'</i>개'+(trp==='초과'?'':'<em>·</em>⏱ '+fmtDur(estRoute(x.id,g.items)))+'</span></div>';
  h+='<div class="rtwrap"><table class="rtb"><colgroup><col style="width:58px"><col style="width:32%"><col><col style="width:58px"><col style="width:132px"></colgroup>'
   +'<tr><th>순서</th><th>가구점명 / 주소</th><th>품명</th><th>수량</th><th>아이콘</th></tr>';
@@ -5543,8 +5597,8 @@ function rlTable(x,g,nm,rlc){
       +(A.t?'<div class="c2a'+(A.memo?' rgo':'')+'">'+(A.memo?'▶ ':'')+A.t+'</div>':'<div class="c2a none">주소 없음</div>')
      +'</td>';
    }
-   h+='<td class="c3">'+String(it.p||'').trim()+(it.s?' <em>'+String(it.s).trim()+'</em>':'')+'</td>'
-    +'<td class="c4"'+(feeIt(it,o.d)?' style="color:#a3afbd;font-weight:600" title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':'')+'>'+(feeIt(it,o.d)?'('+it.q+')':it.q)+'</td>';
+   h+='<td class="c3">'+String(it.p||'').trim()+(it.s?' <em>'+String(it.s).trim()+'</em>':'')+(partIt(it,o.d)?' <i class="rpptg">부품</i>':'')+'</td>'
+    +'<td class="c4"'+(feeIt(it,o.d)?' style="color:#a3afbd;font-weight:600" title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':partIt(it,o.d)?' style="color:#7a5d12;font-weight:600" title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(feeIt(it,o.d)||partIt(it,o.d)?'('+it.q+')':it.q)+'</td>';
    if(k===0)h+='<td class="c5" rowspan="'+rs+'" onclick="event.stopPropagation()">'+btn+'</td>';
    h+='</tr>';
   });
@@ -6963,7 +7017,7 @@ const YCB_BOX=38;
    박스식 2.75 는 크루즈맥스 21개=3m 한 건에 맞춘 것이라 쌓는 의자에서 크게 나왔다. 새 식도 크루즈맥스 21개=3m, 부산 52개=4.5m. 장의자가 섞이면 모자라게 나올 수 있다 */
 function ycHbM(ld,jm){return Math.max(1,Math.ceil(((+ld||0)*4.1+0.8+(+jm||0))*2-1e-9)/2)}   /* jm = 장의자 짐칸 m — 쌓는 의자 식에 넣지 않고 그대로 더한다 (2026-12-11) */
 const YCB_NONCHAIR=/상판|도어|유리|판재|책상|테이블|탁자|데스크|서랍|캐비닛|캐비넷|사물함|옷장|락카|선반|수납|책장|파티션|침대|매트|소파|쇼파|서가|금고|강연대|좌판만|링사발|발판|받침/;
-function ycBoxLd(items){let v=0;(items||[]).forEach(function(it){if(!it||it.x)return;const q=+it.q||0;if(!q)return;
+function ycBoxLd(items,d){let v=0;(items||[]).forEach(function(it){if(!it||it.x||partIt(it,d))return;const q=+it.q||0;if(!q)return;
  /* 품명만 본다 — 색상 규격 «매트회색» 이 '매트' 에 걸리던 것 (2026-11-19) */
  if(YCB_NONCHAIR.test(String(it.p||''))||isPanelIt(it)){try{v+=q/((capOfIt(it)||{}).c||60)}catch(e){}}   /* 판재(28T 등)도 상판 (2026-11-20) */
  else if(jgIs(it))v+=q*jgLd(it);   /* 장의자 — 짐칸 길이로 (2026-12-11 유성가구 누비장의자 33개 = 5톤초장축) */
@@ -6975,9 +7029,9 @@ function ycbQtyOf(x){if(!x||!x.n||!x.d)return null;
  let ldB=0;
  ORDERS.forEach(function(o){if(ns.indexOf(o.n)<0||ST[o.i]==='del')return;
   let sd='';if(o.d!==x.d){try{sd=shipDate(o)||''}catch(e){}if(sd!==x.d&&!(x.ad&&o.d===x.ad&&ycbArrOf(o)===x.d))return}
-  const q=qtySplit(o);ch+=q.ch;sj+=q.sj;ld+=(+(o.loadY!=null?o.loadY:o.load)||0);ldB+=ycBoxLd(o.items);hit++;
+  const q=qtySplit(o);ch+=q.ch;sj+=q.sj;ld+=(+(o.loadY!=null?o.loadY:o.load)||0);ldB+=ycBoxLd(o.items,o.d);hit++;
   /* 장의자는 따로 세고 원단 견본·카다로그·운임 줄은 의자 개수에서 뺀다 (2026-12-11 유성가구 «의자 35개» = 장의자 33 + 원단 견본 2) */
-  (o.items||[]).forEach(function(it){if(!it||it.x||feeIt(it,o.d)||sjItem(it))return;const n=+it.q||0;if(!n)return;const p=String(it.p||'');
+  (o.items||[]).forEach(function(it){if(!it||it.x||feeIt(it,o.d)||sjItem(it)||partIt(it,o.d))return;const n=+it.q||0;if(!n)return;const p=String(it.p||'');
    if(/원단/.test(p)||NOLOAD_RE.test(p))ch-=n;
    else if(jgIs(it)||(/장의자/.test(p)&&(capOf(p)||{}).id!=='part')){jg+=n;ch-=n}})});
  ch=Math.max(0,ch);
@@ -7829,7 +7883,7 @@ function ycbItems(x,paper,co,k){try{
  const _o=ycbOs(x),os=_o.os,tag=_o.tag;
  if(!os.length)return '';
  const bag={};let tot=0,ld=0;
- os.forEach(function(o){ld+=ycBoxLd(o.items);   /* 용차는 신품 박스 — 박스 기준 환산 (2026-11-19) */
+ os.forEach(function(o){ld+=ycBoxLd(o.items,o.d);   /* 용차는 신품 박스 — 박스 기준 환산 (2026-11-19) */
   (o.items||[]).forEach(function(it){if(!it||!it.p)return;const q=+it.q||0;tot+=q;
   const p=String(it.p).trim();bag[p]=(bag[p]||0)+q})});
  const ks=Object.keys(bag);if(!ks.length)return '';
@@ -8199,7 +8253,7 @@ function msCalc(mon){
  ORDERS.forEach(function(o){if(o.d.slice(0,7)!==mon||ST[o.i]==='del')return;
   const r=day(o.d);let hk=0,hs=0,kv=0,sv=0;
   /* 짐 = 1톤 몇 대분 — 배차와 같은 셈(그날 기준, 11/27 부터 의자 60개 = 1대). 운임·설치비 같은 줄은 짐에서 뺌 (2026-11-30) */
-  (o.items||[]).forEach(function(it){if(!it||it.x)return;const v=NOLOAD_RE.test(String(it.p||''))?0:(+it.q||0)/(capOfIt(it,o.d).c||60);
+  (o.items||[]).forEach(function(it){if(!it||it.x)return;const v=NOLOAD_RE.test(String(it.p||''))||partIt(it,o.d)?0:(+it.q||0)/(capOfIt(it,o.d).c||60);
    if(it.sj){if(/^광일체어/.test(o.n))return;hs=1;sv+=v;r.s.a+=(+it.a||0)}else{hk=1;kv+=v;r.k.a+=(+it.a||0)}});
   /* 삼정 가구는 배차 어림(의자 환산) · 삼정이 고쳐 준 개수 그대로 */
   if(hs&&o.sjE>0&&(o.items||[]).every(function(it){return !it||it.x||!sjItem(it)||it.sj}))sv=o.sjm?(o.sjc||o.sjm*SJC_PER)/capBase(o.d):o.sjE;
@@ -8499,7 +8553,7 @@ let MSB_NP=0;   /* 올린 PDF 의 전체 장수 — 묶은 뒤 장수가 맞는�
 /* 묶은 결과 셈 — 총 건수·장수와 동선/찾으러옴/직납/미배차/뺀 것(택배·상차·화물·퀵·소비자…) 건수, 장수 대조 */
 function msbStats(G,U){
  const np=function(a){return a.reduce(function(s,u){return s+(u.pages||[]).length},0)};
- const nq=function(a){return a.reduce(function(s,u){return s+(u.qty||0)},0)};   /* 의자 수량 합 */
+ const nq=function(a){return a.reduce(function(s,u){return s+uChQ(u)},0)};   /* 의자 수량 합 — 부품 줄은 뺌 (2026-12-16) */
  let routed=[],pick=[],un=[];G.forEach(function(g){if(g.id==='pick')pick=pick.concat(g.units);else if(g.id==='un')un=un.concat(g.units);else routed=routed.concat(g.units)});
  const all=U||routed.concat(pick,un,G.x);
  const jik=routed.filter(function(u){return u.jik}),trip2=routed.filter(function(u){return (u.trip||1)===2});
@@ -8534,8 +8588,8 @@ function msbRL(id){if(id==='ov')return '용차 권장';if(id==='we')return '주�
 function msbCL(id){if(id==='ov')return '#E04B45';if(id==='we')return '#B45309';if(id==='fo')return '#7C3AED';if(id==='pick')return '#475569';if(id==='un')return '#9CA3AF';return (RID[id]||{}).cl||'#94A3B8'}
 /* 전표마다 그날 배차와 맞춰 동선·기사·도장을 정하고, 동선별(배차 방문순서)로 묶는다 */
 /* 동선 안 차례 — 1번째 차, 2번째 차 … 맨 뒤 초과분 */
-function msbTk(u){return u.jdi?50:(u.trip||1)===3?99:u.k35?40:(u.cn||u.trip||1)}
-function msbTkL(t){return t===50?'설치':t===40?'3.5톤':String(t)}
+function msbTk(u){return u.jdi?50:u.nx?60+u.nx:(u.trip||1)===3?99:u.k35?40:(u.cn||u.trip||1)}   /* 61~98 = 넘친 짐 차(기사 빈칸) «N동선-2» (2026-12-17) */
+function msbTkL(t){return t===50?'설치':t===40?'3.5톤':t>60&&t<99?String(t-60):String(t)}
 /* 3.5톤 차의 1차 — 같은 동선에 그 동선 기사 차가 있어도 따로 한 칸. 손으로 실은 것과 저절로 실은 것은 한 칸에 (2026-12-10) */
 function t35Car(D,rid,d,tr){return String(D)>=T35_D&&(tr||1)===1&&!!d&&/^r(\d+|w)$/.test(String(rid||''))&&vehOf(d)==='3.5톤'}
 /* 저절로 실은 까닭 — us = 그 칸의 전표 묶음(u.t35·u.vs) */
@@ -8663,14 +8717,15 @@ function msbClass(units){
     drvRows = 화면의 적재 분할 + 손 지정(TRIP) + 기사별 2차 상한 + 꼬리 끼워싣기. 옛 «대수(CAR[id_n]) 2대» 기준은 화면과 어긋났다. */
  {const keep2=SEL,keepC2=CAR;try{
   const dts={};groups.forEach(function(g){g.units.forEach(function(u){if(u.date)dts[u.date]=1})});
-  const tm={},dm={},lm={},om={};   /* om = 그 차에 실리는 주문들 — 표지에 삼정만 가는 곳도 줄로 (2026-12-02) */
+  const tm={},dm={},lm={},om={},nxm={};   /* nxm = 넘친 짐 전표 → 그 동선 몇 번째 차 (2026-12-17) */   /* om = 그 차에 실리는 주문들 — 표지에 삼정만 가는 곳도 줄로 (2026-12-02) */
   Object.keys(dts).forEach(function(D2){
    SEL=D2;CAR=CARD[D2]||DAY_DRV[D2]||autoRotate(D2);
    const rr=drvRows(ORDERS.filter(function(o){return o.d===D2&&ST[o.i]!=='del'&&!offRoute(ASSIGN[o.i])}));   /* 지운 전표는 화면과 같이 빼고 셈 (2026-11-23) */
    const cnt={};
    rr.rows.forEach(function(a){if(a.d==='용차')return;const k=a.d+'§'+a.rid;
     const n2=a.trip||(a.tp?Math.min(2,a.tp):(cnt[k]=Math.min(2,(cnt[k]||0)+1)));
-    {const lk=D2+'§'+a.rid+'§'+(!a.big&&t35Car(D2,a.rid,a.d,n2)?'k':a.a2?'c'+a.cn:a.jdi?'j':n2);lm[lk]=lm[lk]||{};lm[lk][a.d]=(lm[lk][a.d]||0)+(a.L||0)/(a.cap||1);om[lk]=(om[lk]||[]).concat(a.list||[])}
+    if(noxOn(D2)&&n2===3&&!a.big&&!a.a2&&!a.jdi)(a.list||[]).forEach(function(o){const c=a2Cn(o),lk=D2+'§'+a.rid+'§'+(c?'x'+c:3);if(c)nxm[D2+'§'+o.i]=c;lm[lk]=lm[lk]||{};lm[lk]['']=(lm[lk]['']||0)+loadOfFor(o)/(capOfDrv(a.rid,'',D2)||1);(om[lk]=om[lk]||[]).push(o)});   /* 기사 빈칸 차 — 보고서처럼 화면과 같은 1톤 기준 % */
+    else {const lk=D2+'§'+a.rid+'§'+(!a.big&&t35Car(D2,a.rid,a.d,n2)?'k':a.a2?'c'+a.cn:a.jdi?'j':n2);lm[lk]=lm[lk]||{};lm[lk][a.d]=(lm[lk][a.d]||0)+(a.L||0)/(a.cap||1);om[lk]=(om[lk]||[]).concat(a.list||[])}
     a.list.forEach(function(o){const kk=D2+'§'+o.i;if(tm[kk]===undefined){tm[kk]=n2;dm[kk]=a.d}})});
    /* 기사 빈칸 동선도 100% 씩 1차·2차 (2026-11-23) */
    if(D2>=NEWTRIP_D){const bk={};ORDERS.forEach(function(o){const r=ASSIGN[o.i];if(o.d!==D2||ST[o.i]==='del'||!r||!RID[r]||offRoute(r)||r==='jn'||r==='as'||effDrv(o))return;(bk[r]=bk[r]||[]).push(o)});
@@ -8688,7 +8743,7 @@ function msbClass(units){
     {const z=u.g===ASSIGN[o.i]?a2Of(o):null;if(z){u.a2=1;u.drv=z.d;u.cn=z.cn;u.trip=z.tr;u.cf=z.cf?1:0;u.t35=z.t35?1:0;u.vs=z.vs||'';u.rn=z.rn||''}else{const c=a2Cn(o);if(c&&!u.drv)u.cn=c}
      if(!z&&u.g===ASSIGN[o.i]&&!DRVOV[o.key]&&jdInst(o)){u.jdi=1;u.drv=jdInst(o);u.trip=1}}   /* 2차로 받은 짐·기사 빈칸 동선의 몇 번째 차 (2026-11-25) */
     if(u.g===ASSIGN[o.i]&&!u.jdi&&t35Car(u.date||o.d,u.g,u.drv,u.trip))u.k35=1;   /* 3.5톤 칸 (2026-12-10) */
-    if((u.trip||1)===3)u.drv=''});   /* 2차까지 못 싣는 분량 — 기사 이름 없이 (2026-11-23) */
+    if((u.trip||1)===3){u.drv='';if(nxm[kk]&&u.g===ASSIGN[o.i])u.nx=nxm[kk]}});   /* 12/18 전표부터 넘친 짐은 그 동선 몇 번째 차(nx) — 기사 빈칸 (2026-12-17) */   /* 2차까지 못 싣는 분량 — 기사 이름 없이 (2026-11-23) */
    g.units.sort(function(a,b){return msbTk(a)-msbTk(b)});
   });
   groups.tripLoad=lm;groups.tripOrds=om;
@@ -8772,15 +8827,18 @@ async function msbBuild(bytes,groups,coversOnly){
   C.cv.drawLine({start:{x:X[0],y:C.y},end:{x:X[X.length-1],y:C.y},thickness:.9,color:LND})};
  let ITN=null;const itNm=function(p){if(!ITN){ITN={};ORDERS.forEach(function(o){(o.items||[]).forEach(function(it){const t=String((it&&it.p)||'').trim();if(!t)return;const k=t.replace(/\s+/g,'');if(!ITN[k])ITN[k]=t})})}return ITN[String(p).replace(/\s+/g,'')]||p};
  /* 전표 품목을 이름별로 합침 — 많은 것부터 */
- const tItems=function(us){const m={},od=[];us.forEach(function(u){(u.its||[]).forEach(function(x){const n=itNm(String(x.p||'').trim());if(!n)return;if(!(n in m)){m[n]=0;od.push(n)}m[n]+=(x.q||0)})});return od.sort(function(a,b){return m[b]-m[a]}).map(function(n){return {p:n,q:m[n]}})};
+ const tItems=function(us){const m={},od=[],pt={};us.forEach(function(u){(u.its||[]).forEach(function(x){const n=itNm(String(x.p||'').trim());if(!n)return;if(!(n in m)){m[n]=0;od.push(n)}m[n]+=(x.q||0);if(partIt({p:x.p,s:x.s},u.date))pt[n]=1})});
+  /* 부품 줄은 의자 밑에 «[부품] (15)» — 개수에 안 넣음 (2026-12-16) */
+  return od.sort(function(a,b){return ((pt[a]?1:0)-(pt[b]?1:0))||(m[b]-m[a])}).map(function(n){return pt[n]?{p:n+'  [부품]',q:'('+m[n]+')',c:rgb(.47,.36,.07)}:{p:n,q:m[n]}})};
  /* 동선의 한 차(1번째·2번째…·초과분) 이름·기사·적재 */
  /* 초과분 — 거래처마다 그 날 공급가(광일+삼정)가 250만을 넘어야 용차 (2026-12-02 강현아님 «각 거래처당 공급가액이야») */
  const YCR={},ycU=function(u,gid){try{const rid=RID[u.g]&&u.g!=='jn'?u.g:gid,D=(u.o&&u.o.d)||u.date||d0,k=D+'§'+rid,M=YCR[k]||(YCR[k]=ycRoute(D,rid));return ycOf(M,(u.o&&u.o.n)||u.n)}catch(e){return null}},
   ycUs=function(us,gid){const seen={},L=[];(us||[]).forEach(function(u){const z=ycU(u,gid);if(z&&!seen[z.k]){seen[z.k]=1;L.push(z)}});return L},
-  ycTg=function(us,gid){const z=ycUs(us,gid)[0];if(!z)return [];const p=ycParts(z);return [z.ok?'용차 가능':'용차 불가','공급가 '+ycMan(z.a)].concat(p?[p]:[])};
+  ycTg=function(us,gid){const z=ycUs(us,gid)[0];if(!z)return [];const p=ycParts(z);return [z.ok?'용차 가능':'용차 불가','공급가 '+ycMan(z.a)].concat(p?[p]:[])},
+  nxN=function(us,gid,sh){const c=ycCnt(ycUs(us,gid));return (sh?'넘친 짐':'넘친 짐 — 기사를 정해 주세요')+(c.a+c.b?' ('+[c.a?'용차 가능 '+c.a+'곳':'',c.b?'용차 불가 '+c.b+'곳':''].filter(Boolean).join(' · ')+')':'')};   /* 넘친 짐 차 비고 (2026-12-17) */
  const tTks=function(g){const a=[];g.units.forEach(function(u){const t=msbTk(u);if(a.indexOf(t)<0)a.push(t)});return a.sort(function(p,q){return p-q})};
  const tDrv=function(us){const dd=[];us.forEach(function(z){if(!z.drv)return;const n=z.drv+(z.a2&&z.trip===2?'(2차)':'');if(dd.indexOf(n)<0)dd.push(n)});return dd.join('·')};
- const tKey=function(us,t){return t===40?'k':us[0]&&us[0].a2?'c'+us[0].cn:t===50?'j':t===99?3:(us[0]&&us[0].cn&&!us[0].drv?(us[0].trip||1):t)};
+ const tKey=function(us,t){return t===40?'k':us[0]&&us[0].a2?'c'+us[0].cn:t===50?'j':t>60&&t<99?'x'+(t-60):t===99?3:(us[0]&&us[0].cn&&!us[0].drv?(us[0].trip||1):t)};
  const tPct=function(g,us,t,D){const key=tKey(us,t),m=(groups.tripLoad||{})[D+'§'+g.id+'§'+key];
   if(!m)return null;const ks=Object.keys(m).filter(function(k){return k.indexOf('용차')!==0});return ks.length?Math.round(ks.reduce(function(a,k){return a+m[k]},0)*100):null};
  const idx=[];if(!coversOnly)groups.forEach(function(g){g.units.forEach(function(u){u._ci=idx.length;u.pages.forEach(function(p){idx.push(p-1)})})});   /* _ci = 이 전표 첫 쪽이 copied 의 몇 번째인지 — 직납을 먼저 찍어도 쪽이 안 섞이게 (2026-12-02) */
@@ -8813,7 +8871,7 @@ async function msbBuild(bytes,groups,coversOnly){
  const FULL=!!MSB.full,NSC=rgb(.33,.37,.44),NSF=rgb(.95,.96,.97);
  const nz9=function(x){return String(x||'').replace(/\s+/g,'')};
  const kwIts=function(o){return (o.items||[]).filter(function(it){return it&&!it.x&&!sjItem(it)})};
- const kwQ=function(o){return kwIts(o).reduce(function(a,it){return a+(feeIt(it,o.d)?0:(+it.q||0))},0)};
+ const kwQ=function(o){return kwIts(o).reduce(function(a,it){return a+(feeIt(it,o.d)||partIt(it,o.d)?0:(+it.q||0))},0)};
  const kwL=function(o){return Math.max(0,loadOfFor(o)-sjFr(o))};   /* 광일 몫의 적재 비율 */
  const NSU=(function(){const has={},nm=[];
   groups.forEach(function(g){(g.units||[]).forEach(function(u){if(u.o&&u.o.i!=null&&u.o.i>=0)has[u.o.i]=1;nm.push({n:nz9(u.n),d:u.date||'',x:0})})});
@@ -8867,10 +8925,10 @@ async function msbBuild(bytes,groups,coversOnly){
    const ol=tOl(gid,key,D),ns=[],os=[];ol.forEach(function(o){const w=nsOf(o);if(w)ns.push({o:o,w:w});else if(sjHas(o))os.push(o)});if(!os.length&&!ns.length)return;
    /* 코스 싣기·2차로 받은 차 — 화면과 같은 말 */
    let z2=null;if(key.charAt(0)==='c'||key==='k')for(const o of ol){try{z2=a2Of(o)}catch(e){z2=null}if(z2)break}
-   const note=z2?(z2.yn?'용차 불가 · ':'')+(z2.cf?'코스 싣기 · '+(z2.rn?z2.rn+' 가는 차에 같이':'같이')+(z2.tr===2?' (2차)':''):z2.tr===2?(function(){try{return Object.values(a2From(D,z2.d)).join('·')+' 다녀와서 2차'}catch(e){return '2차'}})():z2.t35?t35Nt(ol.map(function(o){const z=a2Of(o);return {t35:z&&z.t35,vs:z&&z.vs}})):'짐 없던 기사'):'';
+   const note=key.charAt(0)==='x'?'넘친 짐 — 기사 빈칸':z2?(z2.yn?'용차 불가 · ':'')+(z2.cf?'코스 싣기 · '+(z2.rn?z2.rn+' 가는 차에 같이':'같이')+(z2.tr===2?' (2차)':''):z2.tr===2?(function(){try{return Object.values(a2From(D,z2.d)).join('·')+' 다녀와서 2차'}catch(e){return '2차'}})():z2.t35?t35Nt(ol.map(function(o){const z=a2Of(o);return {t35:z&&z.t35,vs:z&&z.vs}})):'짐 없던 기사'):'';
    const m=TL[k]||{},ks=Object.keys(m).filter(function(x){return x.indexOf('용차')!==0});
    out.push({key:key,os:os,ns:ns,note:note,cf:!!(z2&&z2.cf),nq:ns.reduce(function(a,z){return a+kwQ(z.o)},0),q:os.reduce(function(a,o){return a+sjQ(o)},0)+ns.reduce(function(a,z){return a+(sjHas(z.o)?sjQ(z.o):0)},0),drv:ks.filter(Boolean).join('·'),p:ks.length?Math.round(ks.reduce(function(a,x){return a+m[x]},0)*100):null,
-    lab:key==='3'?'초과':key==='j'?'설치':key==='k'?'3.5톤':key.charAt(0)==='c'?key.slice(1):key})});
+    lab:key==='3'?'초과':key==='j'?'설치':key==='k'?'3.5톤':key.charAt(0)==='c'||key.charAt(0)==='x'?key.slice(1):key})});
   return out.sort(function(a,b){return String(a.key)<String(b.key)?-1:1})};
  const moreRows=function(b,cover){return b.ns.map(function(z){return nsRow(z,cover)}).concat(b.os.map(function(o){return sjRow(o,cover)}))};
  const sjBar=function(gid,b){return (b.key==='3'?'초과분':msbRL(gid)+'-'+b.lab+'   '+(b.drv||'기사 빈칸')+(b.cf?'  [코스 싣기]':''))+'   ·   '+[b.ns.length?'전표 없는 '+b.ns.length+'곳':'',b.os.length?'삼정만 '+b.os.length+'곳':'',b.nq?'의자 '+b.nq+'개':'',b.q?'삼정 가구 '+b.q+'개분':''].filter(Boolean).join('   ·   ')+(b.p==null?'':'   ·   적재 '+b.p+'%')};
@@ -8926,7 +8984,7 @@ async function msbBuild(bytes,groups,coversOnly){
     const tks=r?tTks(g):[0],more=r?tSjMore(g.id,D,tCov(g)):[],h2=r&&(tks.length>1||tks[0]!==1||more.length>0);
     tks.forEach(function(t){const us=r?g.units.filter(function(u){return msbTk(u)===t}):g.units,p=r?tPct(g,us,t,D):null,a2=us[0]&&us[0].a2,Z1=r?tSj(g.id,us,t,D):null;if(Z1&&Z1.q)sjAny++;if(Z1&&Z1.ns.length)nsAny++;
      const t1=a2&&us[0].trip===2?Object.values(a2From(D,us[0].drv)).join('·'):'';
-     rows.push({g:g.id,c:[{t:nm,sz:10.5,al:'l',color:WHT,fill:col},{t:!r?'':t===99?'초과분':t===40?msbTkL(t):h2?msbRL(g.id).replace('동선','')+'-'+msbTkL(t):'1',al:'c',sz:10,color:t===99?RED:BLK},{t:t===99?(function(){const c=ycCnt(ycUs(us,g.id));return !c.b?'용차 필요':!c.a?'용차 불가':'용차 '+c.a+' · 불가 '+c.b})():(tDrv(us)||(g.id==='un'||g.id==='pick'||g.id==='fo'?'':'기사 빈칸')),al:'c',sz:10.5,color:t===99||(!tDrv(us)&&r)?RED:BLK},{t:us.length+'건',al:'c',sz:10},{t:S.nq(us)+'개'+(Z1&&Z1.nq?'\n+전표없음 '+Z1.nq+'개':'')+(Z1&&Z1.q?'\n+삼정 '+Z1.q+'개분':''),al:'c',sz:Z1&&(Z1.q||Z1.nq)?8.8:10},{t:p==null?'':p+'%',al:'c',sz:10.5,color:p>100?RED:BLK},{t:(function(a,b){return a&&b?a+' · '+b:a||b})(t===99?(function(){const c=ycCnt(ycUs(us,g.id));return c.a+c.b?(c.a?'용차 가능 '+c.a+'곳':'')+(c.a&&c.b?' · ':'')+(c.b?'용차 불가 '+c.b+'곳':'')+' (거래처 공급가 250만 기준) · ':''})()+'1차·2차에 못 싣는 분량':t===40?t35Nt(us):a2?(us[0].cf?'코스 싣기 · '+(us[0].rn?us[0].rn+' 가는 차에 같이':'같이')+(us[0].trip===2?' (2차)':''):us[0].trip===2?t1+' 다녀와서 2차':'짐 없던 기사'):(us[0]&&us[0].trip===2&&r?'2차':(function(){const c=r&&t===1?cutOf(D,g.id):null;return c&&tDrv(us)===c.d?cutShort(c):''})()),Z1&&(Z1.only.length||Z1.ns.length)?[Z1.ns.length?'전표 없는 '+Z1.ns.length+'곳':'',Z1.only.length?'삼정만 '+Z1.only.length+'곳':''].filter(Boolean).join(' · ')+' 포함':''),sz:8.6,color:GRY}]})});
+     rows.push({g:g.id,c:[{t:nm,sz:10.5,al:'l',color:WHT,fill:col},{t:!r?'':t===99?'초과분':t===40?msbTkL(t):h2?msbRL(g.id).replace('동선','')+'-'+msbTkL(t):'1',al:'c',sz:10,color:t===99||t>60&&t<99?RED:BLK},{t:t===99?(function(){const c=ycCnt(ycUs(us,g.id));return !c.b?'용차 필요':!c.a?'용차 불가':'용차 '+c.a+' · 불가 '+c.b})():(tDrv(us)||(g.id==='un'||g.id==='pick'||g.id==='fo'?'':'기사 빈칸')),al:'c',sz:10.5,color:t===99||(!tDrv(us)&&r)?RED:BLK},{t:us.length+'건',al:'c',sz:10},{t:S.nq(us)+'개'+(Z1&&Z1.nq?'\n+전표없음 '+Z1.nq+'개':'')+(Z1&&Z1.q?'\n+삼정 '+Z1.q+'개분':''),al:'c',sz:Z1&&(Z1.q||Z1.nq)?8.8:10},{t:p==null?'':p+'%',al:'c',sz:10.5,color:p>100?RED:BLK},{t:(function(a,b){return a&&b?a+' · '+b:a||b})(t>60&&t<99?nxN(us,g.id):t===99?(function(){const c=ycCnt(ycUs(us,g.id));return c.a+c.b?(c.a?'용차 가능 '+c.a+'곳':'')+(c.a&&c.b?' · ':'')+(c.b?'용차 불가 '+c.b+'곳':'')+' (거래처 공급가 250만 기준) · ':''})()+'1차·2차에 못 싣는 분량':t===40?t35Nt(us):a2?(us[0].cf?'코스 싣기 · '+(us[0].rn?us[0].rn+' 가는 차에 같이':'같이')+(us[0].trip===2?' (2차)':''):us[0].trip===2?t1+' 다녀와서 2차':'짐 없던 기사'):(us[0]&&us[0].trip===2&&r?'2차':(function(){const c=r&&t===1?cutOf(D,g.id):null;return c&&tDrv(us)===c.d?cutShort(c):''})()),Z1&&(Z1.only.length||Z1.ns.length)?[Z1.ns.length?'전표 없는 '+Z1.ns.length+'곳':'',Z1.only.length?'삼정만 '+Z1.only.length+'곳':''].filter(Boolean).join(' · ')+' 포함':''),sz:8.6,color:GRY}]})});
     more.forEach(function(b){if(b.q)sjAny++;if(b.ns.length)nsAny++;rows.push(sjGrid(g.id,nm,col,g.id,b,false))})});
    sjRts().forEach(function(z){const nm=msbRL(z.x.id)+(rgNm(z.x.id)?'  '+rgNm(z.x.id).replace(/[()]/g,''):''),col=hex(msbCL(z.x.id));
     z.more.forEach(function(b){if(b.q)sjAny++;if(b.ns.length)nsAny++;rows.push(sjGrid('sj'+z.x.id,nm,col,z.x.id,b,z.more.length===1&&b.key==='1'))})});
@@ -8942,15 +9000,34 @@ async function msbBuild(bytes,groups,coversOnly){
    /* 3.5톤에 저절로 실은 것 (2026-12-10) */
    const Z9=M9&&M9.t35;if(Z9&&Z9.u.length)box('3.5톤 '+Z9.d+' — 저절로 실은 짐 '+Z9.u.reduce(function(a,u){return a+u.c},0)+'곳'+(Z9.hn?' (손으로 실은 '+Z9.hn+'건에 더)':'')+' · 적재 '+Math.round(Z9.L/Z9.cap*100)+'%:   '
     +Z9.u.map(function(u){return u.rs.map(function(r){return msbRL(r)+rgNm(r)}).join('·')+' '+u.n+' '+Math.round(u.L*100)+'% ['+u.vs+']'}).join(',   ')+'   (% 는 1톤 한 차 기준, 3.5톤은 의자 80개)',rgb(.93,.96,1),rgb(.1,.35,.75))}
+  /* 기사 전체 · 남는 기사 — 화면 동선별 표 그대로 (2026-12-16 강현아님 «보고서에 이거도 나오게») */
+  {let SD=null;try{SD=spareData(d0,ORDERS.filter(function(o){return o.d===d0&&ST[o.i]!=='del'}))}catch(e){console.warn('기사 전체 표 셈 실패',e)}
+   if(SD&&SD.rows.length){const BL=rgb(.1,.35,.75),GN=rgb(.05,.5,.25),
+     hr=function(m){m=Math.round(m/10)*10;const h=Math.floor(m/60),mm=m%60;return m?(h?h+'시간':'')+(mm?' '+mm+'분':''):''},
+     rtP=function(L){return L.map(function(r){return msbRL(r.r)+rgNm(r.r)+' '+Math.round((r.pr!=null?r.pr:r.p)*100)+'%'+(r.jdi?' (조달 설치)':'')}).join('\n')};
+    const rows3=SD.rows.map(function(x){const z=x.z,ho=x.ho?' · 가구 위주':'';
+     const fill=x.k==='free'?rgb(.91,.97,.93):x.k==='room'?rgb(.92,.95,1):x.k==='off'?rgb(.94,.94,.94):undefined;
+     let c1,c2='',c3,c1c=BLK,c2c=BLK,c3c=GRY;
+     if(x.k==='off'){c1='쉬는 날 - 짐을 저절로 안 실음';c3='없음'}
+     else if(x.k==='free'){c1='짐 없음 - 1차·2차 다 비어 있음';c1c=GN;c3='한 차 다\n의자 약 '+x.ch+'개'+ho;c3c=BL}
+     else{const exT=x.ex.map(function(r){return msbRL(r)+rgNm(r)+' '+x.U[r]+'건'}).join('\n');
+      c1=((z.rt.length?rtP(z.rt)+(z.m?'\n어림 '+hr(z.m):''):'')+(exT?(z.rt.length?'\n':'')+exT:''))||'없음';
+      if(x.k==='room'){c2=z.rt2.length?rtP(z.rt2):'없음';if(!z.rt2.length)c2c=GN;c3=Math.round(x.room*100)+'%\n의자 약 '+x.ch+'개'+ho;c3c=BL}
+      else{c2=z.rt2.length?rtP(z.rt2):'-';c3='없음'+(z.why?'\n'+z.why:'')}}
+     return {fill:fill,c:[{t:x.n+(x.k==='free'?'\n[남는 기사]':x.k==='room'?'\n[2차 남음]':x.k==='off'?'\n[이날 쉼]':'')+(x.note?'\n'+x.note:''),al:'c',sz:10,color:x.k==='free'?GN:x.k==='room'?BL:BLK},{t:vehNm(x.n),al:'c',sz:9.4},{t:c1,sz:9,color:c1c},{t:c2,sz:9,color:c2c,al:z.rt2.length?'l':'c'},{t:c3,al:'c',sz:9.2,color:c3c}]}});
+    ttl('기사 전체 · 남는 기사   (남는 기사 '+SD.nf+'명 · 2차 남음 '+SD.n2+'명 / 전체 '+SD.nms.length+'명)',BL);
+    const w5=(TWD-84-46-112)/2;
+    tGrid(C,LM,[84,46,w5,w5,112],['기사 (이름순)','차','1차 (동선 · 적재)','2차 (동선 · 적재)','남는 자리'],rows3,{hc:BL,sz:9.2,gap:4});
+    brk('명단의 기사 전체를 이름순으로 - 남는 기사는 짐이 하나도 없는 기사, 2차 남음은 1차만 있거나 2차가 덜 찬 기사 (화면 동선별 «기사 전체 · 남는 기사» 표와 같은 셈)'+(SD.r2t?'   ·   2차는 '+SD.r2t+'만 갈 수 있어요 - '+SD.r1t+'은 1차만 ('+(R2DAY[d0]?'이 날만 - 12/7 말씀':'11/30 규칙')+')':''),8.5,TWD).forEach(function(l){C.cv.drawText(l,{x:LM,y:C.y-8,size:8.5,font:font,color:GRY});C.y-=11});C.y-=9}}
   {let LP2=null;try{LP2=loadPlan(d0)}catch(e){}
    if(LP2){const B=capBase(d0),hr=function(m){m=Math.round(m/10)*10;const h=Math.floor(m/60),mm=m%60;return m?(h?h+'시간':'')+(mm?' '+mm+'분':''):''};
     const rt=function(L){return L.map(function(r){return msbRL(r.r)+rgNm(r.r)+' '+Math.round(r.p*100)+'%'}).join('\n')};
-    const rows2=(LP2.oneL||[]).map(function(z,i){const room=z.free?1:Math.max(0,1-z.p2),ch=Math.round(room*(z.v==='호로'?horoCap(d0):B)/5)*5;
+    const rows2=(LP2.oneL||[]).filter(function(z){return !noxOn(d0)||z.free||z.rt.some(function(x){return !only1(x.r,d0)})}).map(function(z,i){const room=z.free?1:Math.max(0,1-z.p2),ch=Math.round(room*(z.v==='호로'?horoCap(d0):B)/5)*5;
      return {c:[{t:String(i+1),al:'c'},{t:z.n,al:'c',sz:11},{t:z.v,al:'c'},{t:z.rt.length?rt(z.rt)+(z.m?'\n(어림 '+hr(z.m)+')':''):'1차 없음 (짐 없음)',sz:9,color:z.rt.length?BLK:rgb(.05,.5,.25)},{t:z.rt2.length?rt(z.rt2):'없음',sz:9,al:z.rt2.length?'l':'c',color:z.rt2.length?BLK:rgb(.05,.5,.25)},{t:(z.free?'한 차 다':Math.round(room*100)+'%')+'\n(의자 약 '+ch+'개'+(z.v==='호로'?' · 가구 위주':'')+')',al:'c',sz:9.4,color:rgb(.1,.35,.75)}]}});
     ttl('추가분 갈 수 있는 기사 — 2차 자리',rgb(.1,.35,.75));
     if(rows2.length)tGrid(C,LM,[26,62,40,140,120,TWD-388],['차례','기사','차','1차 (동선 · 적재)','2차 (동선 · 적재)','2차에 남는 자리'],rows2,{hc:rgb(.1,.35,.75),sz:9.6,gap:4});
     else box('2차 자리가 남은 기사가 없습니다 — 추가분은 용차로',rgb(1,.95,.94),RED);
-    const nt=['차례 = 2차가 빈 기사(1차가 먼저 끝나는 차례) → 2차가 덜 찬 기사(남는 자리 많은 차례). 추가분이 들어오면 위에서부터 주세요.'];
+    const nt=[noxOn(d0)?'한 기사는 한 동선만 — 2차도 자기 동선 짐만 (4·5동선은 서로 오갈 수 있음 · 12/17 말씀) · 넘친 짐은 «N동선-2·3» 차로 남겨 두고 기사는 사람이 정함':'차례 = 2차가 빈 기사(1차가 먼저 끝나는 차례) → 2차가 덜 찬 기사(남는 자리 많은 차례). 추가분이 들어오면 위에서부터 주세요.'];
     if(LP2.no2.length)nt.push('2차 안 도는 기사: '+LP2.no2.join('·'));if((LP2.dawn||[]).length)nt.push('9·10동선 기사(새벽 출발, 2차 없음): '+LP2.dawn.join('·'));if(LP2.jdi.length)nt.push('조달 설치하는 기사: '+LP2.jdi.join('·'));
     brk(nt.join('   ·   '),8.5,TWD).forEach(function(l){C.cv.drawText(l,{x:LM,y:C.y-8,size:8.5,font:font,color:GRY});C.y-=11});C.y-=9}}
   /* 초과분·기사 빈칸 */
@@ -8973,9 +9050,9 @@ async function msbBuild(bytes,groups,coversOnly){
   /* 동선마다 표 — 거래처 · 의자이름 · 개수 · 총계 */
   groups.forEach(function(g){const r=RID[g.id]&&g.id!=='jn',D=(g.units[0]||{}).date||d0,col=hex(msbCL(g.id)),tks=r?tTks(g):[0],more=r?tSjMore(g.id,D,tCov(g)):[],h2=r&&(tks.length>1||tks[0]!==1||more.length>0),rows=[];let no=0,gq=more.reduce(function(a,b){return a+b.q},0),gn=more.reduce(function(a,b){return a+b.nq},0);
    tks.forEach(function(t){const us=r?g.units.filter(function(u){return msbTk(u)===t}):g.units,p=r?tPct(g,us,t,D):null,Z=r?tSj(g.id,us,t,D):null;if(Z){gq+=Z.q;gn+=Z.nq}
-    if(r)rows.push({bar:(t===99?'초과분 ('+ycBar(ycUs(us,g.id)).replace(' 보내야 함','')+')':(h2?msbRL(g.id)+'-'+msbTkL(t):msbRL(g.id))+'   '+(tDrv(us)||'기사 빈칸'))+'   ·   '+us.length+'건'+tNsN(Z)+(Z&&Z.only.length?' + 삼정만 '+Z.only.length+'곳':'')+'   ·   의자 '+S.nq(us)+'개'+tEq(Z,S.nq(us),us)+tNs(Z)+(Z&&Z.q?' + 삼정 가구 '+Z.q+'개분':'')+(p==null?'':'   ·   적재 '+p+'%'),fill:t===99?rgb(1,.92,.91):BGH,color:t===99?RED:BLK});
+    if(r)rows.push({bar:(t===99?'초과분 ('+ycBar(ycUs(us,g.id)).replace(' 보내야 함','')+')':(h2?msbRL(g.id)+'-'+msbTkL(t):msbRL(g.id))+'   '+(tDrv(us)||'기사 빈칸'))+'   ·   '+us.length+'건'+tNsN(Z)+(Z&&Z.only.length?' + 삼정만 '+Z.only.length+'곳':'')+'   ·   의자 '+S.nq(us)+'개'+tEq(Z,S.nq(us),us)+tNs(Z)+(Z&&Z.q?' + 삼정 가구 '+Z.q+'개분':'')+(p==null?'':'   ·   적재 '+p+'%')+(t>60&&t<99?'   ·   '+nxN(us,g.id,1):''),fill:t===99||t>60&&t<99?rgb(1,.92,.91):BGH,color:t===99||t>60&&t<99?RED:BLK});
     const m={},od=[];us.forEach(function(u){const k=u.n+(u.jik?' [직납]':'')+(g.id==='un'&&u.why?' ('+u.why+')':'');if(!m[k]){m[k]=[];od.push(k)}m[k].push(u)});
-    od.forEach(function(k){const L=m[k],sx=Z?tMix(Z,L):null;no++;rows.push({no:no,erp:L.some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})?1:0,name:k+(L.length>1?'  ('+L.length+'장)':''),tags:t===99?ycTg(L,g.id):null,items:tItems(L).concat(sx?sx.items:[]),tot:S.nq(L),totx:sx?'+삼정 '+sx.q+'개분':'',totc:SJB})});
+    od.forEach(function(k){const L=m[k],sx=Z?tMix(Z,L):null;no++;rows.push({no:no,erp:L.some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})?1:0,name:k+(L.length>1?'  ('+L.length+'장)':''),tags:t===99||t>60&&t<99?ycTg(L,g.id):null,items:tItems(L).concat(sx?sx.items:[]),tot:S.nq(L),totx:sx?'+삼정 '+sx.q+'개분':(function(){const p9=L.reduce(function(a,u){return a+uPartQ(u)},0);return p9?'+부품 '+p9:''})(),totc:sx?SJB:rgb(.47,.36,.07)})});
     if(Z){Z.ns.forEach(function(z){rows.push(nsRow(z,false))});Z.only.forEach(function(o){rows.push(sjRow(o,false))})}});   /* 전표 없는 곳 · 삼정만 가는 곳 — 그 차 줄 맨 뒤에 */
    more.forEach(function(b){rows.push({bar:sjBar(g.id,b),fill:b.os.length?SJF:NSF,color:BLK});moreRows(b,false).forEach(function(x){rows.push(x)})});
    if(C.y-90<C.BOT)C.np();
@@ -9019,7 +9096,7 @@ async function msbBuild(bytes,groups,coversOnly){
    const dw=dnm?tw(dnm,22):0;
    {const t=lab+(r&&/^r\d+$/.test(g.id)?'  '+r.nm.replace(/^\d+\.\s*/,''):'')+(cont?'  (이어서)':''),mw=W-96-(dnm?dw+18:0);let z=26;while(z>12&&tw(t,z)>mw)z-=.5;pg2.drawText(t,{x:48,y:H-78,size:z,font:font,color:WHT})}
    if(dnm)pg2.drawText(dnm,{x:W-48-dw,y:H-78,size:22,font:font,color:WHT});
-   {const t9=(drvs.length&&g.id!=='jn'?'기사 '+drvs.join('·')+' · ':'')+dtxt(g.units[0].date||d0)+' · '+g.units.length+'건 '+np+'장 · 의자 '+g.units.reduce(function(s,u){return s+(u.qty||0)},0)+'개'+(gn9?' + 전표 없는 짐 '+gn9+'개':'')+(gq9?' + 삼정 가구 '+gq9+'개분':'');
+   {const t9=(drvs.length&&g.id!=='jn'?'기사 '+drvs.join('·')+' · ':'')+dtxt(g.units[0].date||d0)+' · '+g.units.length+'건 '+np+'장 · 의자 '+g.units.reduce(function(s,u){return s+uChQ(u)},0)+'개'+(gn9?' + 전표 없는 짐 '+gn9+'개':'')+(gq9?' + 삼정 가구 '+gq9+'개분':'');
     let z9=13;while(z9>8.5&&tw(t9,z9)>W-96)z9-=.3;pg2.drawText(t9,{x:48,y:H-108,size:z9,font:font,color:WHT})}};
   /* 번호 | 거래처(작게)+주소·도장 | 의자이름 | 개수 | 총계 | 금액 (2026-11-25 강현아님 «거래처이름을 작게하고 그 옆의열에 의자이름 개수 총계 몇개 이런식으로») */
   if(!JK){   /* ↓ 표지 — 직납만 먼저 찍는 차례에는 안 그린다 */
@@ -9030,17 +9107,17 @@ async function msbBuild(bytes,groups,coversOnly){
   g.units.forEach(function(u,i){
    const o=u.o||null;
    /* 1차·2차 소제목 — «한 차 분량» 장 대신 표지 한 장 안에 (2026-11-20 강현아님) */
-   if(has2&&r&&g.id!=='jn'&&msbTk(u)!==_ct){sjFl();_ct=msbTk(u);const uu=g.units.filter(function(z){return msbTk(z)===_ct}),q3=uu.reduce(function(s2,z){return s2+(z.qty||0)},0),p=tPct(g,uu,_ct,u.date||d0),L3=uu.reduce(function(s2,z){return s2+((z.o&&z.o.load)||0.08)},0);_Z=tSj(g.id,uu,_ct,u.date||d0);
-    rows.push({bar:(_ct===99?'초과분 ('+ycBar(ycUs(uu,g.id)).replace(' 보내야 함','')+') — 1차·2차에 못 싣는 분량':lab+'-'+msbTkL(_ct)+(_ct===50?' (조달 설치)':'')+'   '+(tDrv(uu)||'기사 빈칸')+(uu[0]&&uu[0].cf?'  [코스 싣기]':''))+'   ·   '+uu.length+'건'+tNsN(_Z)+(_Z.only.length?' + 삼정만 '+_Z.only.length+'곳':'')+'   ·   의자 '+q3+'개'+tEq(_Z,q3,uu)+tNs(_Z)+(_Z.q?' + 삼정 가구 '+_Z.q+'개분':'')+'   ·   적재 약 '+(p==null?Math.round(L3*100):p)+'%',fill:_ct===99?rgb(1,.92,.91):BGH,color:_ct===99?RED:BLK})}
+   if(has2&&r&&g.id!=='jn'&&msbTk(u)!==_ct){sjFl();_ct=msbTk(u);const uu=g.units.filter(function(z){return msbTk(z)===_ct}),q3=uu.reduce(function(s2,z){return s2+uChQ(z)},0),p=tPct(g,uu,_ct,u.date||d0),L3=uu.reduce(function(s2,z){return s2+((z.o&&z.o.load)||0.08)},0);_Z=tSj(g.id,uu,_ct,u.date||d0);
+    rows.push({bar:(_ct===99?'초과분 ('+ycBar(ycUs(uu,g.id)).replace(' 보내야 함','')+') — 1차·2차에 못 싣는 분량':lab+'-'+msbTkL(_ct)+(_ct===50?' (조달 설치)':'')+'   '+(tDrv(uu)||'기사 빈칸')+(uu[0]&&uu[0].cf?'  [코스 싣기]':''))+'   ·   '+uu.length+'건'+tNsN(_Z)+(_Z.only.length?' + 삼정만 '+_Z.only.length+'곳':'')+'   ·   의자 '+q3+'개'+tEq(_Z,q3,uu)+tNs(_Z)+(_Z.q?' + 삼정 가구 '+_Z.q+'개분':'')+'   ·   적재 약 '+(p==null?Math.round(L3*100):p)+'%'+(_ct>60&&_ct<99?'   ·   '+nxN(uu,g.id,1):''),fill:_ct===99||_ct>60&&_ct<99?rgb(1,.92,.91):BGH,color:_ct===99||_ct>60&&_ct<99?RED:BLK})}
    /* 도착지 — 적요 배송지(직납) > 거래처 등록 주소 > 전표 주소 줄 */
    let addr='';try{const DD=o?(destOf(o)||{}):{};addr=(o&&o.dst)||(DD.src==='적요'?DD.t:'')||ADDR[(o&&o.n)||u.n]||msbAdClean(u.ad)||ADDR[resolveCust(String(u.n||'').replace(/\s+/g,''))||'']||String(u.ad||'').replace(/\s*\[.*?\]\s*$/,'')}catch(e){addr=String(u.ad||'')}
    {const mt=memoSp(String((o&&o.memo)||u.memo||'')),mi=addr?mt.indexOf(addr):-1;if(mi>=0&&addr.length>=20){const tl=(mt.slice(mi+addr.length).match(/^[^,\/]*/)||[''])[0];if(tl.trim())addr=(addr+tl).trim()}}
    {const dv=msbDlvUp(u);if(dv)addr=dv.a||!addr?dv.t:addr+'   '+dv.t}
    let notes='';try{notes=mnNotes((o&&o.n)||u.n).map(function(z){return z.note}).filter(Boolean).join(' / ')}catch(e){}
-   const fl=(u.moved?[md(u.moved)+' 이미 찍음']:[]).concat(u.jik&&rt9&&!coversOnly?['전표는 보고서 뒤 직납 묶음']:[],u.noms?['명세표 주지마세요']:[],u.sd&&u.sd===u.date&&u.od!==u.date?[md(u.od)+' 전표']:[],u.flags||[],r&&g.id!=='jn'&&msbTk(u)===99?ycTg([u],g.id):[]);
+   const fl=(u.moved?[md(u.moved)+' 이미 찍음']:[]).concat(u.jik&&rt9&&!coversOnly?['전표는 보고서 뒤 직납 묶음']:[],u.noms?['명세표 주지마세요']:[],u.sd&&u.sd===u.date&&u.od!==u.date?[md(u.od)+' 전표']:[],u.flags||[],r&&g.id!=='jn'&&(msbTk(u)===99||u.nx)?ycTg([u],g.id):[]);
    const sx9=_Z?tMix(_Z,[u]):null;
    rows.push({no:i+1,erp:(u.flags||[]).indexOf('ERP수시')>=0?1:0,name:(g.id==='fo'?'['+(u.fw||'전표o')+'] ':'')+(g.id==='jn'?'['+msbRL(u.g)+'] ':'')+u.n+(u.est?' (추정)':'')+(u.jik?' [직납]':'')+(u.early?' ['+u.early+']':''),
-    tags:fl,sub:addr+(g.id==='un'&&u.why?(addr?'  ':'')+'— '+u.why:''),note:notes?'주의: '+notes:'',items:tItems([u]).concat(sx9?sx9.items:[]),tot:u.qty||0,totx:sx9?'+삼정 '+sx9.q+'개분':'',totc:SJB,amt:u.tot!=null?won(u.tot):''})});
+    tags:fl,sub:addr+(g.id==='un'&&u.why?(addr?'  ':'')+'— '+u.why:''),note:notes?'주의: '+notes:'',items:tItems([u]).concat(sx9?sx9.items:[]),tot:uChQ(u),totx:sx9?'+삼정 '+sx9.q+'개분':(uPartQ(u)?'+부품 '+uPartQ(u):''),totc:sx9?SJB:rgb(.47,.36,.07),amt:u.tot!=null?won(u.tot):''})});
   sjFl();
   more9.forEach(function(b){rows.push({bar:sjBar(g.id,b)+(b.os.length?'   ·   전표는 삼정 묶음':''),fill:b.os.length?SJF:NSF,color:BLK});moreRows(b,true).forEach(function(x){rows.push(x)})});
   tSlips(C,30,[26,176,W-60-26-176-40-56-66,40,56,66],['번호','거래처','의자이름','개수','총계','금액'],rows,{hc:LND});
@@ -9067,7 +9144,7 @@ async function msbBuild(bytes,groups,coversOnly){
    const dw2=dnm?tw(dnm,22):0;   /* 1차/2차 표지에도 기사 이름 크게 (2026-11-18 강현아님) */
    pg2.drawText(fit(lab+'-'+t+'   '+(TN2[t-1]||t+'차')+'  — 한 차 분량',24,W-96-(dnm?dw2+18:0)),{x:48,y:H-76,size:24,font:font,color:WHT});
    if(dnm)pg2.drawText(dnm,{x:W-48-dw2,y:H-76,size:22,font:font,color:WHT});
-   const q2=units2.reduce(function(s2,u){return s2+(u.qty||0)},0),np2=units2.reduce(function(s2,u){return s2+u.pages.length},0);
+   const q2=units2.reduce(function(s2,u){return s2+uChQ(u)},0),np2=units2.reduce(function(s2,u){return s2+u.pages.length},0);
    const L2=units2.reduce(function(s2,u){return s2+((u.o&&u.o.load)||0.08)},0);
    pg2.drawText((drvs.length?'기사 '+drvs.join('·')+' · ':'')+dtxt(g.units[0].date||d0)+' · '+units2.length+'건 '+np2+'장 · 의자 '+q2+'개 · 적재 약 '+Math.round(L2*100)+'%',{x:48,y:H-104,size:12.5,font:font,color:WHT});
    let yy=H-146;units2.forEach(function(u,i){if(yy<84)return;
@@ -9094,11 +9171,11 @@ async function msbBuild(bytes,groups,coversOnly){
     pg.drawRectangle({x:396,y:789,width:bw,height:27,color:uc});
     pg.drawText(lb,{x:396+(bw-tw(lb,13))/2,y:797,size:13,font:font,color:WHT});
     if(u.drv)pg.drawText(fit(u.drv+(u.a2&&u.trip===2?'(2차)':''),15,572-(400+bw)),{x:400+bw,y:797,size:15,font:font,color:BLK});
-    else if(r&&(u.trip||1)===3)pg.drawText('초과분',{x:400+bw,y:797,size:15,font:font,color:RED});   /* 공급자용에만 — 아래 파란 전표(공급받는자)에는 안 찍는다 (2026-11-25) */
+    else if(r&&(u.trip||1)===3)pg.drawText(u.nx?'기사 빈칸':'초과분',{x:400+bw,y:797,size:15,font:font,color:RED});   /* 공급자용에만 — 아래 파란 전표(공급받는자)에는 안 찍는다 (2026-11-25) */
     /* 수기전표 (2026-10-29 사장님) — 주소에 «수기전표» 가 있으면 금액을 다 지운다: 품목 칸 단가·공급가액·세액·금액,
        합계금액, 전미수잔액·합계, 총합계·입금액·총미수잔액. 칸 안쪽만 흰색으로 덮어 칸선은 남긴다. 위·아래 반쪽 다.
        칸 경계는 sERP 거래명세표 PDF 실측 (1028 PDF): 열 286.5|345|419|484.5|572.2, 품목 줄 501.9~651 (15pt 간격, 머리줄 651~666) */
-    if(u.sugi||u.jik||u.carin||u.hideB){   /* hideB = 제주보루네오 명성해운 (2026-11-20) */   /* 2026-11-05 사장님 — 직납은 수기전표를 안 쓰고 거래명세표에서 금액을 지워 나간다 (10/29 «지우지 말자» 를 바꿈)
+    if(u.sugi||u.jik||u.carin||u.hideB||g.id==='pick'){   /* hideB = 제주보루네오 명성해운 (2026-11-20) · 찾으러옴 묶음(찾으러옴·차량입고) 다 — 2026-12-16 강현아님 «앞으로 찾으러옴 차량입고는 다 공급자용에만 금액 표시하고 다 없애버려» */   /* 2026-11-05 사장님 — 직납은 수기전표를 안 쓰고 거래명세표에서 금액을 지워 나간다 (10/29 «지우지 말자» 를 바꿈)
        2026-11-17 강현아님 — 차량입고도 지우고, 덮개는 아래 반쪽(공급받는자 보관용)에만: 공급자 보관용은 금액을 남겨 사무실 대조용 */
      const R=function(x0,y0,x1,y1){[413].forEach(function(dy){pg.drawRectangle({x:x0+1,y:y0+1-dy,width:x1-x0-1.2,height:y1-y0-2,color:WHT})})};
      const 열=[286.5,345,419,484.5,572.2], 줄=[501.9,516.4,531.4,546.4,561.4,576.4,591.4,606.4,621.4,636.4,651.0];
@@ -9594,6 +9671,7 @@ function msbSjClass(units){
    if(!TL[D]){const today=ORDERS.filter(function(x){return x.d===D&&ST[x.i]!=='del'});TL[D]={tl:tripLabels(today),today:today,seq:{}}}
    const L=String(TL[D].tl[o.i]||effDrv(o)||'');let b='';DRVS.forEach(function(z){if(L.indexOf(z[0])===0&&z[0].length>b.length)b=z[0]});
    const nm=b||L.replace(/\d+$/,'');u.g=r;u.drv=nm==='미지정'?'':nm;u.trip=L.slice(nm.length);
+   if(u.trip==='초과'&&u.drv&&noxOn(D)&&/^r(\d+|w)$/.test(r)){const c=a2Cn(o);if(c){u.trip=String(c);u.drv='';u.nx=1}}   /* 넘친 짐 차 — 기사 빈칸 (2026-12-17) */
    u.jik=(o.dst||/직납|직배|직접\s*배송/.test(String(o.memo||'')))?1:0;   /* 배차의 배송지(적요 또는 전표 «배송지…» 로 잡힌 것)·직납 표시 */
    if(!TL[D].seq[r])TL[D].seq[r]=sortLocked(r,TL[D].today.filter(function(x){return ASSIGN[x.i]===r}));
    const k=TL[D].seq[r].indexOf(o);u.ord=k<0?998:k})}
@@ -11005,7 +11083,7 @@ function ycPick2(k){
  /* 의자와 장을 나눠 센다 */
  let ch=0,fu=0;
  (o.items||[]).forEach(function(it){
-  const c=capOfIt(it);
+  if(partIt(it,o.d))return;const c=capOfIt(it);
   if(c&&/캐비닛|사물함|장 |책장|800\*600/.test(c.l||''))fu+=it.q;else ch+=it.q;
  });
  YCC=ch;YCF=fu;
