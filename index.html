@@ -2331,7 +2331,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261221d';
+const APPVER='20261221e';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3222,10 +3222,37 @@ const PR_D='2026-12-08';   /* 12/7 전표는 이 판을 올리기 전(12/4 14:42
 const PR_K=/삼정\s*(?:퍼니처|가구)?\s*(?:물건|것|꺼|거|수의건|건)?\s*(?:과|와|이랑|랑|하고)?\s*같이/;
 const PR_S=/(?:의자|광일\s*(?:체어)?)\s*(?:\d+\s*(?:개|조|SET|세트)|물건|것|꺼|거|조달건|건)?\s*(?:과|와|이랑|랑|하고|도|에|갈\s*때)?\s*같이/i;
 let PRL=[];                  /* 그날그날 짝 목록 (build 가 채운다) */
+/* ===== 같은 배송지(적요 주소)는 한 덩이로 (2026-12-21 강현아님 «적요의 주소가 같은것은 같이 묶어줘야지») =====
+   12/22 엠디퍼니처·엠디(MD)디자인·태안사무용가구 — 적요가 모두 서산 예천동 같은 곳인데 묶음에서 10동선-1·10동선-2 로 갈렸고, 셋을 한 용차로 부름.
+   같은 날 전표 가운데 배송지가 같은 곳이면(적요에서 읽은 주소끼리, 또는 적요 주소 = 다른 전표의 거래처 주소 · «○○으로 배송» 도 그 거래처 주소로 읽힌다)
+   «삼정과 같이» 짝처럼 한 덩이(prg) — 회차 나누기·넘친 짐 차 나누기·코스 싣기·코스 자르기가 한 건처럼 다룬다(합쳐 한 차를 넘으면 한 건씩).
+   같은 곳 = 시·군·구 + 길·동·리 이름 + 번지(건물번호)까지 같음. 번지가 없는 주소(«대전으로»)·거래처 주소끼리만 같은 것은 안 묶는다.
+   하나를 손으로 빼서(✕, 손 시각 ASGV) 용차 내역에 담았으면 손 안 댄 나머지도 화면에서 같이 뺀다(ASSIGN 만 — 저장되는 ASGK 는 그대로, 손으로 뺀 것을 되돌리면 같이 돌아온다).
+   용차 내역에 없는 ✕(조달·택배·찾으러옴 등)는 따라 빼지 않는다. 손으로 동선·기사·회차를 따로 정한 전표도 안 따라간다(사람이 갈라 둔 것).
+   동선이 갈리면 적요로 동선이 잡힌 전표 쪽으로 맞춘다. */
+const AD_D='2026-12-23';   /* 12/22 는 이미 묶어 내보낸 날(강현아님 «12/22일꺼는 어차피 끝남») — 그날 화면은 그대로 두고 12/23 전표부터 */
+const AD_PV=[[/충청남도/g,'충남'],[/충청북도/g,'충북'],[/경기도/g,'경기'],[/강원(?:특별자치)?도/g,'강원'],[/경상남도/g,'경남'],[/경상북도/g,'경북'],[/전라남도/g,'전남'],[/전라북도|전북특별자치도/g,'전북'],[/제주(?:특별자치)?도/g,'제주'],[/(서울|부산|대구|인천|광주|대전|울산)(?:특별시|광역시)/g,'$1'],[/세종특별자치시/g,'세종']];
+function adKey(t){let s=String(t||'').replace(/\s*◂[\s\S]*$/,'').replace(/\s*직납\s*$/,'').replace(/\([^)]*\)/g,' ');
+ AD_PV.forEach(function(p){s=s.replace(p[0],p[1])});
+ s=s.replace(/[^0-9가-힣A-Za-z-]/g,'').replace(/^(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(?!시)/,'');
+ const m=s.match(/^([가-힣]+?[시군구][가-힣0-9]*?(?:로|길|동|리|가)\d+(?:-\d+)?)(?!가|길|번길|\d)/);
+ return m?m[1]:''}
+function adOf(o){let z=null;try{z=destOf(o)}catch(e){}if(!z||!z.t)return {k:'',m:0};return {k:adKey(z.t),m:z.src==='적요'?1:0}}
+function adYc(o){try{return YC_CO.some(function(c){return (YCB[c]||[]).some(function(x){return x&&x.n===o.n&&((x.ad||x.d)===o.d||x.d===o.d)})})}catch(e){return false}}   /* 용차 내역(세 업체)에 담긴 전표 */
+function adBuild(d,day,PG){
+ if(String(d)<AD_D){PG.forEach(function(os){prMake(d,os)});return}
+ const par=new Map(),find=function(o){let r=o;while(par.get(r)!==r)r=par.get(r);return r},uni=function(a,b){const p=find(a),q=find(b);if(p!==q)par.set(p,q)};
+ day.forEach(function(o){par.set(o,o)});
+ PG.forEach(function(os){for(let i=1;i<os.length;i++)uni(os[0],os[i])});
+ const K={},M={},ad=new Set();
+ day.forEach(function(o){if(ASSIGN[o.i]==='nb')return;const a=adOf(o);if(!a.k)return;(K[a.k]=K[a.k]||[]).push(o);if(a.m)M[a.k]=1});
+ Object.keys(K).forEach(function(k){const L=K[k];if(L.length<2||!M[k])return;for(let i=1;i<L.length;i++)uni(L[0],L[i]);L.forEach(function(o){ad.add(o)})});
+ const G=new Map();day.forEach(function(o){const r=find(o);let g=G.get(r);if(!g)G.set(r,g=[]);g.push(o)});
+ G.forEach(function(os){if(os.length>1)prMake(d,os,os.some(function(o){return ad.has(o)}))})}
 function prBn(o){return padKey(o.n).replace(/[@*]+$/,'')}
 function prBuild(){PRL=[];
  const byD={};ORDERS.forEach(function(o){if(String(o.d||'')<PR_D||ST[o.i]==='del')return;(byD[o.d]=byD[o.d]||[]).push(o)});
- Object.keys(byD).forEach(function(d){const byN={};
+ Object.keys(byD).forEach(function(d){const byN={},PG=[];
   byD[d].forEach(function(o){const k=prBn(o);(byN[k]=byN[k]||[]).push(o)});
   Object.keys(byN).forEach(function(k){const G=byN[k];if(G.length<2)return;
    const M=G.map(function(o){const m=String(o.memo||''),all=sjAll(o),sj=isSJ(o);return {o:o,sj:sj,kw:!all,K:!all&&PR_K.test(m),S:sj&&PR_S.test(m)}});
@@ -3239,10 +3266,20 @@ function prBuild(){PRL=[];
      if(c.length!==1)return;
      const p=find(i),q=find(c[0]);if(p!==q)par[p]=q})});
    const grp={};M.forEach(function(z,i){const r=find(i);(grp[r]=grp[r]||[]).push(z.o)});
-   Object.keys(grp).forEach(function(r){if(grp[r].length>1)prMake(d,grp[r])})})});
+   Object.keys(grp).forEach(function(r){if(grp[r].length>1)PG.push(grp[r])})});
+  adBuild(d,byD[d],PG)});
  if(PRL.length){A2C={};SM12=null}}
-function prMake(d,os){
+function prMake(d,os,ad){
  const rt=function(o){return ASSIGN[o.i]},on=function(o){return rt(o)!=='_'};
+ if(ad){const hand=function(o){return !!ASGV[o.key]},ok=function(o){const r=rt(o);return !!r&&(r==='_'||(!!RID[r]&&!offRoute(r)&&r!=='jn'&&r!=='as'))};
+  const hx=os.filter(function(o){return hand(o)&&rt(o)==='x'&&adYc(o)}),hr=os.filter(function(o){return hand(o)&&ok(o)&&rt(o)!=='_'});
+  /* 같은 배송지 — 하나를 손으로 빼서 용차 내역에 담았고 손으로 동선에 둔 것이 없으면 손 안 댄 나머지도 같이 뺀다 (2026-12-21 태안사무용가구).
+     용차 내역에 없는 ✕(조달·택배·찾으러옴 등 다른 까닭)는 따라 빼지 않는다 — 12/22 연수구청 조달 ✕ 에 대풍(학익) 유리가 딸려 빠지던 것 */
+  if(hx.length&&!hr.length){const fl=os.filter(function(o){return !hand(o)&&!DRVOV[o.key]&&!TRIP[o.key]&&ok(o)&&rt(o)!=='_'});
+   if(fl.length){const g={id:d+'|ax|'+PRL.length,d:d,os:os,bad:'',lead:hx[0],r0:{},a:hx[0],ad:1,fx:1};PRL.push(g);fl.forEach(function(o){g.r0[o.key]=rt(o);ASSIGN[o.i]='x';o.prf=g})}
+   return}
+  os=os.filter(ok);if(os.length<2)return;
+  os.sort(function(a,b){return (why(a)==='적요'?0:1)-(why(b)==='적요'?0:1)})}   /* 동선이 갈리면 적요 배송지로 동선이 잡힌 전표 쪽으로 */
  if(os.some(function(o){const r=rt(o);return !r||(r!=='_'&&(!RID[r]||offRoute(r)||r==='jn'||r==='as'))}))return;   /* 사람이 빼거나 따로 둔 건 */
  const rs=[];os.forEach(function(o){if(on(o)&&rs.indexOf(rt(o))<0)rs.push(rt(o))});
  let lead=null,bad='';
@@ -3257,7 +3294,7 @@ function prMake(d,os){
    else lead=os.filter(function(o){return on(o)&&!sjAll(o)})[0]||os.filter(on)[0]}
  }else lead=os.filter(function(o){return on(o)&&o.dst})[0]||os.filter(function(o){return on(o)&&!sjAll(o)})[0]||os.filter(on)[0]||os[0];
  const g={id:d+'§'+prBn(os[0])+'§'+PRL.length,d:d,os:os,bad:bad,lead:lead||os[0],r0:{},a:os[0]};
- PRL.push(g);
+ PRL.push(g);g.ad=ad?1:0;
  if(bad){os.forEach(function(o){o.prw=g});return}
  if(lead&&on(lead)){const r=rt(lead);os.forEach(function(o){if(rt(o)!==r){g.r0[o.key]=rt(o);ASSIGN[o.i]=r}})}
  /* 한쪽이 일찍·오전이면 짝도 같이 (1차에만 싣는 건) */
@@ -3277,7 +3314,11 @@ function prUnits(list,LIM){const U=[],m=new Map();
  if(!m.size)return U;
  const out=[];U.forEach(function(u){if(u.length>1&&u.reduce(function(a,o){return a+loadOfFor(o)},0)>LIM)u.forEach(function(o){out.push([o])});else out.push(u)});
  return out}
-function prTag(o){const g=o&&(o.prg||o.prw);if(!g)return '';
+function prTag(o){const g=o&&(o.prg||o.prw||o.prf);if(!g)return '';
+ if(g.ad){const nm2=function(r){return r==='_'?'미배차':r==='rw'?'수요일 동선':r==='x'?'제외':(RID[r]?msbRL(r):String(r||''))},ot2=g.os.filter(function(x){return x!==o}).map(function(x){return x.n}).join(', '),r2=g.r0[o.key];
+  if(o.prf)return '<em class="prtag" title="'+esc('같은 배송지(적요 주소) — '+ot2+' 를 용차로 뺐습니다(용차 내역에 담김). 손 안 댄 이 전표도 같이 뺐습니다('+nm2(r2)+'에서). 우리 차로 보내려면 이 전표 동선을 손으로 정하세요')+'">🔗같은주소·같이 뺌</em>';
+  if(o.prw)return '<em class="prtag bad" title="'+esc('같은 배송지(적요 주소)인데 '+ot2+' 와 동선이 달라 그대로 두었습니다. 한쪽 동선을 손으로 옮기면 같이 갑니다')+'">같이?</em>';
+  return '<em class="prtag" title="'+esc('같은 배송지(적요 주소) — '+ot2+' 와 한 덩이로 같은 차에 싣습니다'+(r2?' · 같이 가려고 '+nm2(r2)+'에서 '+nm2(ASSIGN[o.i])+'(으)로 옮겼습니다':''))+'">🔗같은주소'+(r2?'·'+nm2(r2)+'에서':'')+'</em>'}
  const nm=function(r){return r==='_'?'미배차':r==='rw'?'수요일 동선':msbRL(r)};
  const ot=g.os.filter(function(x){return x!==o}).map(function(x){return x.n+(sjAll(x)?' 삼정 전표':isSJ(x)?' 전표(광일+삼정)':' 광일 전표')}).join(', ');
  if(o.prw)return '<em class="prtag bad" title="'+esc('적요에 «삼정과 같이» 인데 짝('+ot+')과 동선이 다릅니다 — 두 전표 적요의 배송지가 서로 다른 동선이라 그대로 두었습니다. 한쪽 동선을 손으로 옮기면 짝도 따라갑니다')+'">같이?</em>';
@@ -5385,7 +5426,7 @@ function rowAddr(o){
  var D=null;try{D=destOf(o)}catch(e){}
  if(D&&D.src==='적요')return {t:shortAddr(D.t),memo:1};
  /* «삼정과 같이» 짝 — 내 적요에 배송지가 없으면 짝의 적요 배송지로 (2026-12-04, 12/9 대전성신: 의자 전표에 거래처 주소(대전)가 떠 있었다) */
- if(o&&o.prg){var P=null;o.prg.os.forEach(function(x){if(P||x===o)return;var d=null;try{d=destOf(x)}catch(e){}if(d&&d.src==='적요')P=d});if(P)return {t:shortAddr(P.t)+' ◂짝',memo:1}}
+ if(o&&o.prg){var P=null;o.prg.os.forEach(function(x){if(P||x===o||(o.prg.ad&&prBn(x)!==prBn(o)))return;var d=null;try{d=destOf(x)}catch(e){}if(d&&d.src==='적요')P=d});if(P)return {t:shortAddr(P.t)+' ◂짝',memo:1}}
  return {t:shortAddr(ADDR[o.n]||''),memo:0};
 }
 function shortAddr(a){
