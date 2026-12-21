@@ -1715,7 +1715,7 @@ function sjmRes(o,c,w){const ty=c>0,cc=ty?c:sjcEst(o),p=Math.round(cc/capBase(o.
 function sjmCnt(){const e=document.getElementById('sjmcnt'),a=[].slice.call(document.querySelectorAll('#sjmpan input.sjmin'));
  const ty=a.filter(function(x){return !x.classList.contains('est')}).length,sm=a.filter(function(x){return x.classList.contains('sum')}).length;
  if(e)e.textContent='사람이 적은 곳 '+ty+' / '+a.length+(sm?' · 품목 값을 더한 곳 '+sm:'')+' · 나머지는 AI'}
-function sjmIts(o){const nw=String(o.d)>=SJC_D,cn={};return (o.items||[]).filter(function(it){return it&&!it.x&&sjItem(it)}).map(function(it){const u=nw&&!NOLOAD_RE.test(String(it.p||''))?sjUnitC(it,o.d):null,t={p:String(it.p||'').trim(),q:+it.q||0,u:u};
+function sjmIts(o){const nw=String(o.d)>=SJC_D,cn={};return (o.items||[]).filter(function(it){return it&&!it.x&&sjItem(it)}).map(function(it){const nc=fee2It(it,o.d)?'돈 줄':glsIt(it,o.d)?'유리':'',u=nw&&!nc&&!NOLOAD_RE.test(String(it.p||''))?sjUnitC(it,o.d):null,t={p:String(it.p||'').trim(),q:+it.q||0,u:u,nc:nc};
  if(u){const n=cn[u.lk]||0;cn[u.lk]=n+1;t.hk=sjhK(o.key,u.lk,n)}return t})}
 /* 줄 열쇠 — 건열쇠¦품목열쇠¦그 건에서 같은 품목 몇 번째 줄 (2026-12-16) */
 function sjhK(k,lk,n){return k+'¦'+lk+'¦'+n}
@@ -1756,7 +1756,7 @@ function sjhLatest(lk,ex){let b=null;Object.keys(SJH).forEach(function(hk){if(hk
   const h=SJH[hk];if(!h||h.v==null||!isFinite(+h.v)||!(+h.q>0))return;if(!b||(+h.ts||0)>b.ts)b={hk:hk,u:+h.v/(+h.q),q:+h.q,ts:+h.ts||0}});return b}
 /* 품목 줄 끝 «≈ 몇 개» — ★ 는 삼정이 고쳐 준 개수로 배운 값 */
 /* 품목 칸 — 품목명 | AI(어림) | 사람(입력) 얇은 선으로 (2026-12-01) */
-function sjhCell(t,o,k,mob,i){if(!t.u)return esc(t.p)+(mob?' <b>×'+t.q+'</b>':'');
+function sjhCell(t,o,k,mob,i){if(!t.u)return esc(t.p)+(t.nc?' <i style="font-style:normal;font-size:.85em;color:#8b9aab">('+t.nc+' — 안 셈)</i>':'')+(mob?' <b>×'+t.q+'</b>':'');
  const q=t.q||0,g=sjhGet(t.hk,q),hv=g?String(g.v):'';
  return '<div class="sjit"><span class="sjin">'+esc(t.p)+(mob?' <b>×'+q+'</b>':'')+'</span>'
   +'<span class="sjai"'+(i!=null?' id="sjai'+k+'_'+i+'"':'')+' title="'+esc(sjaiTip(t.u))+'">'+sjaiT(t.u,q)+'</span>'
@@ -1939,13 +1939,17 @@ const PART_D='2026-12-17',JIN3_D='2026-12-17',
 /* 샘플북·카다로그 — 의자가 아니다: 부품처럼 개수·적재(의자 환산)·용차 의자 수·묶음 보고 의자 수에서 빼고 «샘플»·«카다로그» 딱지 + «(2)» 로 보이게만
    (2026-12-21 강현아님 «샘플북 카다로그 인런거는 의자환산 할 필요가 없지» — 12/22 인퍼니가구산업(봉담) «일시_원단샘플북 2» 가 의자 2개로 잡힘). 12/22 전표부터.
    카다로그는 적재에서는 이미 빠졌지만(NOLOAD_RE) 개수에는 들어갔다 */
-const SMP_D='2026-12-22',SMP_RE=/샘플\s*북|원단\s*샘플|샘플\s*칩|카[다달탈]로그/,PT_NMS=['부품','샘플','카다로그'];
+const SMP_D='2026-12-22',SMP_RE=/샘플\s*북|원단\s*샘플|샘플\s*칩|카[다달탈]로그/,PT_NMS=['부품','샘플','카다로그','유리'];
 function smpIt(it,d){return !!(it&&d&&String(d)>=SMP_D&&!sjItem(it)&&SMP_RE.test(String(it.p||'')))}
-function ptNm(it,d){return !smpIt(it,d)?'부품':/카[다달탈]로그/.test(String(it.p||''))?'카다로그':'샘플'}
+/* 유리(책상 유리만·회탁용유리만·유리 [1800*1200]·유리도어만) — 개수·적재에서 뺌, 삼정 품목도 (2026-12-21 강현아님 «유리도 개수세지마»), 12/22 전표부터.
+   이름(규격 [..]·괄호·«일시_» 뗀 것) 끝이 «유리»·«유리만»·«유리도어만» 인 것만 — «5단반유리장»·«6단분리장/섀시유리도어» 는 장이라 그대로 */
+const GLS_D='2026-12-22';
+function glsIt(it,d){if(!(it&&d&&String(d)>=GLS_D))return false;const n=String(it.p||'').replace(/\[[^\]]*\]/g,'').replace(/\([^)]*\)/g,'').replace(/^\s*일시_/,'').trim();return /유리\s*(도어\s*)?만$/.test(n)||/유리$/.test(n)}
+function ptNm(it,d){return glsIt(it,d)?'유리':!smpIt(it,d)?'부품':/카[다달탈]로그/.test(String(it.p||''))?'카다로그':'샘플'}
 function ptNmJoin(f){const a=PT_NMS.filter(function(k){return f[k]});return a.length?a.join('·'):'부품'}
 function qpNm(its,d){const f={};(its||[]).forEach(function(it){if(it&&!it.x&&partIt(it,d))f[ptNm(it,d)]=1});return ptNmJoin(f)}
 function qpNmU(L){const f={};(L||[]).forEach(function(u){(u&&u.its||[]).forEach(function(x){if(!x)return;const it={p:x.p,s:x.s};if(partIt(it,u.date))f[ptNm(it,u.date)]=1})});return ptNmJoin(f)}
-function partIt(it,d){if(smpIt(it,d))return true;if(!it||!(d&&String(d)>=PART_D)||sjItem(it))return false;const p=String(it.p||'');if(!p)return false;
+function partIt(it,d){if(smpIt(it,d)||glsIt(it,d))return true;if(!it||!(d&&String(d)>=PART_D)||sjItem(it))return false;const p=String(it.p||'');if(!p)return false;
  return PART_ONLY_RE.test(p)||PART_LR_RE.test(p)||PART_NM_RE.test(p.replace(/A\/S/gi,'AS').split(/[\/(,]|-(?=\s*[가-힣])/)[0])||(/A\/S/i.test(p)&&!/의자/.test(p))}
 /* 묶음(PDF) 전표 하나의 부품 개수 — 거래명세표 품목 줄에서 (2026-12-16 «거기서도 빼기»). 같은 거래처 전표 여러 장이 배차 전표 하나에 붙기도 해서 배차 쪽 값을 빼지 않고 그 장의 줄로 센다 */
 function uPartQ(u){if(!u||!(u.date&&String(u.date)>=PART_D))return 0;return (u.its||[]).reduce(function(a,x){return a+(x&&partIt({p:x.p,s:x.s},u.date)?(+x.q||0):0)},0)}
@@ -1981,7 +1985,10 @@ function ycNote(g){const ok=(g.cu||[]).filter(function(z){return z.ok}),no=(g.cu
  return (ok.length?lab(ok,'','용차 가능 '+ok.length+'곳')+' '+ok.map(nm).join(', ')+' · ':'')+(no.length?lab(no,' no','용차 불가 '+no.length+'곳')+' '+no.map(nm).join(', ')+' (250만 이하) · ':'')}
 function rpYcGo(e,i){if(e)e.stopPropagation();const el=document.getElementById('hit'+i);if(!el)return srchJump(i);
  el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('hitflash');void el.offsetWidth;el.classList.add('hitflash');setTimeout(function(){el.classList.remove('hitflash')},2200)}
-function feeIt(it,d){return String(d||'')>=QTYFEE_D&&FEE_RE.test(String((it&&it.p)||''))}
+/* 돈 줄 더 — «포장비»(«포장비닐» 은 물건)·«배송&설치»·«퀵선불/착불» (2026-12-21 강현아님 «포장비는 0이고» · «이런것도 개수세지마»), 12/22 전표부터 */
+const FEE2_RE=/포장\s*비(?!닐)|배송\s*[&＆·,+및\/]?\s*설치|설치\s*[&＆·,+및\/]\s*배송|퀵\s*(선불|착불)/,FEE2_D='2026-12-22';
+function fee2It(it,d){return !!(it&&String(d||'')>=FEE2_D&&FEE2_RE.test(String(it.p||'')))}
+function feeIt(it,d){return (String(d||'')>=QTYFEE_D&&FEE_RE.test(String((it&&it.p)||'')))||fee2It(it,d)}
 const TRIP_MAX=2;
 const DRV_MAX=TRIP_MAX*1.15;   /* 기사 한 명이 하루에 감당하는 최대 = 2.30대분 */
 let ASGK=LSU('_asg',null),STK=LSU('_stk',{});   /* 배차·상태를 거래처+날짜 키로 저장 */
@@ -2324,7 +2331,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261221b';
+const APPVER='20261221c';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3595,7 +3602,7 @@ function build(fresh){
   const use=o.items.filter(function(it){return !it.x});
   o.nx=o.items.length-use.length;
   o.qp=use.reduce(function(a,b){return a+(!feeIt(b,o.d)&&partIt(b,o.d)?(+b.q||0):0)},0);   /* 부품 개수 — 개수·적재에서 뺌 (2026-12-16) */
-  o.qty=use.reduce((a,b)=>a+(feeIt(b,o.d)||partIt(b,o.d)?0:b.q),0);const ldI=String(o.d)>=NEWTRIP_D?use.filter(function(it){return !NOLOAD_RE.test(String(it.p||''))&&!partIt(it,o.d)}):use;
+  o.qty=use.reduce((a,b)=>a+(feeIt(b,o.d)||partIt(b,o.d)?0:b.q),0);const ldI=String(o.d)>=NEWTRIP_D?use.filter(function(it){return !NOLOAD_RE.test(String(it.p||''))&&!partIt(it,o.d)&&!fee2It(it,o.d)}):use;
   o.load=loadOf({items:ldI},o.d);
   o.loadY=String(o.d)>=CAP_BASE_D?loadOf({items:ldI}):o.load;   /* 용차·합바 계산은 60개 기준 그대로 (2026-11-24) */
   {const J=jgOf(ldI);o.jgM=J.m;o.jgN=J.n;o.jgL=J.L;if(J.m>0)o.loadY=Math.max(0,o.loadY-J.ld)+J.m*2.3/4.48}   /* 장의자는 짐칸 길이로 (2026-12-11 유성가구 누비장의자 33개 = 5톤초장축) */
@@ -7082,7 +7089,7 @@ const YCB_BOX=38;
    박스식 2.75 는 크루즈맥스 21개=3m 한 건에 맞춘 것이라 쌓는 의자에서 크게 나왔다. 새 식도 크루즈맥스 21개=3m, 부산 52개=4.5m. 장의자가 섞이면 모자라게 나올 수 있다 */
 function ycHbM(ld,jm){return Math.max(1,Math.ceil(((+ld||0)*4.1+0.8+(+jm||0))*2-1e-9)/2)}   /* jm = 장의자 짐칸 m — 쌓는 의자 식에 넣지 않고 그대로 더한다 (2026-12-11) */
 const YCB_NONCHAIR=/상판|도어|유리|판재|책상|테이블|탁자|데스크|서랍|캐비닛|캐비넷|사물함|옷장|락카|선반|수납|책장|파티션|침대|매트|소파|쇼파|서가|금고|강연대|좌판만|링사발|발판|받침/;
-function ycBoxLd(items,d){let v=0;(items||[]).forEach(function(it){if(!it||it.x||partIt(it,d))return;const q=+it.q||0;if(!q)return;
+function ycBoxLd(items,d){let v=0;(items||[]).forEach(function(it){if(!it||it.x||partIt(it,d)||fee2It(it,d))return;const q=+it.q||0;if(!q)return;
  /* 품명만 본다 — 색상 규격 «매트회색» 이 '매트' 에 걸리던 것 (2026-11-19) */
  if(YCB_NONCHAIR.test(String(it.p||''))||isPanelIt(it)){try{v+=q/((capOfIt(it)||{}).c||60)}catch(e){}}   /* 판재(28T 등)도 상판 (2026-11-20) */
  else if(jgIs(it))v+=q*jgLd(it);   /* 장의자 — 짐칸 길이로 (2026-12-11 유성가구 누비장의자 33개 = 5톤초장축) */
@@ -8318,7 +8325,7 @@ function msCalc(mon){
  ORDERS.forEach(function(o){if(o.d.slice(0,7)!==mon||ST[o.i]==='del')return;
   const r=day(o.d);let hk=0,hs=0,kv=0,sv=0;
   /* 짐 = 1톤 몇 대분 — 배차와 같은 셈(그날 기준, 11/27 부터 의자 60개 = 1대). 운임·설치비 같은 줄은 짐에서 뺌 (2026-11-30) */
-  (o.items||[]).forEach(function(it){if(!it||it.x)return;const v=NOLOAD_RE.test(String(it.p||''))||partIt(it,o.d)?0:(+it.q||0)/(capOfIt(it,o.d).c||60);
+  (o.items||[]).forEach(function(it){if(!it||it.x)return;const v=NOLOAD_RE.test(String(it.p||''))||partIt(it,o.d)||fee2It(it,o.d)?0:(+it.q||0)/(capOfIt(it,o.d).c||60);
    if(it.sj){if(/^광일체어/.test(o.n))return;hs=1;sv+=v;r.s.a+=(+it.a||0)}else{hk=1;kv+=v;r.k.a+=(+it.a||0)}});
   /* 삼정 가구는 배차 어림(의자 환산) · 삼정이 고쳐 준 개수 그대로 */
   if(hs&&o.sjE>0&&(o.items||[]).every(function(it){return !it||it.x||!sjItem(it)||it.sj}))sv=o.sjm?(o.sjc||o.sjm*SJC_PER)/capBase(o.d):o.sjE;
@@ -8599,7 +8606,7 @@ async function msbReadPage(p){
  u.qty=0;tc.items.forEach(function(it){const y=it.transform[5],x=it.transform[4],s=it.str.trim();if(y<500||y>652||x<250||x>=287||!s)return;
   if(!/^\d[\d,]*$/.test(s))return;
   const r=rows.find(function(r){return Math.abs(r.y-y)<=3});const left=r?r.a.filter(function(a){return a.x<190}).map(function(a){return a.s}).join(''):'';
-  if(/수량\s*(총|합)\s*계|총\s*계|합\s*계/.test(left)||/운임|운반비|배송비|택배비|퀵비|용차비|화물비|박스비|설치비|출장비|반품비/.test(left)){if(TKF_RE.test(String(left).replace(/\s+/g,'')))u.tkf=(u.tkf||0)+1;return}   /* 택배비 줄 수 (2026-12-16) */   /* sERP 는 «수량총계» 줄 · 운임비·박스비도 의자가 아님 (2026-11-23) */
+  if(/수량\s*(총|합)\s*계|총\s*계|합\s*계/.test(left)||/운임|운반비|배송비|택배비|퀵비|용차비|화물비|박스비|설치비|출장비|반품비/.test(left)||FEE2_RE.test(String(left).replace(/\s+/g,''))){if(TKF_RE.test(String(left).replace(/\s+/g,'')))u.tkf=(u.tkf||0)+1;return}   /* 택배비 줄 수 (2026-12-16) */   /* sERP 는 «수량총계» 줄 · 운임비·박스비도 의자가 아님 (2026-11-23) */
   u.qty+=parseInt(s.replace(/,/g,''),10)||0;
   /* 보고서용 품목 — 품목명 · 비고 · 수량 (2026-11-23 강현아님 «보고서에 거래처별 의자이름 몇 개») */
   const _q=parseInt(s.replace(/,/g,''),10)||0;
