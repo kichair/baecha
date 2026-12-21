@@ -1508,6 +1508,7 @@ const CAP_BASE_D='2026-11-26',CAP_BASE_IDS={etc:1,big:1,exec2:1};
 /* 2026-11-25 강현아님 «모든 배차는 의자 60개 기준으로해 의자크기 상관없이» — 11/27 전표부터 1인용 의자는 종류가 뭐든 60개 = 우리 차 한 차 (적재 기준 창 맨 윗줄 CAPS._base60).
    여러 명이 앉는 타공·장의자·원목의자, 부품, 강연대·책상·판재·침대·소파는 의자 한 개가 아니라서 그대로. 11/26 전표까지는 55개(이미 찍음), 용차·합바 계산은 예전 그대로 */
 const HEAD_D='2026-12-03',HEAD_RE=/머리집만|머리만|헤드레스트만/,HEAD_PER=40;   /* 머리(헤드)만 40개 = 의자 1개 (2026-12-02 강현아님) */
+const HALF2_D='2026-12-22',HALF2_RE=/앵초|코브/;   /* 앵초·코브도 2개=1개 — 12/22 전표부터 (2026-12-21 강현아님 «앵초도 18개면 의자 9개로 환산» · «코브도 2개가 한개 해도됨») */
 const CHRATIO_D='2026-12-02';   /* 루트·매틱·매직·시소 2개=1개, 진찰용 C형 6개=1개 (2026-12-01 강현아님) */
 const JGB_D='2026-12-14';   /* 우리 차 배차도 장의자는 짐칸 길이로 — 12/14 전표부터 (2026-12-11 강현아님 «네, 배차도»). 12/11~13 은 이미 묶어 찍음 */
 const CHAIR60_D='2026-11-27',CHAIR60_IDS={etc:1,big:1,exec2:1,half:1,cruz:1,hD:1,hJ:1,jsB:1,jinC:1,jinA:1,draw:1,meet:1,exec:1,cog45:1,mid:1,sml:1,fold:1};
@@ -1935,7 +1936,16 @@ const PART_D='2026-12-17',JIN3_D='2026-12-17',
  PART_ONLY_RE=/(중심봉|가스\s*실린더|실린더|캐스타|캐스터|바퀴|발굽|오발|사발|조절링|발통|팔걸이|조절팔|왕팔|좌판|등판|상부|하부|방석|머리집|머리|헤드레스트|브라켓|클러치|연결대|볼트|너트|나사|마개|스펀지|덮개|커버|카바|패드|럭킹|틸트|레버|다리|원단|레자|메쉬|사출|캡)\s*만(?!들|원|큼|족|약|나|남)/,
  PART_NM_RE=/중심봉|실린더|캐스타|캐스터|발굽|사발|오발|다리|조절링|발통|전선캡|다리캡|오발캡|마감캡|마스터키|장키|방지봉|볼트|너트|나사|브라켓|클러치|연결대|마개|스펀지|덮개|패킹|부품|부속|SUB-?ASSY|팔걸이|왕팔|등판|좌판/i,
  PART_LR_RE=/(왕팔|팔)\s*\(?\s*좌우|좌우\s*(세트|셋트|\d*\s*조)/;
-function partIt(it,d){if(!it||!(d&&String(d)>=PART_D)||sjItem(it))return false;const p=String(it.p||'');if(!p)return false;
+/* 샘플북·카다로그 — 의자가 아니다: 부품처럼 개수·적재(의자 환산)·용차 의자 수·묶음 보고 의자 수에서 빼고 «샘플»·«카다로그» 딱지 + «(2)» 로 보이게만
+   (2026-12-21 강현아님 «샘플북 카다로그 인런거는 의자환산 할 필요가 없지» — 12/22 인퍼니가구산업(봉담) «일시_원단샘플북 2» 가 의자 2개로 잡힘). 12/22 전표부터.
+   카다로그는 적재에서는 이미 빠졌지만(NOLOAD_RE) 개수에는 들어갔다 */
+const SMP_D='2026-12-22',SMP_RE=/샘플\s*북|원단\s*샘플|샘플\s*칩|카[다달탈]로그/,PT_NMS=['부품','샘플','카다로그'];
+function smpIt(it,d){return !!(it&&d&&String(d)>=SMP_D&&!sjItem(it)&&SMP_RE.test(String(it.p||'')))}
+function ptNm(it,d){return !smpIt(it,d)?'부품':/카[다달탈]로그/.test(String(it.p||''))?'카다로그':'샘플'}
+function ptNmJoin(f){const a=PT_NMS.filter(function(k){return f[k]});return a.length?a.join('·'):'부품'}
+function qpNm(its,d){const f={};(its||[]).forEach(function(it){if(it&&!it.x&&partIt(it,d))f[ptNm(it,d)]=1});return ptNmJoin(f)}
+function qpNmU(L){const f={};(L||[]).forEach(function(u){(u&&u.its||[]).forEach(function(x){if(!x)return;const it={p:x.p,s:x.s};if(partIt(it,u.date))f[ptNm(it,u.date)]=1})});return ptNmJoin(f)}
+function partIt(it,d){if(smpIt(it,d))return true;if(!it||!(d&&String(d)>=PART_D)||sjItem(it))return false;const p=String(it.p||'');if(!p)return false;
  return PART_ONLY_RE.test(p)||PART_LR_RE.test(p)||PART_NM_RE.test(p.replace(/A\/S/gi,'AS').split(/[\/(,]|-(?=\s*[가-힣])/)[0])||(/A\/S/i.test(p)&&!/의자/.test(p))}
 /* 묶음(PDF) 전표 하나의 부품 개수 — 거래명세표 품목 줄에서 (2026-12-16 «거기서도 빼기»). 같은 거래처 전표 여러 장이 배차 전표 하나에 붙기도 해서 배차 쪽 값을 빼지 않고 그 장의 줄로 센다 */
 function uPartQ(u){if(!u||!(u.date&&String(u.date)>=PART_D))return 0;return (u.its||[]).reduce(function(a,x){return a+(x&&partIt({p:x.p,s:x.s},u.date)?(+x.q||0):0)},0)}
@@ -2314,7 +2324,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261221a';
+const APPVER='20261221b';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2850,6 +2860,8 @@ function capOfIt0(it,d){
  /* 진찰용 — 3개 = 의자 1개, C형만 6개 = 1개 (2026-12-16 강현아님 «진찰용은 3개가 의자1개로» · «C형은 6개 그대로»).
     «진찰용B형/링사발»·«진찰용C형/…/250m검정중심봉» 처럼 옵션에 부품 이름이 붙어 부품 칸(한 차 400개)으로 세던 것도 여기로 */
  if(d&&String(d)>=JIN3_D&&/진찰용/.test(n)&&!sjItem(it)){const c6=/진찰용\s*C/i.test(n);return {c:capBase(d)*(c6?6:3),l:c6?'진찰용 C형 — 6개 = 의자 1개':'진찰용 — 3개 = 의자 1개 (C형은 6개)',id:'jinC'}}
+ /* 앵초·코브 — 2개 = 의자 1개 (2026-12-21 강현아님, 12/22 전표부터). «좌판클러치-앵초,루트» 같은 부품 줄은 부품으로 */
+ if(d&&String(d)>=HALF2_D&&HALF2_RE.test(n)&&!sjItem(it)&&!partIt(it,d))return {c:capBase(d)*2,l:'절반수량 (앵초·코브) — 2개 = 의자 1개',id:'half'};
  let r=capOf(n);
  /* «챠밍팔무/조절링»·«A/S 한 의자» 처럼 옵션·글귀에 부품 이름이 들어 부품 칸(한 차 400개)으로 세던 의자 — 부품(partIt)이 아니면 / 앞 이름으로 (2026-12-17 전표부터) */
  if(r.id==='part'&&d&&String(d)>=PART_D&&!sjItem(it)&&!partIt(it,d)&&n.indexOf('/')>0){const r2=capOf(n.split('/')[0]);if(r2&&r2.id!=='part')r=r2}
@@ -3048,7 +3060,7 @@ function qtySplit(o){let ch=0,sj=0;(o.items||[]).forEach(function(it){if(!it||it
 function qtyTxt(o){const s=qtySplit(o);const b='<span class="sjq" style="cursor:pointer" title="누르면 삼정 품목이 보여요" onclick="sjPop('+(o.i!=null?o.i:-1)+',event)">삼정 '+s.sj+sjmChip(o)+'</span>';
  /* 개수를 누르면 품목 내역 거품 — 카드는 안 접힌다 (2026-11-18 강현아님) */
  const c='<span class="sjq" style="cursor:pointer;color:inherit" title="누르면 품목 내역이 보여요" onclick="itPop('+(o.i!=null?o.i:-1)+',event)">';
- const pq=o.qp?' <small class="ptq" title="부품 — 개수·적재에 안 넣습니다">+부품 '+o.qp+'</small>':'';   /* 부품 (2026-12-16) */
+ const pq=o.qp?' <small class="ptq" title="부품·샘플 — 개수·적재에 안 넣습니다">+'+qpNm(o.items,o.d)+' '+o.qp+'</small>':'';   /* 부품 (2026-12-16) */
  if(s.sj&&s.ch)return c+'의자 '+s.ch+'</span> · '+b+pq;if(s.sj)return b+pq;return c+s.ch+'<small>개</small></span>'+pq}
 /* 「삼정 N」 딱지 → 삼정 품목 거품 (2026-11-17 강현아님 «접지 말고 내역이 보이게») */
 function sjPop(i,ev){if(ev){ev.stopPropagation();ev.preventDefault()}
@@ -3072,8 +3084,8 @@ function itPop(i,ev){if(ev){ev.stopPropagation();ev.preventDefault()}
  let el=document.getElementById('sjpop');if(el)el.remove();
  el=document.createElement('div');el.id='sjpop';
  el.style.cssText='position:fixed;z-index:9999;background:#fff;border:1.5px solid #0f5f37;border-radius:10px;box-shadow:0 10px 26px rgba(15,25,40,.28);padding:10px 12px;max-width:380px;max-height:320px;overflow:auto;font-size:12.5px;line-height:1.5';
- el.innerHTML='<b style="color:#0f5f37">품목 — '+esc(o.n)+' <span style="color:#8b9aab;font-weight:600">'+(+o.qty||0)+'개</span>'+(o.qp?' <span class="ptq">+부품 '+o.qp+'</span>':'')+'</b>'+panelNote(L)+'<div style="margin-top:5px">'
-  +(L.length?L.map(function(it){return (sjItem(it)?'<span style="color:#c2410c;font-weight:700">[삼정]</span> ':'')+(partIt(it,o.d)?'<span class="ptq">[부품]</span> ':'')+esc(String(it.p||''))+(it.s?' <span style="color:#8b9aab">'+esc(String(it.s))+'</span>':'')+' <b>×'+(+it.q||0)+'</b>'}).join('<br>'):'(품목 내역이 없는 전표 — 수량 '+(+o.qty||0)+'개)')
+ el.innerHTML='<b style="color:#0f5f37">품목 — '+esc(o.n)+' <span style="color:#8b9aab;font-weight:600">'+(+o.qty||0)+'개</span>'+(o.qp?' <span class="ptq">+'+qpNm(o.items,o.d)+' '+o.qp+'</span>':'')+'</b>'+panelNote(L)+'<div style="margin-top:5px">'
+  +(L.length?L.map(function(it){return (sjItem(it)?'<span style="color:#c2410c;font-weight:700">[삼정]</span> ':'')+(partIt(it,o.d)?'<span class="ptq">['+ptNm(it,o.d)+']</span> ':'')+esc(String(it.p||''))+(it.s?' <span style="color:#8b9aab">'+esc(String(it.s))+'</span>':'')+' <b>×'+(+it.q||0)+'</b>'}).join('<br>'):'(품목 내역이 없는 전표 — 수량 '+(+o.qty||0)+'개)')
   +'</div><div style="margin-top:5px;color:#8b9aab;font-size:11px">다른 곳을 누르면 닫혀요</div>';
  document.body.appendChild(el);
  const _z=uiZ(),x=Math.max(8,Math.min(((ev&&ev.clientX)||120)/_z,window.innerWidth/_z-400)),y=Math.max(8,Math.min(((ev&&ev.clientY)||120)/_z+12,window.innerHeight/_z-el.offsetHeight-12));   /* 화면 축소분 (2026-11-20) */
@@ -3920,7 +3932,7 @@ function card(o,big){
   DOVR[o.key]?'<span class="chip c">일자변경</span>':''].join('');
  const items=o.items.map(function(it){const c=capOfIt(it,o.d);
   const k=o.items.indexOf(it),pt=!it.x&&partIt(it,o.d);
-  return '<li'+(it.x?' class="itxoff"':'')+'><span title="'+(pt?'부품 — 개수·적재에 안 넣습니다':c.l+' · 1톤 '+(c.c>=10?Math.round(c.c):Math.round(c.c*10)/10)+'개 만재')+'">'+it.p+(it.s==='[삼정가구]'?' <i style="color:#b5651d;font-weight:700">삼정</i>':(it.s?' <i>'+it.s+'</i>':''))+(it.x?' <i class="itxtag">따로 감</i>':pt?' <i class="itxtag ptag">부품</i>':'')+'</span><b'+(pt?' class="ptq" title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(pt?'('+it.q+')':it.q)+'</b>'
+  return '<li'+(it.x?' class="itxoff"':'')+'><span title="'+(pt?'부품 — 개수·적재에 안 넣습니다':c.l+' · 1톤 '+(c.c>=10?Math.round(c.c):Math.round(c.c*10)/10)+'개 만재')+'">'+it.p+(it.s==='[삼정가구]'?' <i style="color:#b5651d;font-weight:700">삼정</i>':(it.s?' <i>'+it.s+'</i>':''))+(it.x?' <i class="itxtag">따로 감</i>':pt?' <i class="itxtag ptag">'+ptNm(it,o.d)+'</i>':'')+'</span><b'+(pt?' class="ptq" title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(pt?'('+it.q+')':it.q)+'</b>'
    +'<u class="itxb" title="'+(it.x?'다시 목록에 넣기':'따로 가는 건 — 목록에서 빼기')+'" onclick="event.stopPropagation();itxTog('+o.i+','+k+')">'+(it.x?'\u21a9':'\u2715')+'</u></li>'}).join('');
  let acts;
  if(big){acts='<div class="acts">'+(done
@@ -5546,7 +5558,7 @@ function rpRoute(x,list,tl){if(!list||!list.length)return '';
    +(g.ov||g.cf||x.id==='as'?'':'<span class="rpdur">⏱ 약 '+fmtDur(estRoute(x.id,g.items))+'</span>')+'</td></tr>';
   g.items.forEach(function(o){no++;
    const A=rowAddr(o),m={},od=[];
-   (o.items||[]).filter(function(z){return !z.x}).forEach(function(it){const p=String(it.p||'').trim(),sp=String(it.s||'').trim(),k=p+'\u0001'+sp;if(!(k in m)){m[k]={p:p,s:sp,q:0,fee:feeIt(it,o.d)?1:0,pt:partIt(it,o.d)?1:0};od.push(k)}m[k].q+=(+it.q||0)});
+   (o.items||[]).filter(function(z){return !z.x}).forEach(function(it){const p=String(it.p||'').trim(),sp=String(it.s||'').trim(),k=p+'\u0001'+sp;if(!(k in m)){m[k]={p:p,s:sp,q:0,fee:feeIt(it,o.d)?1:0,pt:partIt(it,o.d)?1:0,pn:ptNm(it,o.d)};od.push(k)}m[k].q+=(+it.q||0)});
    let its=od.map(function(k){return m[k]}).sort(function(a,b){return (a.fee-b.fee)||((a.pt||0)-(b.pt||0))||(b.q-a.q)});   /* 부품 줄은 의자 밑 «(15)» (2026-12-16) */   /* 설치비·운임 줄은 맨 아래 회색 — 개수에 안 넣음 (2026-12-01) */   /* 같은 이름은 합치고 많은 것부터 — 묶음 보고와 같게 */
    if(!its.length)its=[{p:o.nx?'(따로 감 — 목록에서 뺌)':'(품목 없음)',s:'',q:o.qty}];
    const rs=its.length,dnc=ST[o.i]==='done'?' rpdn':'';
@@ -5557,8 +5569,8 @@ function rpRoute(x,list,tl){if(!list||!list.length)return '';
     h+='<tr class="'+(k===0?'rptop':'rpsub')+dnc+'"'+(k===0?' id="hit'+o.i+'"':'')+'>';
     if(k===0)h+='<td class="rpc1" rowspan="'+rs+'">'+no+'</td><td class="rpc2" rowspan="'+rs+'" onclick="event.stopPropagation();srchGo('+o.i+')"><div class="rpnm">'+t35Tag(o)+addTag(o)+tmTag(o)+erTag(o)+erpTag(o)+jdTag(o)+sjTag(o)+esc(o.n)+'</div>'+holdBub(o)
      +(A.t?'<div class="rpad'+(A.memo?' rgo':'')+'">'+(A.memo?'▶ ':'')+esc(A.t)+'</div>':'')+(g.ov?ycRowTag(ycOf(g.ycM,o.n))+crsLeftTag(o,ycOf(g.ycM,o.n)):g.cf?crsRowTag(o):g.t35?t35RowTag(o):'')+'</td>';
-    h+='<td class="rpc3'+(it.fee?' rpfee':it.pt?' rppt':'')+'">'+esc(it.p)+(it.s?' <i>'+esc(it.s)+'</i>':'')+(it.pt&&!it.fee?' <i class="rpptg">부품</i>':'')+'</td><td class="rpc4'+(it.fee?' rpfee':it.pt?' rppt':'')+'"'+(it.fee?' title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':it.pt?' title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(it.fee||it.pt?'('+it.q+')':it.q)+'</td>';
-    if(k===0)h+='<td class="rpc5" rowspan="'+rs+'">'+o.qty+'개'+(function(){const e=Math.round(loadOfFor(o)*capBase(o.d));return e!==o.qty&&e>0?'<div class="rpsj" title="적재 계산에 쓰는 의자 환산 개수 — 60개가 1톤 한 차">환산 '+e+'개'+(o.sjmw?' ⚠':'')+'</div>':''})()+(o.qp?'<div class="rpsj rppt" title="부품 — 개수·적재에 안 넣습니다">+부품 '+o.qp+'</div>':'')+'</td><td class="rpc6" rowspan="'+rs+'" onclick="event.stopPropagation()">'+btn+'</td>';
+    h+='<td class="rpc3'+(it.fee?' rpfee':it.pt?' rppt':'')+'">'+esc(it.p)+(it.s?' <i>'+esc(it.s)+'</i>':'')+(it.pt&&!it.fee?' <i class="rpptg">'+it.pn+'</i>':'')+'</td><td class="rpc4'+(it.fee?' rpfee':it.pt?' rppt':'')+'"'+(it.fee?' title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':it.pt?' title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(it.fee||it.pt?'('+it.q+')':it.q)+'</td>';
+    if(k===0)h+='<td class="rpc5" rowspan="'+rs+'">'+o.qty+'개'+(function(){const r0=loadOfFor(o)*capBase(o.d),e=r0>0&&r0<1?Math.round(r0*10)/10:Math.round(r0);return e!==o.qty&&e>0?'<div class="rpsj" title="적재 계산에 쓰는 의자 환산 개수 — 60개가 1톤 한 차">환산 '+e+'개'+(o.sjmw?' ⚠':'')+'</div>':''})()+(o.qp?'<div class="rpsj rppt" title="부품·샘플 — 개수·적재에 안 넣습니다">+'+qpNm(o.items,o.d)+' '+o.qp+'</div>':'')+'</td><td class="rpc6" rowspan="'+rs+'" onclick="event.stopPropagation()">'+btn+'</td>';
     h+='</tr>'})})});
  return h+'</table></div></div>'}
 /* ===== 동선별 «📋 보고서처럼» 인쇄 — 묶음 보고(도장찍기 맨 앞 장)처럼 (2026-12-02 강현아님 «동선별에서 인쇄를 누르면 거래명세서 도장찍기처럼 보고서가 나오게») =====
@@ -5649,7 +5661,7 @@ function rlTable(x,g,nm,rlc){
       +(A.t?'<div class="c2a'+(A.memo?' rgo':'')+'">'+(A.memo?'▶ ':'')+A.t+'</div>':'<div class="c2a none">주소 없음</div>')
      +'</td>';
    }
-   h+='<td class="c3">'+String(it.p||'').trim()+(it.s?' <em>'+String(it.s).trim()+'</em>':'')+(partIt(it,o.d)?' <i class="rpptg">부품</i>':'')+'</td>'
+   h+='<td class="c3">'+String(it.p||'').trim()+(it.s?' <em>'+String(it.s).trim()+'</em>':'')+(partIt(it,o.d)?' <i class="rpptg">'+ptNm(it,o.d)+'</i>':'')+'</td>'
     +'<td class="c4"'+(feeIt(it,o.d)?' style="color:#a3afbd;font-weight:600" title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':partIt(it,o.d)?' style="color:#7a5d12;font-weight:600" title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(feeIt(it,o.d)||partIt(it,o.d)?'('+it.q+')':it.q)+'</td>';
    if(k===0)h+='<td class="c5" rowspan="'+rs+'" onclick="event.stopPropagation()">'+btn+'</td>';
    h+='</tr>';
@@ -8893,9 +8905,9 @@ async function msbBuild(bytes,groups,coversOnly){
   C.cv.drawLine({start:{x:X[0],y:C.y},end:{x:X[X.length-1],y:C.y},thickness:.9,color:LND})};
  let ITN=null;const itNm=function(p){if(!ITN){ITN={};ORDERS.forEach(function(o){(o.items||[]).forEach(function(it){const t=String((it&&it.p)||'').trim();if(!t)return;const k=t.replace(/\s+/g,'');if(!ITN[k])ITN[k]=t})})}return ITN[String(p).replace(/\s+/g,'')]||p};
  /* 전표 품목을 이름별로 합침 — 많은 것부터 */
- const tItems=function(us){const m={},od=[],pt={};us.forEach(function(u){(u.its||[]).forEach(function(x){const n=itNm(String(x.p||'').trim());if(!n)return;if(!(n in m)){m[n]=0;od.push(n)}m[n]+=(x.q||0);if(partIt({p:x.p,s:x.s},u.date))pt[n]=1})});
+ const tItems=function(us){const m={},od=[],pt={};us.forEach(function(u){(u.its||[]).forEach(function(x){const n=itNm(String(x.p||'').trim());if(!n)return;if(!(n in m)){m[n]=0;od.push(n)}m[n]+=(x.q||0);if(partIt({p:x.p,s:x.s},u.date))pt[n]=ptNm({p:x.p,s:x.s},u.date)})});
   /* 부품 줄은 의자 밑에 «[부품] (15)» — 개수에 안 넣음 (2026-12-16) */
-  return od.sort(function(a,b){return ((pt[a]?1:0)-(pt[b]?1:0))||(m[b]-m[a])}).map(function(n){return pt[n]?{p:n+'  [부품]',q:'('+m[n]+')',c:rgb(.47,.36,.07)}:{p:n,q:m[n]}})};
+  return od.sort(function(a,b){return ((pt[a]?1:0)-(pt[b]?1:0))||(m[b]-m[a])}).map(function(n){return pt[n]?{p:n+'  ['+pt[n]+']',q:'('+m[n]+')',c:rgb(.47,.36,.07)}:{p:n,q:m[n]}})};
  /* 동선의 한 차(1번째·2번째…·초과분) 이름·기사·적재 */
  /* 초과분 — 거래처마다 그 날 공급가(광일+삼정)가 250만을 넘어야 용차 (2026-12-02 강현아님 «각 거래처당 공급가액이야») */
  const YCR={},ycU=function(u,gid){try{const rid=RID[u.g]&&u.g!=='jn'?u.g:gid,D=(u.o&&u.o.d)||u.date||d0,k=D+'§'+rid,M=YCR[k]||(YCR[k]=ycRoute(D,rid));return ycOf(M,(u.o&&u.o.n)||u.n)}catch(e){return null}},
@@ -9118,7 +9130,7 @@ async function msbBuild(bytes,groups,coversOnly){
    tks.forEach(function(t){const us=r?g.units.filter(function(u){return msbTk(u)===t}):g.units,p=r?tPct(g,us,t,D):null,Z=r?tSj(g.id,us,t,D):null;if(Z){gq+=Z.q;gn+=Z.nq}
     if(r)rows.push({bar:(t===99?'초과분 ('+ycBar(ycUs(us,g.id)).replace(' 보내야 함','')+')':(h2?msbRL(g.id)+'-'+msbTkL(t):msbRL(g.id))+'   '+(tDrv(us)||'기사 빈칸'))+'   ·   '+us.length+'건'+tNsN(Z)+(Z&&Z.only.length?' + 삼정만 '+Z.only.length+'곳':'')+'   ·   의자 '+S.nq(us)+'개'+tEq(Z,S.nq(us),us)+tNs(Z)+(Z&&Z.q?' + 삼정 가구 '+Z.q+'개분':'')+(p==null?'':'   ·   적재 '+p+'%')+(t>60&&t<99?'   ·   '+nxN(us,g.id,1):''),fill:t===99||t>60&&t<99?rgb(1,.92,.91):BGH,color:t===99||t>60&&t<99?RED:BLK});
     const m={},od=[];us.forEach(function(u){const k=u.n+(u.jik?' [직납]':'')+(g.id==='un'&&u.why?' ('+u.why+')':'');if(!m[k]){m[k]=[];od.push(k)}m[k].push(u)});
-    od.forEach(function(k){const L=m[k],sx=Z?tMix(Z,L):null;no++;rows.push({no:no,erp:L.some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})?1:0,name:k+(L.length>1?'  ('+L.length+'장)':''),tags:t===99||t>60&&t<99?ycTg(L,g.id):null,items:tItems(L).concat(sx?sx.items:[]),tot:S.nq(L),totx:sx?'+삼정 '+sx.q+'개분':(function(){const p9=L.reduce(function(a,u){return a+uPartQ(u)},0);return p9?'+부품 '+p9:''})(),totc:sx?SJB:rgb(.47,.36,.07)})});
+    od.forEach(function(k){const L=m[k],sx=Z?tMix(Z,L):null;no++;rows.push({no:no,erp:L.some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})?1:0,name:k+(L.length>1?'  ('+L.length+'장)':''),tags:t===99||t>60&&t<99?ycTg(L,g.id):null,items:tItems(L).concat(sx?sx.items:[]),tot:S.nq(L),totx:sx?'+삼정 '+sx.q+'개분':(function(){const p9=L.reduce(function(a,u){return a+uPartQ(u)},0);return p9?'+'+qpNmU(L)+' '+p9:''})(),totc:sx?SJB:rgb(.47,.36,.07)})});
     if(Z){Z.ns.forEach(function(z){rows.push(nsRow(z,false))});Z.only.forEach(function(o){rows.push(sjRow(o,false))})}});   /* 전표 없는 곳 · 삼정만 가는 곳 — 그 차 줄 맨 뒤에 */
    more.forEach(function(b){rows.push({bar:sjBar(g.id,b),fill:b.os.length?SJF:NSF,color:BLK});moreRows(b,false).forEach(function(x){rows.push(x)})});
    if(C.y-90<C.BOT)C.np();
@@ -9183,7 +9195,7 @@ async function msbBuild(bytes,groups,coversOnly){
    const fl=(u.moved?[md(u.moved)+' 이미 찍음']:[]).concat(u.jik&&rt9&&!coversOnly?['전표는 보고서 뒤 직납 묶음']:[],u.noms?['명세표 주지마세요']:[],u.sd&&u.sd===u.date&&u.od!==u.date?[md(u.od)+' 전표']:[],u.flags||[],r&&g.id!=='jn'&&(msbTk(u)===99||u.nx)?ycTg([u],g.id):[]);
    const sx9=_Z?tMix(_Z,[u]):null;
    rows.push({no:i+1,erp:(u.flags||[]).indexOf('ERP수시')>=0?1:0,name:(g.id==='fo'?'['+(u.fw||'전표o')+'] ':'')+(g.id==='jn'?'['+msbRL(u.g)+'] ':'')+u.n+(u.est?' (추정)':'')+(u.jik?' [직납]':'')+(u.early?' ['+u.early+']':''),
-    tags:fl,sub:addr+(g.id==='un'&&u.why?(addr?'  ':'')+'— '+u.why:''),note:notes?'주의: '+notes:'',items:tItems([u]).concat(sx9?sx9.items:[]),tot:uChQ(u),totx:sx9?'+삼정 '+sx9.q+'개분':(uPartQ(u)?'+부품 '+uPartQ(u):''),totc:sx9?SJB:rgb(.47,.36,.07),amt:u.tot!=null?won(u.tot):''})});
+    tags:fl,sub:addr+(g.id==='un'&&u.why?(addr?'  ':'')+'— '+u.why:''),note:notes?'주의: '+notes:'',items:tItems([u]).concat(sx9?sx9.items:[]),tot:uChQ(u),totx:sx9?'+삼정 '+sx9.q+'개분':(uPartQ(u)?'+'+qpNmU([u])+' '+uPartQ(u):''),totc:sx9?SJB:rgb(.47,.36,.07),amt:u.tot!=null?won(u.tot):''})});
   sjFl();
   more9.forEach(function(b){rows.push({bar:sjBar(g.id,b)+(b.os.length?'   ·   전표는 삼정 묶음':''),fill:b.os.length?SJF:NSF,color:BLK});moreRows(b,true).forEach(function(x){rows.push(x)})});
   tSlips(C,30,[26,176,W-60-26-176-40-56-66,40,56,66],['번호','거래처','의자이름','개수','총계','금액'],rows,{hc:LND});
