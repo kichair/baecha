@@ -1967,6 +1967,17 @@ function partIt(it,d){if(smpIt(it,d)||glsIt(it,d)||topIt(it,d))return true;if(!i
 /* 묶음(PDF) 전표 하나의 부품 개수 — 거래명세표 품목 줄에서 (2026-12-16 «거기서도 빼기»). 같은 거래처 전표 여러 장이 배차 전표 하나에 붙기도 해서 배차 쪽 값을 빼지 않고 그 장의 줄로 센다 */
 function uPartQ(u){if(!u||!(u.date&&String(u.date)>=PART_D))return 0;return (u.its||[]).reduce(function(a,x){return a+(x&&partIt({p:x.p,s:x.s},u.date)?(+x.q||0):0)},0)}
 function uChQ(u){const q=+(u&&u.qty)||0,p=uPartQ(u);return q>0&&p>0?Math.max(0,q-p):q}
+/* 묶음 보고(PDF)의 의자 개수도 환산으로 — 루트·매틱·매직·시소·앵초·코브·모닝접의자 2개 = 의자 1개, 진찰용 3개 = 1개 … 적재 % 와 같은 셈
+   (2026-12-22 강현아님 «5동선에 루트 의자 2개가 하나고 +모닝접의자 2개가 하나» — 12/23 보고 첫 장 «5-2 김덕겸 48개 40%»·동선 머리 «의자 90개» 가 전표 개수 그대로였다).
+   전표 개수(uChQ)에서 바꿔 세는 품목만큼만 더하고 뺀다 — 보통 의자는 그대로. 12/23 전표부터 */
+const KQ_D='2026-12-23';
+function uKq(u){const q=uChQ(u),d=u&&u.date;if(!d||String(d)<KQ_D)return q;let v=q;
+ ((u&&u.its)||[]).forEach(function(x){const n=+(x&&x.q)||0;if(!(n>0))return;const it={p:String(x.p||''),s:String(x.s||'')};
+  if(partIt(it,d)||feeIt(it,d)||NOLOAD_RE.test(it.p)||sjItem(it))return;
+  const c=+((capOfIt(it,d)||{}).c)||0;if(c>0&&Math.abs(c-capBase(d))>0.001)v+=n*(capBase(d)/c-1)});
+ return Math.max(0,v)}
+function kqR(v){v=+v||0;return v>0&&v<1?Math.round(v*10)/10:Math.round(v)}
+function kqL(L){return kqR((L||[]).reduce(function(a,u){return a+uKq(u)},0))}
 /* 개수에서도 빼는 줄 — 설치비·운임 같은 돈 줄 (2026-12-01 강현아님). 12/2 전표부터. 스티커·샘플칩·카다로그는 물건이라 개수에는 둔다 */
 const FEE_RE=/설계시추가|수출박스비용|반품비|출장비|설치비|운임|운반비|택배비|배송비|퀵비|박스비|용차비|화물비/,QTYFEE_D='2026-12-02';
 /* 초과분을 용차로 뺄 수 있는 기준 — 초과분 공급가(삼정 포함)가 이 금액을 넘어야 (2026-12-02 강현아님) */
@@ -2352,7 +2363,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222h';
+const APPVER='20261222i';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -9277,7 +9288,7 @@ async function msbBuild(bytes,groups,coversOnly){
    const hB=nL.length*11.6+tg.length*11.5+sL.length*9.6+(r.note?brk(r.note,7.8,Wd[1]-8).length*9.6:0)+6;
    const its=(r.items&&r.items.length?r.items:[{p:'',q:''}]).map(function(t){const L=brk(t.p,9,Wd[2]-8);return {L:L,q:t.q,h:L.length*11.2+3.6,c:t.c||null}});
    /* 총계 칸 — 둘째 줄 «+삼정 11개분» (삼정 가구가 같이 실리는 곳), 삼정만 가는 곳은 «52개분» 한 줄 (2026-12-02) */
-   const tL=[];if(r.tot)tL.push({t:r.tot+'개',z:11,c:BLK});if(r.totx){let z9=r.tot?8.6:10.4;while(z9>6&&tw(r.totx,z9)>Wd[4]-5)z9-=.2;tL.push({t:r.totx,z:z9,c:r.totc||BLK})}
+   const tL=[];if(r.tot)tL.push({t:r.tot+'개',z:11,c:BLK});if(r.tot&&r.totk!=null&&String(r.totk)!==String(r.tot))tL.push({t:'환산 '+r.totk+'개',z:8.6,c:rgb(.1,.35,.85)});if(r.totx){let z9=r.tot?8.6:10.4;while(z9>6&&tw(r.totx,z9)>Wd[4]-5)z9-=.2;tL.push({t:r.totx,z:z9,c:r.totc||BLK})}
    let hI=its.reduce(function(a,t){return a+t.h},0);const h=Math.max(hB,hI,17,tL.length>1?tL.reduce(function(a,l){return a+l.z*1.3},0)+6:0);if(hI<h){const ad=(h-hI)/its.length;its.forEach(function(t){t.h+=ad})}
    if(C.y-h<C.BOT){C.np();head2();if(last)bar(last.bar+'  (이어서)',last.fill,last.color)}
    const yt=C.y;
@@ -9359,7 +9370,7 @@ async function msbBuild(bytes,groups,coversOnly){
  const nsRow=function(z,cover){const o=z.o;let ad='';if(cover){try{const DD=destOf(o)||{};ad=o.dst||(DD.src==='적요'?DD.t:'')||ADDR[o.n]||''}catch(e){ad=String(o.dst||'')}}
   const m={},od=[];kwIts(o).forEach(function(it){const n=itNm(String(it.p||'').trim());if(!n)return;if(!(n in m)){m[n]=0;od.push(n)}m[n]+=(+it.q||0)});
   const its=od.map(function(n){return {p:n,q:m[n]||'',c:NSC}}).concat(sjHas(o)?sjItL(o,null,true):[]);
-  return {no:'없음',noc:z.w.x?NSC:RED,erp:o&&o.erp?1:0,name:o.n,tags:[z.w.why],sub:ad,items:its.length?its:[{p:'(품목 없음)',q:''}],tot:kwQ(o),totx:sjHas(o)?'+삼정 '+sjQ(o)+'개분':'',totc:SJB,fill:NSF,amt:''}};
+  return {no:'없음',noc:z.w.x?NSC:RED,erp:o&&o.erp?1:0,name:o.n,tags:[z.w.why],sub:ad,items:its.length?its:[{p:'(품목 없음)',q:''}],tot:kwQ(o),totk:!cover&&String(o.d)>=KQ_D?kqR(kwL(o)*capBase(o.d)):null,totx:sjHas(o)?'+삼정 '+sjQ(o)+'개분':'',totc:SJB,fill:NSF,amt:''}};
  /* 그 주문이 실린 차 — «3동선(김포·일산·파주) 김태용» */
  const ordTk=function(o){const TL=groups.tripLoad||{},TO=groups.tripOrds||{};
   for(const k of Object.keys(TO)){if(k.indexOf(o.d+'§')!==0||TO[k].indexOf(o)<0)continue;const p=k.split('§'),dv=Object.keys(TL[k]||{}).filter(function(x){return x&&x.indexOf('용차')!==0}).join('·');
@@ -9378,6 +9389,9 @@ async function msbBuild(bytes,groups,coversOnly){
  /* 환산 = 적재 % 와 같은 셈의 의자 개수. 그 줄에 용차로 가는 전표가 섞여 있으면(기사 «용차») 그 개수는 따로 밝힌다 — 우리 차 적재에는 안 들어가므로 */
  const tEq=function(Z,raw,us){if(!Z||!Z.ol.length)return '';const yq=(us||[]).reduce(function(a,u){return a+(/^용차/.test(String(u.drv||''))?(u.qty||0):0)},0);
   return yq?'(용차 '+yq+'개 포함'+(Z.kq!==raw-yq?' · 우리 차 환산 '+Z.kq+'개':'')+')':Z.kq!==raw?'(환산 '+Z.kq+'개)':''};
+ /* 한 차의 의자 환산 — 배차 자료로 센 값(적재 % 와 같음, 회차 띠 «(환산 N개)» 와 같은 값). 용차 전표가 섞였거나 배차 자료가 없으면(한두 장 묶음) 전표 품목으로 (2026-12-22) */
+ const tKq=function(Z,us,D){us=us||[];const raw=us.reduce(function(a,u){return a+uChQ(u)},0);if(!(String(D||'')>=KQ_D))return raw;
+  const yq=us.some(function(u){return /^용차/.test(String(u.drv||''))});return Z&&Z.ol.length&&!yq?Z.kq:kqL(us)};
  const tNsN=function(Z){return Z&&Z.ns.length?' + 전표 없는 '+Z.ns.length+'곳':''};
  const tNs=function(Z){return Z&&Z.ns.length?' + 전표 없는 짐 '+Z.nq+'개'+(Z.kq2>0&&Z.kq2!==Z.nq?'(환산 '+Z.kq2+'개)':''):''};
  const tMix=function(Z,L){let q=0,items=[];const have={};tItems(L).forEach(function(x){have[String(x.p).replace(/\s+/g,'')]=1});
@@ -9448,15 +9462,17 @@ async function msbBuild(bytes,groups,coversOnly){
    if(MSB.nsl.length)box('!! 배차에는 있는데 이 명세표 PDF 에 전표가 없는 곳 '+MSB.nsl.length+'곳 — '+MSB.nsl.join(',   ')+' — 명세표를 뽑은 뒤 들어온 전표로 보입니다. 명세표를 다시 뽑아 묶거나, 그 전표만 PDF 로 뽑아 «광일 파일 도장찍기» 로 올려 주세요'+(MSB.nslCat.length?' ('+MSB.nslCat.map(function(d){return mdw(d)}).join(', ')+' 전표는 카다로그 전표 때문에 «미발행» 이면 자동으로 안 뽑힙니다 — 그 전표만 sERP 에서 뽑아 올려 주세요)':''),rgb(1,.95,.94),RED)}catch(e){console.warn('전표 없는 곳 찾기 실패',e)}
   if(S.moved.length)box('이미 다른 날 묶음에 찍은 전표 '+S.moved.length+'건 (날짜 바뀜) — '+S.moved.map(function(u){return u.n+' ['+md(u.moved)+' 묶음 · 의자 '+(u.qty||0)+'개 · 지금 '+msbRL(u.g)+rgNm(u.g)+']'}).join(', '),rgb(1,.97,.88),RED);
   /* 동선별 한눈에 */
-  {const rows=[];let sjAny=0,nsAny=0;groups.forEach(function(g){const D=(g.units[0]||{}).date||d0,r=RID[g.id]&&g.id!=='jn',nm=msbRL(g.id)+(rgNm(g.id)?'  '+rgNm(g.id).replace(/[()]/g,''):''),col=hex(msbCL(g.id));
+  {const rows=[];let sjAny=0,nsAny=0,kqAny=0;groups.forEach(function(g){const D=(g.units[0]||{}).date||d0,r=RID[g.id]&&g.id!=='jn',nm=msbRL(g.id)+(rgNm(g.id)?'  '+rgNm(g.id).replace(/[()]/g,''):''),col=hex(msbCL(g.id));
     const tks=r?tTks(g):[0],more=r?tSjMore(g.id,D,tCov(g)):[],h2=r&&(tks.length>1||tks[0]!==1||more.length>0);
     tks.forEach(function(t){const us=r?g.units.filter(function(u){return msbTk(u)===t}):g.units,p=r?tPct(g,us,t,D):null,a2=us[0]&&us[0].a2,Z1=r?tSj(g.id,us,t,D):null;if(Z1&&Z1.q)sjAny++;if(Z1&&Z1.ns.length)nsAny++;
      const t1=a2&&us[0].trip===2?Object.values(a2From(D,us[0].drv)).join('·'):'';
-     rows.push({g:g.id,c:[{t:nm,sz:10.5,al:'l',color:WHT,fill:col},{t:!r?'':t===99?'초과분':t===40?msbTkL(t):h2?msbRL(g.id).replace('동선','')+'-'+msbTkL(t):'1',al:'c',sz:10,color:t===99||t>60&&t<99?RED:BLK},{t:t===99?(function(){const c=ycCnt(ycUs(us,g.id));return !c.b?'용차 필요':!c.a?'용차 불가':'용차 '+c.a+' · 불가 '+c.b})():(tDrv(us)||(g.id==='un'||g.id==='pick'||g.id==='fo'?'':'기사 빈칸')),al:'c',sz:10.5,color:t===99||(!tDrv(us)&&r)?RED:BLK},{t:us.length+'건',al:'c',sz:10},{t:S.nq(us)+'개'+(Z1&&Z1.nq?'\n+전표없음 '+Z1.nq+'개':'')+(Z1&&Z1.q?'\n+삼정 '+Z1.q+'개분':''),al:'c',sz:Z1&&(Z1.q||Z1.nq)?8.8:10},{t:p==null?'':p+'%',al:'c',sz:10.5,color:p>100?RED:BLK},{t:(function(a,b){return a&&b?a+' · '+b:a||b})(t>60&&t<99?nxN(us,g.id):t===99?(function(){const c=ycCnt(ycUs(us,g.id));return c.a+c.b?(c.a?'용차 가능 '+c.a+'곳':'')+(c.a&&c.b?' · ':'')+(c.b?'용차 불가 '+c.b+'곳':'')+' (거래처 공급가 250만 기준) · ':''})()+'1차·2차에 못 싣는 분량':t===40?t35Nt(us):a2?(us[0].cf?'코스 싣기 · '+(us[0].rn?us[0].rn+' 가는 차에 같이':'같이')+(us[0].trip===2?' (2차)':''):us[0].trip===2?t1+' 다녀와서 2차':'짐 없던 기사'):(us[0]&&us[0].trip===2&&r?'2차':(function(){const c=r&&t===1?cutOf(D,g.id):null;return c&&tDrv(us)===c.d?cutShort(c):''})()),Z1&&(Z1.only.length||Z1.ns.length)?[Z1.ns.length?'전표 없는 '+Z1.ns.length+'곳':'',Z1.only.length?'삼정만 '+Z1.only.length+'곳':''].filter(Boolean).join(' · ')+' 포함':''),sz:8.6,color:GRY}]})});
+     const kq1=tKq(Z1,us,D);if(kq1!==S.nq(us))kqAny=1;   /* 의자 칸 = 환산 (2026-12-22) */
+     rows.push({g:g.id,c:[{t:nm,sz:10.5,al:'l',color:WHT,fill:col},{t:!r?'':t===99?'초과분':t===40?msbTkL(t):h2?msbRL(g.id).replace('동선','')+'-'+msbTkL(t):'1',al:'c',sz:10,color:t===99||t>60&&t<99?RED:BLK},{t:t===99?(function(){const c=ycCnt(ycUs(us,g.id));return !c.b?'용차 필요':!c.a?'용차 불가':'용차 '+c.a+' · 불가 '+c.b})():(tDrv(us)||(g.id==='un'||g.id==='pick'||g.id==='fo'?'':'기사 빈칸')),al:'c',sz:10.5,color:t===99||(!tDrv(us)&&r)?RED:BLK},{t:us.length+'건',al:'c',sz:10},{t:kq1+'개'+(Z1&&Z1.nq?'\n+전표없음 '+Z1.nq+'개':'')+(Z1&&Z1.q?'\n+삼정 '+Z1.q+'개분':''),al:'c',sz:Z1&&(Z1.q||Z1.nq)?8.8:10},{t:p==null?'':p+'%',al:'c',sz:10.5,color:p>100?RED:BLK},{t:(function(a,b){return a&&b?a+' · '+b:a||b})(t>60&&t<99?nxN(us,g.id):t===99?(function(){const c=ycCnt(ycUs(us,g.id));return c.a+c.b?(c.a?'용차 가능 '+c.a+'곳':'')+(c.a&&c.b?' · ':'')+(c.b?'용차 불가 '+c.b+'곳':'')+' (거래처 공급가 250만 기준) · ':''})()+'1차·2차에 못 싣는 분량':t===40?t35Nt(us):a2?(us[0].cf?'코스 싣기 · '+(us[0].rn?us[0].rn+' 가는 차에 같이':'같이')+(us[0].trip===2?' (2차)':''):us[0].trip===2?t1+' 다녀와서 2차':'짐 없던 기사'):(us[0]&&us[0].trip===2&&r?'2차':(function(){const c=r&&t===1?cutOf(D,g.id):null;return c&&tDrv(us)===c.d?cutShort(c):''})()),Z1&&(Z1.only.length||Z1.ns.length)?[Z1.ns.length?'전표 없는 '+Z1.ns.length+'곳':'',Z1.only.length?'삼정만 '+Z1.only.length+'곳':''].filter(Boolean).join(' · ')+' 포함':''),sz:8.6,color:GRY}]})});
     more.forEach(function(b){if(b.q)sjAny++;if(b.ns.length)nsAny++;rows.push(sjGrid(g.id,nm,col,g.id,b,false))})});
    sjRts().forEach(function(z){const nm=msbRL(z.x.id)+(rgNm(z.x.id)?'  '+rgNm(z.x.id).replace(/[()]/g,''):''),col=hex(msbCL(z.x.id));
     z.more.forEach(function(b){if(b.q)sjAny++;if(b.ns.length)nsAny++;rows.push(sjGrid('sj'+z.x.id,nm,col,z.x.id,b,z.more.length===1&&b.key==='1'))})});
-   if(rows.length){ttl('동선별 한눈에');tGrid(C,LM,[142,38,82,38,78,46,TWD-424],['동선','차','기사','전표','의자','적재','비고'],rows,{sz:9.5,gap:sjAny||nsAny?4:11});
+   if(rows.length){ttl('동선별 한눈에');tGrid(C,LM,[142,38,82,38,78,46,TWD-424],['동선','차','기사','전표','의자','적재','비고'],rows,{sz:9.5,gap:sjAny||nsAny||kqAny?4:11});
+    if(kqAny){brk('«의자» 칸 = 적재 % 와 같은 셈의 환산 개수 — 루트·매틱·매직·시소·앵초·코브·모닝접의자 2개 = 의자 1개 · 진찰용 3개(C형 6개) = 1개 · 장의자·큰 의자는 실리는 자리만큼. 전표에 적힌 개수는 아래 동선 표의 띠·총계 칸에 «의자 48개(환산 24개)» 처럼 같이 있습니다.',8.5,TWD).forEach(function(l){C.cv.drawText(l,{x:LM,y:C.y-8,size:8.5,font:font,color:rgb(.1,.35,.85)});C.y-=11});if(!sjAny&&!nsAny)C.y-=8}
     if(sjAny){brk('«+삼정 N개분» = 그 차에 같이 실리는 삼정 가구를 의자 자리로 환산한 개수(가구 의자 환산 표와 같은 값 · '+capBase(d0)+'개 = 1톤 한 차) — 적재 % 에 들어 있습니다. 아래 표에서 번호 칸이 «삼정» 인 줄은 광일 전표 없이 삼정 가구만 가는 곳입니다 (전표는 삼정 묶음).',8.5,TWD).forEach(function(l){C.cv.drawText(l,{x:LM,y:C.y-8,size:8.5,font:font,color:SJB});C.y-=11});if(!nsAny)C.y-=8}
     if(nsAny){brk('«+전표없음 N개» = 그 차에 실리지만 이 묶음에 전표가 없는 광일 짐 — 전표를 안 찍는 곳, 명세표를 뽑은 뒤 들어온 곳. 적재 % 에 들어 있습니다. 아래 표에서 번호 칸이 «없음» 인 줄입니다 (까닭은 거래처 밑 빨간 글).',8.5,TWD).forEach(function(l){C.cv.drawText(l,{x:LM,y:C.y-8,size:8.5,font:font,color:NSC});C.y-=11});C.y-=8}}}
   /* 코스 싣기 — 넘친 짐을 가는 길 맞는 차에 실은 것 (2026-12-02) */
@@ -9516,16 +9532,16 @@ async function msbBuild(bytes,groups,coversOnly){
   if(groups.some(function(g){return (g.units||[]).some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})})){if(C.y-18<C.BOT)C.np();
    C.cv.drawEllipse({x:LM+4,y:C.y-8.2,xScale:3.9,yScale:3.9,color:RED});C.cv.drawText('= ERP수시 거래처 (이름 앞 빨간 동그라미) — 거래명세서 지참 / 대금 수령 주의',{x:LM+11,y:C.y-11,size:9,font:font,color:RED});C.y-=17}
   /* 동선마다 표 — 거래처 · 의자이름 · 개수 · 총계 */
-  groups.forEach(function(g){const r=RID[g.id]&&g.id!=='jn',D=(g.units[0]||{}).date||d0,col=hex(msbCL(g.id)),tks=r?tTks(g):[0],more=r?tSjMore(g.id,D,tCov(g)):[],h2=r&&(tks.length>1||tks[0]!==1||more.length>0),rows=[];let no=0,gq=more.reduce(function(a,b){return a+b.q},0),gn=more.reduce(function(a,b){return a+b.nq},0);
-   tks.forEach(function(t){const us=r?g.units.filter(function(u){return msbTk(u)===t}):g.units,p=r?tPct(g,us,t,D):null,Z=r?tSj(g.id,us,t,D):null;if(Z){gq+=Z.q;gn+=Z.nq}
+  groups.forEach(function(g){const r=RID[g.id]&&g.id!=='jn',D=(g.units[0]||{}).date||d0,col=hex(msbCL(g.id)),tks=r?tTks(g):[0],more=r?tSjMore(g.id,D,tCov(g)):[],h2=r&&(tks.length>1||tks[0]!==1||more.length>0),rows=[];let no=0,gq=more.reduce(function(a,b){return a+b.q},0),gn=more.reduce(function(a,b){return a+b.nq},0),gk=0;
+   tks.forEach(function(t){const us=r?g.units.filter(function(u){return msbTk(u)===t}):g.units,p=r?tPct(g,us,t,D):null,Z=r?tSj(g.id,us,t,D):null;if(Z){gq+=Z.q;gn+=Z.nq}gk+=tKq(Z,us,D);
     if(r)rows.push({bar:(t===99?'초과분 ('+ycBar(ycUs(us,g.id)).replace(' 보내야 함','')+')':(h2?msbRL(g.id)+'-'+msbTkL(t):msbRL(g.id))+'   '+(tDrv(us)||'기사 빈칸'))+'   ·   '+us.length+'건'+tNsN(Z)+(Z&&Z.only.length?' + 삼정만 '+Z.only.length+'곳':'')+'   ·   의자 '+S.nq(us)+'개'+tEq(Z,S.nq(us),us)+tNs(Z)+(Z&&Z.q?' + 삼정 가구 '+Z.q+'개분':'')+(p==null?'':'   ·   적재 '+p+'%')+(t>60&&t<99?'   ·   '+nxN(us,g.id,1):''),fill:t===99||t>60&&t<99?rgb(1,.92,.91):BGH,color:t===99||t>60&&t<99?RED:BLK});
     const m={},od=[];us.forEach(function(u){const k=u.n+(u.jik?' [직납]':'')+(g.id==='un'&&u.why?' ('+u.why+')':'');if(!m[k]){m[k]=[];od.push(k)}m[k].push(u)});
-    od.forEach(function(k){const L=m[k],sx=Z?tMix(Z,L):null;no++;rows.push({no:no,erp:L.some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})?1:0,name:k+(L.length>1?'  ('+L.length+'장)':''),tags:t===99||t>60&&t<99?ycTg(L,g.id):null,items:tItems(L).concat(sx?sx.items:[]),tot:S.nq(L),totx:sx?'+삼정 '+sx.q+'개분':(function(){const p9=L.reduce(function(a,u){return a+uPartQ(u)},0);return p9?'+'+qpNmU(L)+' '+p9:''})(),totc:sx?SJB:rgb(.47,.36,.07)})});
+    od.forEach(function(k){const L=m[k],sx=Z?tMix(Z,L):null;no++;rows.push({no:no,erp:L.some(function(u){return (u.flags||[]).indexOf('ERP수시')>=0})?1:0,name:k+(L.length>1?'  ('+L.length+'장)':''),tags:t===99||t>60&&t<99?ycTg(L,g.id):null,items:tItems(L).concat(sx?sx.items:[]),tot:S.nq(L),totk:kqL(L),totx:sx?'+삼정 '+sx.q+'개분':(function(){const p9=L.reduce(function(a,u){return a+uPartQ(u)},0);return p9?'+'+qpNmU(L)+' '+p9:''})(),totc:sx?SJB:rgb(.47,.36,.07)})});
     if(Z){Z.ns.forEach(function(z){rows.push(nsRow(z,false))});Z.only.forEach(function(o){rows.push(sjRow(o,false))})}});   /* 전표 없는 곳 · 삼정만 가는 곳 — 그 차 줄 맨 뒤에 */
    more.forEach(function(b){rows.push({bar:sjBar(g.id,b),fill:b.os.length?SJF:NSF,color:BLK});moreRows(b,false).forEach(function(x){rows.push(x)})});
    if(C.y-90<C.BOT)C.np();
    C.cv.drawRectangle({x:LM,y:C.y-22,width:TWD,height:22,color:col});
-   {const a=msbRL(g.id)+(rgNm(g.id)?'  '+rgNm(g.id).replace(/[()]/g,''):''),b=g.units.length+'건 '+S.np(g.units)+'장 · 의자 '+S.nq(g.units)+'개'+(gn?' + 전표 없는 짐 '+gn+'개':'')+(gq?' + 삼정 가구 '+gq+'개분':'');C.cv.drawText(a,{x:LM+10,y:C.y-16,size:13.5,font:font,color:WHT});C.cv.drawText(b,{x:RM-10-tw(b,11),y:C.y-15.5,size:11,font:font,color:WHT})}C.y-=22;
+   {const a=msbRL(g.id)+(rgNm(g.id)?'  '+rgNm(g.id).replace(/[()]/g,''):''),b=g.units.length+'건 '+S.np(g.units)+'장 · 의자 '+S.nq(g.units)+'개'+(kqR(gk)!==S.nq(g.units)?'(환산 '+kqR(gk)+'개)':'')+(gn?' + 전표 없는 짐 '+gn+'개':'')+(gq?' + 삼정 가구 '+gq+'개분':'');let zb=11;while(zb>8&&tw(b,zb)>TWD-30-tw(a,13.5))zb-=.25;C.cv.drawText(a,{x:LM+10,y:C.y-16,size:13.5,font:font,color:WHT});C.cv.drawText(b,{x:RM-10-tw(b,zb),y:C.y-15.5,size:zb,font:font,color:WHT})}C.y-=22;
    tSlips(C,LM,[28,172,TWD-302,44,58],['번호','거래처','의자이름','개수','총계'],rows,{});C.y-=12});
   /* 광일 전표가 하나도 없는 동선 — 삼정 가구만 가는 동선도 표로 (2026-12-02) */
   sjRts().forEach(function(z){const rows=[],n=z.more.reduce(function(a,b){return a+b.os.length},0),q=z.more.reduce(function(a,b){return a+b.q},0),nn=z.more.reduce(function(a,b){return a+b.ns.length},0),nq=z.more.reduce(function(a,b){return a+b.nq},0);
@@ -9549,8 +9565,8 @@ async function msbBuild(bytes,groups,coversOnly){
   /* 1차·2차 — 그 동선에 2차분이 있는 날만 «1동선-1 / 1동선-2» 로 찍는다 */
   /* 삼정 가구 — 이 동선 차마다 같이 실리는 것 · 삼정 가구만 실리는 차(more9)가 있으면 그것도 한 차로 친다 (2026-12-02) */
   const rt9=!!r&&g.id!=='jn',D9=(g.units[0]||{}).date||d0,more9=rt9?tSjMore(g.id,D9,tCov(g)):[];
-  const ag9=rt9?tTks(g).reduce(function(a,t){const Z=tSj(g.id,g.units.filter(function(u){return msbTk(u)===t}),t,D9);a.q+=Z.q;a.nq+=Z.nq;a.nn+=Z.ns.length;return a},{q:more9.reduce(function(a,b){return a+b.q},0),nq:more9.reduce(function(a,b){return a+b.nq},0),nn:more9.reduce(function(a,b){return a+b.ns.length},0)}):{q:0,nq:0,nn:0};
-  const gq9=ag9.q,gn9=ag9.nq,nn9=ag9.nn;   /* 삼정 가구 개수분 · 전표 없는 짐 개수 · 전표 없는 곳 수 */
+  const ag9=rt9?tTks(g).reduce(function(a,t){const us9=g.units.filter(function(u){return msbTk(u)===t}),Z=tSj(g.id,us9,t,D9);a.q+=Z.q;a.nq+=Z.nq;a.nn+=Z.ns.length;a.k+=tKq(Z,us9,D9);return a},{q:more9.reduce(function(a,b){return a+b.q},0),nq:more9.reduce(function(a,b){return a+b.nq},0),nn:more9.reduce(function(a,b){return a+b.ns.length},0),k:0}):{q:0,nq:0,nn:0,k:tKq(null,g.units,D9)};
+  const gq9=ag9.q,gn9=ag9.nq,nn9=ag9.nn,gk9=kqR(ag9.k);   /* 삼정 가구 개수분 · 전표 없는 짐 개수 · 전표 없는 곳 수 */
   const has2=g.id!=='ov'&&(g.units.some(function(u){return (u.trip||1)>=2||u.a2||u.jdi||u.k35||(u.cn||0)>1})||more9.length>0);
   const labOf=function(u){const k=msbTk(u);return has2&&k<99?lab+'-'+msbTkL(k):lab};
   const BLU=rgb(.1,.35,.85);
@@ -9564,7 +9580,7 @@ async function msbBuild(bytes,groups,coversOnly){
    const dw=dnm?tw(dnm,22):0;
    {const t=lab+(r&&/^r\d+$/.test(g.id)?'  '+r.nm.replace(/^\d+\.\s*/,''):'')+(cont?'  (이어서)':''),mw=W-96-(dnm?dw+18:0);let z=26;while(z>12&&tw(t,z)>mw)z-=.5;pg2.drawText(t,{x:48,y:H-78,size:z,font:font,color:WHT})}
    if(dnm)pg2.drawText(dnm,{x:W-48-dw,y:H-78,size:22,font:font,color:WHT});
-   {const t9=(drvs.length&&g.id!=='jn'?'기사 '+drvs.join('·')+' · ':'')+dtxt(g.units[0].date||d0)+' · '+g.units.length+'건 '+np+'장 · 의자 '+g.units.reduce(function(s,u){return s+uChQ(u)},0)+'개'+(gn9?' + 전표 없는 짐 '+gn9+'개':'')+(gq9?' + 삼정 가구 '+gq9+'개분':'');
+   {const t9=(drvs.length&&g.id!=='jn'?'기사 '+drvs.join('·')+' · ':'')+dtxt(g.units[0].date||d0)+' · '+g.units.length+'건 '+np+'장 · 의자 '+(function(){const q=g.units.reduce(function(s,u){return s+uChQ(u)},0);return q+'개'+(gk9!==q?'(환산 '+gk9+'개)':'')})()+(gn9?' + 전표 없는 짐 '+gn9+'개':'')+(gq9?' + 삼정 가구 '+gq9+'개분':'');
     let z9=13;while(z9>8.5&&tw(t9,z9)>W-96)z9-=.3;pg2.drawText(t9,{x:48,y:H-108,size:z9,font:font,color:WHT})}};
   /* 번호 | 거래처(작게)+주소·도장 | 의자이름 | 개수 | 총계 | 금액 (2026-11-25 강현아님 «거래처이름을 작게하고 그 옆의열에 의자이름 개수 총계 몇개 이런식으로») */
   if(!JK){   /* ↓ 표지 — 직납만 먼저 찍는 차례에는 안 그린다 */
@@ -9614,7 +9630,7 @@ async function msbBuild(bytes,groups,coversOnly){
    if(dnm)pg2.drawText(dnm,{x:W-48-dw2,y:H-76,size:22,font:font,color:WHT});
    const q2=units2.reduce(function(s2,u){return s2+uChQ(u)},0),np2=units2.reduce(function(s2,u){return s2+u.pages.length},0);
    const L2=units2.reduce(function(s2,u){return s2+((u.o&&u.o.load)||0.08)},0);
-   pg2.drawText((drvs.length?'기사 '+drvs.join('·')+' · ':'')+dtxt(g.units[0].date||d0)+' · '+units2.length+'건 '+np2+'장 · 의자 '+q2+'개 · 적재 약 '+Math.round(L2*100)+'%',{x:48,y:H-104,size:12.5,font:font,color:WHT});
+   pg2.drawText((drvs.length?'기사 '+drvs.join('·')+' · ':'')+dtxt(g.units[0].date||d0)+' · '+units2.length+'건 '+np2+'장 · 의자 '+q2+'개'+(kqL(units2)!==q2?'(환산 '+kqL(units2)+'개)':'')+' · 적재 약 '+Math.round(L2*100)+'%',{x:48,y:H-104,size:12.5,font:font,color:WHT});
    let yy=H-146;units2.forEach(function(u,i){if(yy<84)return;
     pg2.drawText((i+1)+'. '+fit(u.n+(u.jik?' [직납]':'')+(u.early?' ['+u.early+']':''),11.5,W-130),{x:48,y:yy,size:11.5,font:font,color:BLK});yy-=15.5});
    pg2.drawText('이 묶음이 이 차(회차)에 실을 전부입니다 — 빠지면 상차 전에 말해 주세요.',{x:48,y:64,size:10,font:font,color:GRY});
