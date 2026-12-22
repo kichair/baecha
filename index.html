@@ -1517,6 +1517,7 @@ const CAP_BASE_D='2026-11-26',CAP_BASE_IDS={etc:1,big:1,exec2:1};
    여러 명이 앉는 타공·장의자·원목의자, 부품, 강연대·책상·판재·침대·소파는 의자 한 개가 아니라서 그대로. 11/26 전표까지는 55개(이미 찍음), 용차·합바 계산은 예전 그대로 */
 const HEAD_D='2026-12-03',HEAD_RE=/머리집만|머리만|헤드레스트만/,HEAD_PER=40;   /* 머리(헤드)만 40개 = 의자 1개 (2026-12-02 강현아님) */
 const HALF2_D='2026-12-22',HALF2_RE=/앵초|코브/;   /* 앵초·코브도 2개=1개 — 12/22 전표부터 (2026-12-21 강현아님 «앵초도 18개면 의자 9개로 환산» · «코브도 2개가 한개 해도됨») */
+let FOLD2_D='2026-12-23';   /* 접의자(모닝접의자) 2개 = 의자 1개 — 12/23 전표부터 (2026-12-22 강현아님 «이거도 의자 2개가 1개로»). 12/22 는 이미 묶어 찍음 */
 const CHRATIO_D='2026-12-02';   /* 루트·매틱·매직·시소 2개=1개, 진찰용 C형 6개=1개 (2026-12-01 강현아님) */
 const JGB_D='2026-12-14';   /* 우리 차 배차도 장의자는 짐칸 길이로 — 12/14 전표부터 (2026-12-11 강현아님 «네, 배차도»). 12/11~13 은 이미 묶어 찍음 */
 const CHAIR60_D='2026-11-27',CHAIR60_IDS={etc:1,big:1,exec2:1,half:1,cruz:1,hD:1,hJ:1,jsB:1,jinC:1,jinA:1,draw:1,meet:1,exec:1,cog45:1,mid:1,sml:1,fold:1};
@@ -1723,7 +1724,7 @@ function sjmRes(o,c,w){const ty=c>0,cc=ty?c:sjcEst(o),p=Math.round(cc/capBase(o.
 function sjmCnt(){const e=document.getElementById('sjmcnt'),a=[].slice.call(document.querySelectorAll('#sjmpan input.sjmin'));
  const ty=a.filter(function(x){return !x.classList.contains('est')}).length,sm=a.filter(function(x){return x.classList.contains('sum')}).length;
  if(e)e.textContent='사람이 적은 곳 '+ty+' / '+a.length+(sm?' · 품목 값을 더한 곳 '+sm:'')+' · 나머지는 AI'}
-function sjmIts(o){const nw=String(o.d)>=SJC_D,cn={};return (o.items||[]).filter(function(it){return it&&!it.x&&sjItem(it)}).map(function(it){const nc=fee2It(it,o.d)?'돈 줄':glsIt(it,o.d)?'유리':'',u=nw&&!nc&&!NOLOAD_RE.test(String(it.p||''))?sjUnitC(it,o.d):null,t={p:String(it.p||'').trim(),q:+it.q||0,u:u,nc:nc};
+function sjmIts(o){const nw=String(o.d)>=SJC_D,cn={};return (o.items||[]).filter(function(it){return it&&!it.x&&sjItem(it)}).map(function(it){const nc=fee2It(it,o.d)?'돈 줄':glsIt(it,o.d)?'유리':topIt(it,o.d)?'부품':'',u=nw&&!nc&&!NOLOAD_RE.test(String(it.p||''))?sjUnitC(it,o.d):null,t={p:String(it.p||'').trim(),q:+it.q||0,u:u,nc:nc};
  if(u){const n=cn[u.lk]||0;cn[u.lk]=n+1;t.hk=sjhK(o.key,u.lk,n)}return t})}
 /* 줄 열쇠 — 건열쇠¦품목열쇠¦그 건에서 같은 품목 몇 번째 줄 (2026-12-16) */
 function sjhK(k,lk,n){return k+'¦'+lk+'¦'+n}
@@ -1953,11 +1954,15 @@ function smpIt(it,d){return !!(it&&d&&String(d)>=SMP_D&&!sjItem(it)&&SMP_RE.test
    이름(규격 [..]·괄호·«일시_» 뗀 것) 끝이 «유리»·«유리만»·«유리도어만» 인 것만 — «5단반유리장»·«6단분리장/섀시유리도어» 는 장이라 그대로 */
 const GLS_D='2026-12-22';
 function glsIt(it,d){if(!(it&&d&&String(d)>=GLS_D))return false;const n=String(it.p||'').replace(/\[[^\]]*\]/g,'').replace(/\([^)]*\)/g,'').replace(/^\s*일시_/,'').trim();return /유리\s*(도어\s*)?만$/.test(n)||/유리$/.test(n)}
+/* 상판만(책상상판만·테이블상판만·원형상판만·«상판만/4면각» …) — 개수·적재에서 뺌, 삼정 품목도 (2026-12-22 강현아님 «상판만은 개수세지마»), 12/23 전표부터(12/22 는 이미 묶어 찍음).
+   이름(규격 [..]·괄호·«일시_» 뗀 것)에 «상판만» 이 든 줄만 — «카운터상판/1면만60R»·«인조대리석상판 / 하부만» 은 그대로. 딱지는 «부품» */
+let TOP_D='2026-12-23';
+function topIt(it,d){if(!(it&&d&&String(d)>=TOP_D))return false;const n=String(it.p||'').replace(/\[[^\]]*\]/g,'').replace(/\([^)]*\)/g,'').replace(/^\s*일시_/,'').trim();return /상판\s*만(?!들)/.test(n)}
 function ptNm(it,d){return glsIt(it,d)?'유리':!smpIt(it,d)?'부품':/카[다달탈]로그/.test(String(it.p||''))?'카다로그':'샘플'}
 function ptNmJoin(f){const a=PT_NMS.filter(function(k){return f[k]});return a.length?a.join('·'):'부품'}
 function qpNm(its,d){const f={};(its||[]).forEach(function(it){if(it&&!it.x&&partIt(it,d))f[ptNm(it,d)]=1});return ptNmJoin(f)}
 function qpNmU(L){const f={};(L||[]).forEach(function(u){(u&&u.its||[]).forEach(function(x){if(!x)return;const it={p:x.p,s:x.s};if(partIt(it,u.date))f[ptNm(it,u.date)]=1})});return ptNmJoin(f)}
-function partIt(it,d){if(smpIt(it,d)||glsIt(it,d))return true;if(!it||!(d&&String(d)>=PART_D)||sjItem(it))return false;const p=String(it.p||'');if(!p)return false;
+function partIt(it,d){if(smpIt(it,d)||glsIt(it,d)||topIt(it,d))return true;if(!it||!(d&&String(d)>=PART_D)||sjItem(it))return false;const p=String(it.p||'');if(!p)return false;
  return PART_ONLY_RE.test(p)||PART_LR_RE.test(p)||PART_NM_RE.test(p.replace(/A\/S/gi,'AS').split(/[\/(,]|-(?=\s*[가-힣])/)[0])||(/A\/S/i.test(p)&&!/의자/.test(p))}
 /* 묶음(PDF) 전표 하나의 부품 개수 — 거래명세표 품목 줄에서 (2026-12-16 «거기서도 빼기»). 같은 거래처 전표 여러 장이 배차 전표 하나에 붙기도 해서 배차 쪽 값을 빼지 않고 그 장의 줄로 센다 */
 function uPartQ(u){if(!u||!(u.date&&String(u.date)>=PART_D))return 0;return (u.its||[]).reduce(function(a,x){return a+(x&&partIt({p:x.p,s:x.s},u.date)?(+x.q||0):0)},0)}
@@ -1975,6 +1980,13 @@ function ycMan(a){a=+a||0;if(!a)return '0원';return Math.abs(a-YC_MIN)<50000&&a
 function ycMap(list){const m={};(list||[]).forEach(function(o){if(!o||ST[o.i]==='del')return;const k=padKey(o.n),z=m[k]||(m[k]={k:k,n:o.n,a:0,kw:0,sj:0});
   const a=ordAmt(o);let sj=0;(o.items||[]).forEach(function(it){if(it&&!it.x&&sjItem(it))sj+=(+it.a||0)});z.a+=a;z.sj+=sj;z.kw+=a-sj});
  (list||[]).forEach(function(o){const z=o&&scOurs(o.n,o.d)?m[padKey(o.n)]:null;if(z)z.our=1});   /* 우리 기사가 가는 곳(태백가구공단) — 용차 불가로 셈해 3.5톤·우리 차에 먼저 싣는다 (2026-12-22) */
+
+ /* 같은 거래처(이름만 조금 다름, 한 덩이 g.nm) — 광일·삼정 공급가를 합쳐 한 곳으로 셈 (2026-12-22 원주사무용가구 광일 253만 + 삼정 68만).
+    같은 덩이라도 다른 거래처(같은 주소일 뿐)는 안 더한다 — 이름 열쇠(nmSame)가 같은 것끼리만 */
+ if(!NM_OFF){const done=new Set();(list||[]).forEach(function(o){const g=o&&o.prg;if(!g||!g.nm||done.has(g))return;done.add(g);
+  const C={};g.os.forEach(function(x){const k=padKey(x.n),c=nmSame(x.n);if(!m[k])return;const a=C[c]||(C[c]=[]);if(a.indexOf(k)<0)a.push(k)});
+  Object.keys(C).forEach(function(c){const ks=C[c];if(ks.length<2)return;const kl=padKey((g.lead||g.os[0]).n),k0=ks.indexOf(kl)>=0?kl:ks[0];
+   const z={k:k0,n:m[k0].n,a:0,kw:0,sj:0,nmj:1};ks.forEach(function(k){const y=m[k];z.a+=y.a;z.kw+=y.kw;z.sj+=y.sj;if(y.our)z.our=1});ks.forEach(function(k){m[k]=z})})})}
  Object.keys(m).forEach(function(k){m[k].ok=m[k].a>YC_MIN&&!m[k].our});return m}
 function ycRoute(D,rid){return ycMap(ORDERS.filter(function(o){return o.d===D&&ASSIGN[o.i]===rid}))}
 function ycOf(M,n){return (M&&M[padKey(n)])||null}
@@ -2340,7 +2352,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222c';
+const APPVER='20261222f';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2885,6 +2897,7 @@ function capOfIt0(it,d){
   if(String(d)>=CHRATIO_D){
    if(r.id==='half')return {c:capBase(d)*2,l:'절반수량 (루트·매틱·매직·시소) — 2개 = 의자 1개',id:r.id};   /* 처음엔 루트·신형매틱로라만 → 같은 날 «다른 매틱·매직·시소도 같이» */
    if(r.id==='jinC'&&/진찰용\s*C/i.test(n))return {c:capBase(d)*6,l:'진찰용 C형 — 6개 = 의자 1개',id:r.id}}
+  if(r.id==='fold'&&String(d)>=FOLD2_D&&!sjItem(it))return {c:capBase(d)*2,l:'접의자(모닝접의자) — 2개 = 의자 1개',id:r.id};
   if(CHAIR60_IDS[r.id])return {c:capBase(d),l:r.l,id:r.id}}
  else if(d&&String(d)>=CAP_BASE_D){
   if(CAP_BASE_IDS[r.id]&&+r.c===60)return {c:capBase(d),l:r.l,id:r.id};
@@ -3248,16 +3261,33 @@ function adKey(t){let s=String(t||'').replace(/\s*◂[\s\S]*$/,'').replace(/\s*�
  return m?m[1]:''}
 function adOf(o){let z=null;try{z=destOf(o)}catch(e){}if(!z||!z.t)return {k:'',m:0};return {k:adKey(z.t),m:z.src==='적요'?1:0}}
 function adYc(o){try{return YC_CO.some(function(c){return (YCB[c]||[]).some(function(x){return x&&x.n===o.n&&((x.ad||x.d)===o.d||x.d===o.d)})})}catch(e){return false}}   /* 용차 내역(세 업체)에 담긴 전표 */
+/* 같은 거래처(이름만 조금 다름) 열쇠 — 띄어쓰기·«(구:옛 이름)»·끝의 @ * 를 뺀 이름 (2026-12-22 원주사무용가구) */
+let NM_OFF=0;
+function nmSame(n){return padKey(n).replace(/\((?:구|舊)\s*[:：.]?[^)]*\)/g,'').replace(/[@*]+$/,'')}
+/* 가는 곳의 길 — 시·군·구 + 길·동·리 이름(번지 뺌). 번지까지 못 읽는 주소면 '' */
+function nmSt(o){let z=null;try{z=destOf(o)}catch(e){}if(!z||!z.t)return '';return adKey(z.t).replace(/\d+(?:-\d+)?$/,'')}
 function adBuild(d,day,PG){
  if(String(d)<AD_D){PG.forEach(function(os){prMake(d,os)});return}
  const par=new Map(),find=function(o){let r=o;while(par.get(r)!==r)r=par.get(r);return r},uni=function(a,b){const p=find(a),q=find(b);if(p!==q)par.set(p,q)};
  day.forEach(function(o){par.set(o,o)});
  PG.forEach(function(os){for(let i=1;i<os.length;i++)uni(os[0],os[i])});
- const K={},M={},ad=new Set();
+ const K={},M={},ad=new Set(),nmS=new Set();
  day.forEach(function(o){if(ASSIGN[o.i]==='nb')return;const a=adOf(o);if(!a.k)return;(K[a.k]=K[a.k]||[]).push(o);if(a.m)M[a.k]=1});
  Object.keys(K).forEach(function(k){const L=K[k];if(L.length<2||!M[k])return;for(let i=1;i<L.length;i++)uni(L[0],L[i]);L.forEach(function(o){ad.add(o)})});
+ /* 같은 거래처 — 광일·삼정 이름이 «(구:…)» 나 끝의 @ * 만 다르고 가는 곳이 같은 길(시·군·구 + 길·동 이름)이면 한 덩이 (2026-12-22 강현아님 «원주사무용 같은곳인데 왜 따로 배치해?»)
+    12/23 광일 «원주사무용가구(구:원주의자백화점)»(행가리1길 28, 28개) 과 삼정 «원주사무용가구»(행가리1길 6, 가구 19개) — 이름도 번지도 달라 따로 셈해서 김덕겸 1차 ↔ 수요일-2 넘친 짐으로 갈렸다.
+    이름이 아주 같으면 원래 한 전표로 합쳐진다. 한쪽은 광일 품목, 한쪽은 삼정 품목인 것끼리만 · 번지 없는 주소는 안 묶는다. 12월(12/1~) 자료에서 걸리는 것은 원주사무용가구·win(윈)(공간연구소2)@·대우가구(안양점)@ 뿐 */
+ if(!NM_OFF){const NM={};
+  day.forEach(function(o){if(ASSIGN[o.i]==='nb')return;const k=nmSame(o.n);if(k)(NM[k]=NM[k]||[]).push(o)});
+  Object.keys(NM).forEach(function(k){const L=NM[k];if(L.length<2)return;
+   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];
+    if(padKey(a.n)===padKey(b.n))continue;
+    if(!((!sjAll(a)&&isSJ(b))||(!sjAll(b)&&isSJ(a))))continue;
+    const x=nmSt(a);if(!x||x!==nmSt(b))continue;
+    uni(a,b);nmS.add(a);nmS.add(b)}})}
+
  const G=new Map();day.forEach(function(o){const r=find(o);let g=G.get(r);if(!g)G.set(r,g=[]);g.push(o)});
- G.forEach(function(os){if(os.length>1)prMake(d,os,os.some(function(o){return ad.has(o)}))})}
+ G.forEach(function(os){if(os.length<2)return;const iN=os.some(function(o){return nmS.has(o)});prMake(d,os,iN||os.some(function(o){return ad.has(o)}),iN)})}
 function prBn(o){return padKey(o.n).replace(/[@*]+$/,'')}
 function prBuild(){PRL=[];
  const byD={};ORDERS.forEach(function(o){if(String(o.d||'')<PR_D||ST[o.i]==='del')return;(byD[o.d]=byD[o.d]||[]).push(o)});
@@ -3278,14 +3308,14 @@ function prBuild(){PRL=[];
    Object.keys(grp).forEach(function(r){if(grp[r].length>1)PG.push(grp[r])})});
   adBuild(d,byD[d],PG)});
  if(PRL.length){A2C={};SM12=null}}
-function prMake(d,os,ad){
+function prMake(d,os,ad,nm){
  const rt=function(o){return ASSIGN[o.i]},on=function(o){return rt(o)!=='_'};
  if(ad){const hand=function(o){return !!ASGV[o.key]},ok=function(o){const r=rt(o);return !!r&&(r==='_'||(!!RID[r]&&!offRoute(r)&&r!=='jn'&&r!=='as'))};
   const hx=os.filter(function(o){return hand(o)&&rt(o)==='x'&&adYc(o)}),hr=os.filter(function(o){return hand(o)&&ok(o)&&rt(o)!=='_'});
   /* 같은 배송지 — 하나를 손으로 빼서 용차 내역에 담았고 손으로 동선에 둔 것이 없으면 손 안 댄 나머지도 같이 뺀다 (2026-12-21 태안사무용가구).
      용차 내역에 없는 ✕(조달·택배·찾으러옴 등 다른 까닭)는 따라 빼지 않는다 — 12/22 연수구청 조달 ✕ 에 대풍(학익) 유리가 딸려 빠지던 것 */
   if(hx.length&&!hr.length){const fl=os.filter(function(o){return !hand(o)&&!DRVOV[o.key]&&!TRIP[o.key]&&ok(o)&&rt(o)!=='_'});
-   if(fl.length){const g={id:d+'|ax|'+PRL.length,d:d,os:os,bad:'',lead:hx[0],r0:{},a:hx[0],ad:1,fx:1};PRL.push(g);fl.forEach(function(o){g.r0[o.key]=rt(o);ASSIGN[o.i]='x';o.prf=g})}
+   if(fl.length){const g={id:d+'|ax|'+PRL.length,d:d,os:os,bad:'',lead:hx[0],r0:{},a:hx[0],ad:1,fx:1};if(nm)g.nm=1;PRL.push(g);fl.forEach(function(o){g.r0[o.key]=rt(o);ASSIGN[o.i]='x';o.prf=g})}
    return}
   os=os.filter(ok);if(os.length<2)return;
   os.sort(function(a,b){return (why(a)==='적요'?0:1)-(why(b)==='적요'?0:1)})}   /* 동선이 갈리면 적요 배송지로 동선이 잡힌 전표 쪽으로 */
@@ -3303,7 +3333,7 @@ function prMake(d,os,ad){
    else lead=os.filter(function(o){return on(o)&&!sjAll(o)})[0]||os.filter(on)[0]}
  }else lead=os.filter(function(o){return on(o)&&o.dst})[0]||os.filter(function(o){return on(o)&&!sjAll(o)})[0]||os.filter(on)[0]||os[0];
  const g={id:d+'§'+prBn(os[0])+'§'+PRL.length,d:d,os:os,bad:bad,lead:lead||os[0],r0:{},a:os[0]};
- PRL.push(g);g.ad=ad?1:0;
+ PRL.push(g);g.ad=ad?1:0;if(nm)g.nm=1;
  if(bad){os.forEach(function(o){o.prw=g});return}
  if(lead&&on(lead)){const r=rt(lead);os.forEach(function(o){if(rt(o)!==r){g.r0[o.key]=rt(o);ASSIGN[o.i]=r}})}
  /* 한쪽이 일찍·오전이면 짝도 같이 (1차에만 싣는 건) */
@@ -3324,10 +3354,10 @@ function prUnits(list,LIM){const U=[],m=new Map();
  const out=[];U.forEach(function(u){if(u.length>1&&u.reduce(function(a,o){return a+loadOfFor(o)},0)>LIM)u.forEach(function(o){out.push([o])});else out.push(u)});
  return out}
 function prTag(o){const g=o&&(o.prg||o.prw||o.prf);if(!g)return '';
- if(g.ad){const nm2=function(r){return r==='_'?'미배차':r==='rw'?'수요일 동선':r==='x'?'제외':(RID[r]?msbRL(r):String(r||''))},ot2=g.os.filter(function(x){return x!==o}).map(function(x){return x.n}).join(', '),r2=g.r0[o.key];
-  if(o.prf)return '<em class="prtag" title="'+esc('같은 배송지(적요 주소) — '+ot2+' 를 용차로 뺐습니다(용차 내역에 담김). 손 안 댄 이 전표도 같이 뺐습니다('+nm2(r2)+'에서). 우리 차로 보내려면 이 전표 동선을 손으로 정하세요')+'">🔗같은주소·같이 뺌</em>';
-  if(o.prw)return '<em class="prtag bad" title="'+esc('같은 배송지(적요 주소)인데 '+ot2+' 와 동선이 달라 그대로 두었습니다. 한쪽 동선을 손으로 옮기면 같이 갑니다')+'">같이?</em>';
-  return '<em class="prtag" title="'+esc('같은 배송지(적요 주소) — '+ot2+' 와 한 덩이로 같은 차에 싣습니다'+(r2?' · 같이 가려고 '+nm2(r2)+'에서 '+nm2(ASSIGN[o.i])+'(으)로 옮겼습니다':''))+'">🔗같은주소'+(r2?'·'+nm2(r2)+'에서':'')+'</em>'}
+ if(g.ad){const nm2=function(r){return r==='_'?'미배차':r==='rw'?'수요일 동선':r==='x'?'제외':(RID[r]?msbRL(r):String(r||''))},ot2=g.os.filter(function(x){return x!==o}).map(function(x){return x.n}).join(', '),r2=g.r0[o.key],W=g.nm?'같은 거래처(광일·삼정 이름만 조금 다름)':'같은 배송지(적요 주소)',T=g.nm?'🔗같은곳':'🔗같은주소';
+  if(o.prf)return '<em class="prtag" title="'+esc(W+' — '+ot2+' 를 용차로 뺐습니다(용차 내역에 담김). 손 안 댄 이 전표도 같이 뺐습니다('+nm2(r2)+'에서). 우리 차로 보내려면 이 전표 동선을 손으로 정하세요')+'">'+T+'·같이 뺌</em>';
+  if(o.prw)return '<em class="prtag bad" title="'+esc(W+'인데 '+ot2+' 와 동선이 달라 그대로 두었습니다. 한쪽 동선을 손으로 옮기면 같이 갑니다')+'">같이?</em>';
+  return '<em class="prtag" title="'+esc(W+' — '+ot2+' 와 한 덩이로 같은 차에 싣습니다'+(r2?' · 같이 가려고 '+nm2(r2)+'에서 '+nm2(ASSIGN[o.i])+'(으)로 옮겼습니다':''))+'">'+T+(r2?'·'+nm2(r2)+'에서':'')+'</em>'}
  const nm=function(r){return r==='_'?'미배차':r==='rw'?'수요일 동선':msbRL(r)};
  const ot=g.os.filter(function(x){return x!==o}).map(function(x){return x.n+(sjAll(x)?' 삼정 전표':isSJ(x)?' 전표(광일+삼정)':' 광일 전표')}).join(', ');
  if(o.prw)return '<em class="prtag bad" title="'+esc('적요에 «삼정과 같이» 인데 짝('+ot+')과 동선이 다릅니다 — 두 전표 적요의 배송지가 서로 다른 동선이라 그대로 두었습니다. 한쪽 동선을 손으로 옮기면 짝도 따라갑니다')+'">같이?</em>';
@@ -5641,7 +5671,7 @@ function rpMgRow(o,g,G,rid){if(!o||!g||!g.ov||g.nxk)return '';
  return '<div class="rpmgw">'+sib.map(function(gg){const t=rpMgT(gg),nm=gg.nm?gg.nm+' '+t+'차':(gg.bl||'기사 빈칸');
   const L=gg.items.reduce(function(a,x){return a+loadOfFor(x)},0)+lo,p=Math.round(L/(capOfDrv(rid,gg.nm,d)||1)*100),eq=Math.round(L*capBase(d));
   const fx=[];sib.forEach(function(g2){if(g2===gg)return;const t2=rpMgT(g2);g2.items.forEach(function(x){fx.push(x.i+':'+t2)})});
-  return '<button class="rpmg'+(p>100?' ov':'')+'" title="이 전표를 '+esc(nm)+' 차에 같이 싣습니다 — 넘쳐도 한 차로 (⏱ 회차를 손으로 '+t+'차, 다른 차 전표는 지금 회차로 고정). 알림의 «되돌리기» 로 풂" data-ids="'+[o.i].concat(gg.items.map(function(x){return x.i})).join(',')+'" data-fx="'+fx.join(',')+'" onclick="rpMerge(event,this,'+t+')">⬆ '+esc(nm)+'에 같이 → '+eq+'개 '+p+'%</button>'}).join('')+'</div>'}
+  return '<button class="rpmg'+(p>100?' ov':'')+'" title="이 전표를 '+esc(nm)+' 차에 같이 싣습니다 — 넘쳐도 한 차로 (⏱ 회차를 손으로 '+t+'차, 다른 차 전표는 지금 회차로 고정). 알림의 «되돌리기» 로 풂" data-ids="'+[o.i].concat(gg.items.map(function(x){return x.i})).join(',')+'" data-fx="'+fx.join(',')+'" onclick="rpMerge(event,this,'+t+')">⬆ '+(p>100?'넘쳐도 ':'')+esc(nm)+'에 같이 → '+eq+'개 '+p+'%</button>'}).join('')+'</div>'}
 function rpMerge(e,el,t){if(e)e.stopPropagation();
  const ids=String(el.getAttribute('data-ids')||'').split(',').filter(function(z){return z!==''}).map(Number),pv={};
  const set=function(i,v){const o=ORDERS[i];if(!o||(o.key in pv))return;pv[o.key]=TRIP[o.key]||0;setTripK(o.key,v)};
