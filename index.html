@@ -1366,7 +1366,9 @@ const CAP_DEF=[
 /* ============ 동선 ============ */
 const ROUTES=[
  {id:'r1',slot:'pm',nm:'1. 인천',cl:'#2D7FF9',days:[1,2,3,4,5],zone:'서구 주안 남동구 계산 가좌 석남',
-  k:['인천','서구','주안','남동','계양','부평','미추홀','연수','송도','구월','가좌','계산','석남','만수','고잔','학익','부개']},
+  k:['인천','서구','주안','남동','계양','부평','미추홀','연수','송도','구월','가좌','계산','석남','만수','고잔','학익','부개',
+   '검단구','검단신도시','서해구','제물포','영종구','영종도','영종동','영종대로','영종국제','청라','왕길동']},   /* 2026-12-22 강현아님 «사당하임 적요에 12/23 인천으로 되있는데 왜 4동선으로 잡힘?» — 적요 «인천창고로(검단구왕길동2-3)» 의 배송지 «검단구 왕길동2-3» 에 «인천» 이 없고,
+      7월에 생긴 인천 새 구 이름(서구 → 서해구·검단구, 중구·동구 → 제물포구·영종구)을 몰라서 거래처 번호표(4)로 갔다. «검단» 만은 하남 «검단산로»·대구 «검단동» 에 걸려 «검단구»·«검단신도시» 로만 */
  {id:'r2',slot:'pm',nm:'2. 부천·구로·영등포',cl:'#0FA958',days:[1,2,3,4,5],zone:'계산동 부천 구로 독산동 영등포 대림 가산디지털',
   k:['부천','구로','독산','영등포','대림동','대림','가산','신월','오류','금천','강서','양천','가양','화곡']},   /* 광명은 6동선으로 옮김 (2026-11-03 사장님 «광명은 시흥안산동선») */
  {id:'r3',slot:'pm',nm:'3. 김포·일산·파주',cl:'#17B8BE',days:[1,2,3,4,5],zone:'김포 일산 맥 오류동 파주',
@@ -2098,7 +2100,7 @@ const RT_HARD=[[/심플즈|네오스코리아/,'r4'],
  /* 2026-11-04 사장님 받아적은 9동선: 그루터기 · 종합사무용가구(음성) · 청송사무용가구(청주) · 음성우드메탈 · 동양M&F · 모던엔틱 (그루터기·청송은 10 에서 9 로) */
  [/그루터기|종합사무용가구\(음성|음성우드메탈|해밀가구/i,'r9'],
  [/청송.*청주|청주.*청송|동양\s*M\s*&\s*F|모던엔틱/i,'r9'],   /* 청주 3곳 — 11/04 r9 → 11/09 r10 → 2026-11-11 강현아님 «청주는 9동선» 으로 다시 r9 */   /* 해밀가구(대전) — 번호표는 [5#] 이지만 9동선 고정 (2026-11-04 사장님) */
- [/새천년사무용가구\(화성/,'r7'],   /* 2026-11-05 사장님 «화성 새천년은 7동선» (번호표는 [6]) */
+ [/새천년사무용가구\(화성/,'r7',1],   /* 2026-11-05 사장님 «화성 새천년은 7동선» (번호표는 [6]) · 2026-12-22 강현아님 «적요 주소대로» — 12/28 «직납(인천 검단구 불로동 …)»(한 차 99%)이 7동선에 잡히던 것. 셋째 칸 1 = 적요에 배송지가 있으면 그 주소 동선(평택·안성 직납 → 10, 영등포 → 2, 도봉 → 5), 없으면 7 */
  [/더블유퍼니처/,'r7'],   /* 2026-11-04 사장님 «더블유퍼니처는 7동선» (주소 끝 [7], 도착지 수원대한) */
  [/동일사무용가구|한양듀오백|한양사무용가구|한국퍼니처|강남퍼니처/,'r4'],
  [/대한사무용가구\(마석/,'r5'],   /* 2026-11-02 사장님 «마석대한은 5동선» (마포·을지·중곡) */
@@ -2363,7 +2365,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222i';
+const APPVER='20261222k';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3731,7 +3733,7 @@ function build(fresh){
    if(ST&&ST[o.i]!==undefined)STK[o.key]=ST[o.i]});
  }
  ASSIGN={};ST={};
- ORDERS.forEach(function(o){
+ ORDERS.forEach(function(o){o.rtWant=null;
   {const z=SJD[o.d+'|'+padKey(o.n)];if(z&&z.t&&z.ko){o.dst0=o.dst||'';o.dst=z.t;o.dstSj=1;o.dstH=1}else if(z&&z.t&&!o.dst&&isSJ(o)){o.dst=z.t;o.dstSj=1}}   /* ko = 손으로 정한 배송지 — 광일 전표도, 적요에 다른 주소가 있어도 이 주소로 (2026-12-09 강현아님 «성신 (중구점) 이거는 경로당주소로 같이 묶어») */   /* 삼정 전표에 적힌 배송지 (2026-12-01) */
   if(ASGK[o.key]===undefined||ASGK[o.key]==='_'){let g2=guess(o);
    /* 주소록에 없어 미배차면 — 전표에 찍힌 주소로 (2026-11-24 강현아님 «고쳐»). 지난 날짜 미배차와 삼정 물건만 있는 건(광일 전표 없음)은 그대로 둔다 */
@@ -3742,7 +3744,7 @@ function build(fresh){
    if(ASGK[o.key]===undefined||(g2&&g2!=='_'))ASGK[o.key]=g2}   /* 미배차로 남은 건은 규칙이 늘면 다시 잡는다 (2026-11-04) */
   /* 고정 동선(RT_HARD)이 새로 생기면 자동으로 잡혀 있던 배차도 바꾼다 — 손으로 바꾼 것(ASGV)·뺀 것(x)·오늘 이전 날짜는 그대로 (2026-11-04 더블유퍼니처·한양(천안)) */
   /* 값은 guess 로 — 고정 > 적요 배송지 > 번호표 순서를 지킨다 (번호표가 적요 배송지를 덮어쓰지 않게, 2026-11-05 아산병원) */
-  else if((rtHard(o.n)||tagRt(o.n)||opTo(o.n,o.memo,o.d))&&!ASGV[o.key]&&/^r/.test(String(ASGK[o.key]||''))&&o.d>=mnToday()){const h=guess(o);if(h&&/^r/.test(h)&&ASGK[o.key]!==h)ASGK[o.key]=h}
+  else if((rtHard(o.n)||tagRt(o.n)||opTo(o.n,o.memo,o.d))&&!ASGV[o.key]&&/^r/.test(String(ASGK[o.key]||''))&&o.d>=mnToday()){const h=guess(o);if(h&&/^r/.test(h)&&ASGK[o.key]!==h){if(DRVOV[o.key]&&!dovOn(o,ASGK[o.key],h))o.rtWant=h;else ASGK[o.key]=h}}
   /* 빈 적요인데 자동 x(손 아님) — 용차로 돌리다 옆 전표까지 x 로 남아 묶음에서 «배차에서 뺀 건» 으로 빠지던 것
      (2026-11-16 강현아님 «적요에 아무것도 안쓰면 매장으로 가야해» — 인토스(사당) 11/13 2개 누락) */
   else if(ASGK[o.key]==='x'&&!ASGV[o.key]&&!o.ex&&!String(o.memo||'').trim()&&!_JKX[o.key]&&o.d>=_D7){
@@ -3983,6 +3985,25 @@ function move(i,to,msg,learn){last={i:i,a:ASSIGN[i],s:ST[i],l:LEARN[ORDERS[i].n]
  setAsg(i,to);setSt(i,null);
  if(learn&&to!=='_'&&to!=='x'&&to!=='nb'&&to!=='jn')LEARN[ORDERS[i].n]=to;
  if(msg)toast(msg);save();render()}
+/* 규칙과 손 기사가 어긋난 전표 (2026-12-22 강현아님 «사당하임 적요에 12/23 인천으로 되있는데 왜 4동선으로 잡힘?»)
+   12/22 아침 4동선 사당 쪽 7곳을 강효길 기사로 한꺼번에 정할 때 사당가구유통(하임)도 같이 들어갔다 — 실제 배송지는 적요의 인천 검단 창고.
+   낱말을 고쳐 규칙이 1동선을 가리켜도 그냥 옮기면 손 기사(강효길)가 따라가 1동선 안에 «강효길 1건 7%» 차가 따로 생긴다.
+   그렇다고 화면이 손 기사를 몰래 지우면 서버 자료를 받을 때 되살아난다(맞추기는 «없는 쪽은 받는다»).
+   → 손 기사가 새 동선을 안 맡으면 옮기지 않고 그 줄에 «📍 적요 배송지는 1동선(인천)» 과 옮기기 단추. 단추 = 동선 옮김 + 손 기사 풂(되돌리기 됨).
+   그 기사가 그 날 새 동선 기사이거나 새 동선의 다른 전표를 손으로 맡았거나, 4·5동선끼리(서로 오감)·3.5톤 기사면 전처럼 같이 옮긴다. */
+function dovOn(o,h0,h){const v=DRVOV[o.key];if(!v)return true;
+ if(/^r[45]$/.test(String(h0||''))&&/^r[45]$/.test(String(h||'')))return true;
+ let cd=CARD[o.d]||DAY_DRV[o.d]||null;if(!cd){try{cd=autoRotate(o.d)||{}}catch(e){cd={}}}
+ if(cd[h]===v||cd.t35===v)return true;
+ return ORDERS.some(function(x){return x&&x.d===o.d&&x.key!==o.key&&DRVOV[x.key]===v&&ASGK[x.key]===h})}
+function rtWantTag(o){const h=o&&o.rtWant;if(!h||ASSIGN[o.i]===h||!DRVOV[o.key])return '';const L=msbRL(h)+rgNm(h);
+ return '<div class="rpad rtw" style="color:#b45309;font-weight:700">📍 적요 배송지는 '+esc(L)+' — '+esc(DRVOV[o.key])+' 기사로 손지정돼 여기 있어요'
+  +' <button type="button" style="margin-left:4px;padding:1px 8px;border:1.5px solid #b45309;border-radius:8px;background:#fff7ed;color:#b45309;font-weight:800;cursor:pointer;font-size:inherit" onclick="event.stopPropagation();rtWantGo('+o.i+')">'+esc(L)+'으로 옮기기</button></div>'}
+function rtWantGo(i){const o=ORDERS[i];if(!o||!o.rtWant)return;const h=o.rtWant;
+ last={rtw:1,i:i,a:ASSIGN[i],s:ST[i],dv:DRVOV[o.key]||''};
+ setAsg(i,h);setSt(i,null);setDov(o.key,'');o.rtWant=null;save();render();
+ toast(o.n+' → '+msbRL(h)+rgNm(h)+(last.dv?' · 손으로 정한 '+last.dv+' 기사는 풂':''))}
+function rtWantUndo(L){const o=ORDERS[L.i];if(!o)return;setAsg(L.i,L.a);setSt(L.i,L.s||null);if(L.dv)setDov(o.key,L.dv);last=null;hideT();save();render()}
 function act(i,to,msg){last={i:i,a:ASSIGN[i],s:ST[i],l:LEARN[ORDERS[i].n]};
  if(to==='done'){setSt(i,'done');confetti()}
  else if(to==='hold')setSt(i,'hold');
@@ -3990,7 +4011,7 @@ function act(i,to,msg){last={i:i,a:ASSIGN[i],s:ST[i],l:LEARN[ORDERS[i].n]};
  else if(to==='undone')setSt(i,null);
  else{setAsg(i,to);setSt(i,null)}
  toast(msg);save();render()}
-function undo(){if(!last)return;if(last.drv){drvUndo(last);return}if(last.trp){rpMergeUndo(last);return}if(last.yc)rtYcUndo(last.yc);setAsg(last.i,last.a);
+function undo(){if(!last)return;if(last.rtw){rtWantUndo(last);return}if(last.drv){drvUndo(last);return}if(last.trp){rpMergeUndo(last);return}if(last.yc)rtYcUndo(last.yc);setAsg(last.i,last.a);
  setSt(last.i,last.s||null);
  if(last.l)LEARN[ORDERS[last.i].n]=last.l;else delete LEARN[ORDERS[last.i].n];
  last=null;hideT();save();render()}
@@ -5725,7 +5746,7 @@ function rpRoute(x,list,tl){if(!list||!list.length)return '';
    its.forEach(function(it,k){
     h+='<tr class="'+(k===0?'rptop':'rpsub')+dnc+'"'+(k===0?' id="hit'+o.i+'"':'')+'>';
     if(k===0)h+='<td class="rpc1" rowspan="'+rs+'">'+no+'</td><td class="rpc2" rowspan="'+rs+'" onclick="event.stopPropagation();srchGo('+o.i+')"><div class="rpnm">'+t35Tag(o)+addTag(o)+tmTag(o)+erTag(o)+erpTag(o)+jdTag(o)+sjTag(o)+esc(o.n)+'</div>'+holdBub(o)
-     +(A.t?'<div class="rpad'+(A.memo?' rgo':'')+'">'+(A.memo?'▶ ':'')+esc(A.t)+'</div>':'')+(g.ov?ycRowTag(ycOf(g.ycM,o.n))+crsLeftTag(o,ycOf(g.ycM,o.n))+rpMgRow(o,g,G,x.id):g.cf?crsRowTag(o):g.t35?t35RowTag(o):'')+'</td>';
+     +(A.t?'<div class="rpad'+(A.memo?' rgo':'')+'">'+(A.memo?'▶ ':'')+esc(A.t)+'</div>':'')+rtWantTag(o)+(g.ov?ycRowTag(ycOf(g.ycM,o.n))+crsLeftTag(o,ycOf(g.ycM,o.n))+rpMgRow(o,g,G,x.id):g.cf?crsRowTag(o):g.t35?t35RowTag(o):'')+'</td>';
     h+='<td class="rpc3'+(it.fee?' rpfee':it.pt?' rppt':'')+'">'+esc(it.p)+(it.s?' <i>'+esc(it.s)+'</i>':'')+(it.pt&&!it.fee?' <i class="rpptg">'+it.pn+'</i>':'')+'</td><td class="rpc4'+(it.fee?' rpfee':it.pt?' rppt':'')+'"'+(it.fee?' title="설치비·운임 같은 돈 줄 — 개수에 안 넣습니다"':it.pt?' title="부품 — 개수·적재에 안 넣습니다"':'')+'>'+(it.fee||it.pt?'('+it.q+')':it.q)+'</td>';
     if(k===0)h+='<td class="rpc5" rowspan="'+rs+'">'+o.qty+'개'+(function(){const r0=loadOfFor(o)*capBase(o.d),e=r0>0&&r0<1?Math.round(r0*10)/10:Math.round(r0);return e!==o.qty&&e>0?'<div class="rpsj" title="적재 계산에 쓰는 의자 환산 개수 — 60개가 1톤 한 차">환산 '+e+'개'+(o.sjmw?' ⚠':'')+'</div>':''})()+(o.qp?'<div class="rpsj rppt" title="부품·샘플 — 개수·적재에 안 넣습니다">+'+qpNm(o.items,o.d)+' '+o.qp+'</div>':'')+'</td><td class="rpc6" rowspan="'+rs+'" onclick="event.stopPropagation()">'+btn+'</td>';
     h+='</tr>'})})});
