@@ -1276,6 +1276,63 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{o
 .ycitc .ycitw{width:232px}
 .yctb .lnk{color:#767678}
 }
+/* 판 s — 거래처명 칸 너비 끌어서 조절 (2026-12-23 강현아님 «거래처열 줄였다 늘렸다 조절 가능하게해») */
+@media screen{
+.yctb.wk th.ycnmth{position:relative}
+.yctb.wk th .ycrsz{position:absolute;top:0;right:-6px;width:13px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
+.yctb.wk th .ycrsz::after{content:'';position:absolute;top:16%;bottom:16%;left:5px;width:3px;border-radius:2px;background:#a7abb2}
+.yctb.wk th .ycrsz:hover::after,html.ycrszon .yctb.wk th .ycrsz::after{background:#03c75a;width:4px;left:4px}
+html.ycrszon,html.ycrszon *{cursor:col-resize!important;user-select:none!important}
+html.ycnmw .yctb.wk input.ycnmi{width:var(--ycnmw)!important;min-width:0!important;max-width:none!important;field-sizing:fixed;text-overflow:ellipsis}
+html.ycnmw .yctb.wk .ycnmt{display:inline-block;width:var(--ycnmw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+}
+@media print{.ycrsz{display:none!important}}
+/* 판 s — 용차·직납 내역서 글씨 한 단계 더 크게 (2026-12-23 강현아님 «눈에 안들어와 의자개수등» · «차종 지역 등도 글씨 작아» · «전체적으로 글씨 작아»)
+   PC 는 화면 85%(🔍) 라 여기 px 의 0.85 배로 보인다 */
+@media screen{
+.ycnote{font-size:13.5px}
+.ycwrap .ycrow>label:first-child{font-size:15px;min-width:94px}
+.ycwrap .ycrow input,.ycwrap .ycrow select{font-size:15.5px}
+.ycwkh .btn,.ycwkh button{font-size:14px}
+.yctb.wk{font-size:16px}
+.yctb.wk th{font-size:15px;padding:10px 9px}
+.yctb.wk td{padding:9px}
+.yctb.wk td:first-child{font-size:16.5px}
+.yctb.wk input,.yctb.wk select{font-size:16px}
+.yctb.wk input{padding:6px 8px}
+.yctb.wk select{padding:5px 4px}
+.yctb.wk select.mvsel{font-size:14.5px}
+.yctb.wk button.btn{font-size:14.5px}
+.yctb.wk td.ycnm{font-size:19px}
+.yctb.wk input.ycnmi{font-size:19px;min-width:200px;max-width:460px}
+.yctb.wk td.ycrg,.yctb.wk td.ycrg input{font-size:17px}
+.yctb.wk td.ycrg input{min-width:72px;max-width:190px}
+.yctb.wk input.ycfee{width:122px!important;font-size:17px}
+.yctb.wk td.yctot{font-size:17px}
+.yctb.wk td.ycacc{font-size:15px}
+.yctb.wk td.mmc{min-width:320px}
+.yctb.wk textarea.ycmm{font-size:15px;line-height:1.5}
+.yctb.wk .ycitc{font-size:15px;line-height:1.5;color:#333338}
+.yctb.wk .ycitc b{font-size:16.5px}
+.yctb.wk .ycitc .ycitw{width:285px}
+.yctb.wk td.lnk{font-size:15px}
+/* 동선 카드용 «.dcard span{11px·회색}» 이 표 안 글자까지 눌러 작고 흐리게 보였다 — 표 안에서는 칸 글씨를 따른다 */
+.yctb.wk td.ycitc span{font-size:inherit;color:inherit}
+.yctb.wk td.ycitc span[style*="c9761a"]{font-size:13.5px}
+.yctb.wk .ycnmt,.yctb.wk span.lnk{font-size:inherit;color:inherit;display:inline;margin:0}
+.yctb.wk .chakc{font-size:16px}
+.yctb.wk .chakc em{font-size:14px}
+.yctb.wk .ycw{font-size:13.5px}
+.yctb.wk .ycw .ycwa{font-size:12.5px}
+.yctb.wk .ycw b{font-size:14px!important}
+.yctb.wk .holdbub{font-size:13.5px}
+.ycwrap .hd2{font-size:16.5px}
+.ycwrap .hd2 span[style*="11.5px"],.ycwrap .hd2 span[style*="13.5px"]{font-size:14px!important}
+.ycwrap .ycwkh .btn.g,.ycwrap .ycwkh button.btn{font-size:14px}
+.yctb.wk tr[style*="fff8d6"] td{font-size:16px}
+.yctb.wk tr[style*="fff8d6"] td:first-child{font-size:15.5px}
+.yctb.wk tr[style*="fff8d6"] button.btn{font-size:15px}
+}
 </style><style id="uizst">@media screen and (min-width:1000px) and (pointer:fine){html{zoom:.85}}</style>
 </head><body>
 
@@ -1580,6 +1637,28 @@ function uizApply(){const st=document.getElementById('uizst');
  const sl=document.getElementById('uizsel');if(sl)sl.value=String(UIZ)}
 function uizSet(v){UIZ=+v||UIZ_DEF;try{localStorage.setItem(UKEY+'_uiz',JSON.stringify(UIZ))}catch(e){}uizApply();try{render()}catch(e){}}
 uizApply();
+
+/* ===== 용차·직납 내역서 거래처명 칸 너비 (2026-12-23 강현아님 «거래처열 줄였다 늘렸다 조절 가능하게해») =====
+   머리 칸 «거래처명» 오른쪽 끝 손잡이를 끌면 세 표(용차내역서·지난 내역·직납내역서)가 같이 바뀐다. 이 컴퓨터에만 기억(kiu_ycnmw).
+   두 번 누르면 원래대로(글 길이만큼). 화면 축소(zoom) 중엔 마우스 거리·칸 자리를 uiZ() 로 나눠 쓴다 */
+let YCNMW=+LSU('_ycnmw',0)||0;
+function ycnmwApply(){const r=document.documentElement;
+ if(YCNMW>0){r.style.setProperty('--ycnmw',YCNMW+'px');r.classList.add('ycnmw')}else{r.style.removeProperty('--ycnmw');r.classList.remove('ycnmw')}}
+function ycnmwDown(e){if(e.button>0)return;e.preventDefault();e.stopPropagation();
+ const h=e.currentTarget,z=uiZ()||1,ix=[].indexOf.call(document.querySelectorAll('th.ycnmth'),h.parentElement);let th=h.parentElement;
+ let w=YCNMW;if(!w){th.closest('table').querySelectorAll('input.ycnmi,.ycnmt').forEach(function(el){w=Math.max(w,el.getBoundingClientRect().width/z)});w=Math.round(w)||220}
+ const off=e.clientX-th.getBoundingClientRect().right;
+ try{h.setPointerCapture(e.pointerId)}catch(_){}
+ document.documentElement.classList.add('ycrszon');
+ /* 움직일 때마다 «머리 칸 오른쪽 끝 ↔ 마우스» 거리만큼 고친다 — 표가 넓어 남는 폭이 나눠 붙어도 손잡이가 마우스를 따라감 */
+ const mv=function(ev){if(!th.isConnected){th=document.querySelectorAll('th.ycnmth')[ix];if(!th)return}
+  const d=(ev.clientX-off-th.getBoundingClientRect().right)/z;if(Math.abs(d)<0.5)return;
+  w=Math.round(Math.max(90,Math.min(800,w+d)));YCNMW=w;ycnmwApply()};
+ const up=function(){window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+  document.documentElement.classList.remove('ycrszon');try{if(YCNMW>0)localStorage.setItem(UKEY+'_ycnmw',JSON.stringify(YCNMW))}catch(_){}};
+ window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)}
+function ycnmwReset(e){if(e){e.preventDefault();e.stopPropagation()}YCNMW=0;try{localStorage.removeItem(UKEY+'_ycnmw')}catch(_){}ycnmwApply()}
+ycnmwApply();
 ['_ad','_gp','_tel','_l','_do','_dov','_sq','_dv','_c','_cu','_fe'].forEach(k=>{
  if(localStorage.getItem(UKEY+k)==null){const v=localStorage.getItem(KEY+k);if(v!=null)localStorage.setItem(UKEY+k,v)}});
 let ADDR=Object.assign({},ADDR_DB,(typeof BUILTIN!=='undefined'?BUILTIN.A:{}),LSU('_ad',{}));
@@ -2491,7 +2570,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222r';
+const APPVER='20261222s';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -7319,10 +7398,10 @@ function ycbTodo(cand){const L=YCBALL?ycbCand(false):cand;if(!L.length)return ''
  return '<div class="dcard" style="border:2px solid #f59e0b;background:#fffbeb">'
   +'<div style="position:relative;display:inline-block;background:#f59e0b;color:#fff;font-weight:900;font-size:16px;padding:8px 16px;border-radius:16px;margin:2px 0 14px">🗨 아직 안 잡은 용차 '+L.length+'건 — 부르셔야 해요!'+(nsj?' <span style="font-weight:800;font-size:13px">· 그중 '+nsj+'건은 삼정이 부를 차례</span>':'')
   +'<span style="position:absolute;left:26px;bottom:-9px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:9px solid #f59e0b"></span></div>'
-  +'<table style="width:100%;border-collapse:collapse;font-size:14.5px">'
+  +'<table style="width:100%;border-collapse:collapse;font-size:16px">'
   +L.map(function(o,li){const k=cand.indexOf(o),m=String(o.memo||''),st=ycbHaTag(o)||shipTag(o),tg=m.match(YCB_RE)?m.match(YCB_RE)[0]:(ycbFar(o)?'원거리':'');
    return '<tr style="border-top:1px solid #fde68a"><td style="padding:6px 4px;white-space:nowrap;color:#b45309;font-weight:800;vertical-align:top">'+mdw(ycbArrOf(o)===D&&o.d!==D?D:o.d)+' 도착'+(st?'<br><small>'+esc(st)+'</small>':'')+'</td>'
-    +'<td style="padding:7px 4px;vertical-align:top"><b style="font-size:16.5px;letter-spacing:-.3px">'+esc(o.n)+'</b>'+(tg?' <span style="display:inline-block;width:auto;font-size:11.5px;background:#fde68a;color:#7a4a00;border-radius:6px;padding:0 5px;margin-left:4px">'+esc(tg)+'</span>':'')+(m?'<div style="font-size:12px;color:#7a5a45;margin-top:2px">'+esc(m.slice(0,90))+'</div>':'')+ycwTag(W[li])+'</td>'
+    +'<td style="padding:7px 4px;vertical-align:top"><b style="font-size:18.5px;letter-spacing:-.3px">'+esc(o.n)+'</b>'+(tg?' <span style="display:inline-block;width:auto;font-size:13px;background:#fde68a;color:#7a4a00;border-radius:6px;padding:0 5px;margin-left:4px">'+esc(tg)+'</span>':'')+(m?'<div style="font-size:13.5px;color:#7a5a45;margin-top:2px">'+esc(m.slice(0,90))+'</div>':'')+ycwTag(W[li])+'</td>'
     +'<td style="padding:6px 4px;white-space:nowrap;text-align:right;vertical-align:top">'+o.qty+'개 · '+(o.load||0).toFixed(2)+'대</td>'
     +'<td style="padding:6px 4px;text-align:right;vertical-align:top;white-space:nowrap">'+(k>=0?'<button class="btn" style="padding:4px 10px" onclick="ycbAdd(\''+k+'\')">＋ 담기 ('+esc(ycbCo())+')</button>':'')+'</td></tr>'}).join('')
   +'</table></div>'}
@@ -8176,7 +8255,7 @@ function ycbPast(){
  const rows=all.length-hid;
  const KKNO=ycbKkNoSet(co);   /* 아직 카톡 안 보낸 줄 — 위 표와 같이 빨갛게 (2026-12-04) */
  let h='<div class="hd2" style="margin-top:18px">📚 '+mn+'월 내역 · '+co
-  +' <span style="font-weight:600;color:#9696a0;font-size:11.5px">'+(YCPD?'결재완료까지 전부':'결재 전만')+' · '+rows+'건'
+  +' <span style="font-weight:600;color:#9696a0;font-size:13.5px">'+(YCPD?'결재완료까지 전부':'결재 전만')+' · '+rows+'건'
   +(hid?' <span style="color:#1e8a4b">· 결재완료 '+hid+'건은 감춤</span>':'')+'</span></div>';
  if(!rows)return h+'<div class="dcard" style="color:#9696a0">'+(hid?'이 달은 결재완료 '+hid+'건뿐입니다. 위 「결재완료도 보기」를 켜면 나옵니다.':'그 달 내역이 없습니다.')+'</div>';
  let msum=0,mvat=0;
@@ -8185,20 +8264,20 @@ function ycbPast(){
   const g=wk[m];g.sort(function(p,q){return String(p.x.d).localeCompare(String(q.x.d))||p.k-q.k});
   const fin=g.every(function(r){return r.x.pd});
   let acc=0,sum=0,last='';
-  h+='<div style="margin:16px 0 7px;font-weight:800;color:#1e1e23;font-size:15.5px">'+md(m)+' ~ '+ycbSun(m)+' 주'
+  h+='<div style="margin:16px 0 7px;font-weight:800;color:#1e1e23;font-size:17.5px">'+md(m)+' ~ '+ycbSun(m)+' 주'
    +(fin?' <span style="color:#1e8a4b">✅ 결재완료</span> <button class="btn g" onclick="ycbUnpay(\''+co+'\',\''+m+'\')" title="다시 위 목록에 나오게 합니다">↩︎ 결재취소</button>'
        :' <span style="color:#a8791d">결재 전</span>')
    +' <button class="btn g" onclick="ycbPrintWeek(\''+co+'\',\''+m+'\')" title="이 주 이 업체만 종이로">🖨️ 인쇄</button></div>';
-  h+='<table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th>거래처명</th><th>배송지역</th><th>차종</th><th>적요</th><th>의자·개수</th><th>구분</th>'
+  h+='<table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th class="ycnmth">거래처명<span class="ycrsz" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 거래처명 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>배송지역</th><th>차종</th><th>적요</th><th>의자·개수</th><th>구분</th>'
    +'<th style="text-align:right">운임비</th><th style="text-align:right">총계<br>(부가세포함)</th><th style="text-align:right">누계</th><th></th></tr>';
   g.forEach(function(r){const x=r.x;
    const pay=(x.link||x.co==='착불')?0:(+x.fee||0);
    const v=Math.round(pay*1.1);acc+=v;sum+=pay;
    const _sw=ycbSACells(x,last,null,null,'');last=_sw.last;
    const tk=(YC_TRUCK.filter(function(y){return y.t===x.tk})[0]||{}).nm||x.tk||'';
-   h+='<tr'+(KKNO[r.k]?' class="nokk"':'')+'>'+_sw.h+'<td class="ycnm">'+esc(x.n)+'</td><td class="ycrg">'+esc(x.reg)+'</td>'
+   h+='<tr'+(KKNO[r.k]?' class="nokk"':'')+'>'+_sw.h+'<td class="ycnm" title="'+esc(x.n)+'"><span class="ycnmt">'+esc(x.n)+'</span></td><td class="ycrg">'+esc(x.reg)+'</td>'
     +'<td>'+(x.link?'<span class="lnk">↳ 같은 차</span>':esc(tk))+'</td>'
-    +'<td class="mmc" style="white-space:pre-wrap;font-size:11.5px;color:#676770">'+esc(x.mm)+ycwTag(ycwOfRow(x))+'</td>'
+    +'<td class="mmc" style="white-space:pre-wrap;font-size:14.5px;color:#4e4e54">'+esc(x.mm)+ycwTag(ycwOfRow(x))+'</td>'
     +'<td class="ycitc"><div class="ycitw">'+(ycbItems(x,0,co,r.k)||'<span style="color:#ccccd1">—</span>')+'</div></td>'
     +'<td>'+(x.link?'—':esc(x.co||''))+'</td>'
     +'<td style="text-align:right">'+(x.link?'—':won(x.fee)+(x.co==='착불'?' (착불)':''))+'</td>'
@@ -8726,7 +8805,7 @@ function ycbBlock(co){
  const live=rows.filter(function(x){return !x.pd}).length, done=rows.length-live;
  const KKNO=ycbKkNoSet(co),nkk=Object.keys(KKNO).length;   /* 아직 카톡 안 보낸 줄 — 줄 전체 빨갛게 (2026-12-04) */
  let h='<div class="hd2" style="margin-top:18px">'+(YC_EMO[co]||'🟩')+' '+co
-  +' <span style="font-weight:600;color:#9696a0;font-size:11.5px">매주 결재 · '+live+'건'
+  +' <span style="font-weight:600;color:#9696a0;font-size:13.5px">매주 결재 · '+live+'건'
   +(done?' <span style="color:#1e8a4b">· 결재완료 '+done+'건은 감춤</span>':'')
   +(nkk?' <span style="color:#d32f2f;font-weight:800">· 빨간 줄 '+nkk+'건 = 아직 카톡 안 보냄</span>':'')+'</span></div>';
  if(!live)return h+'<div class="dcard" style="color:#9696a0">결재 안 끝난 내역이 없습니다.'
@@ -8736,14 +8815,14 @@ function ycbBlock(co){
   const g=wk[m];g.sort(function(p,q){return String(p.x.d).localeCompare(String(q.x.d))||p.k-q.k});
   let acc=0,sum=0,last='';
   /* 어느 업체 주인지 줄마다 적는다 — 스크롤하면 위 업체 제목이 안 보인다 (2026-09-30) */
-  h+='<div class="ycwkh" style="margin:16px 0 7px;font-weight:800;color:#1e1e23;font-size:15.5px">'
+  h+='<div class="ycwkh" style="margin:16px 0 7px;font-weight:800;color:#1e1e23;font-size:17.5px">'
    +'<span style="display:inline-block;padding:2px 9px;border-radius:7px;margin-right:8px;color:#fff;background:'+(YC_COLOR[co]||'#1e8a4b')+'">'+co+'</span>'
    +md(m)+' ~ '+ycbSun(m)+' 주'
    +' <button class="btn g" style="margin-left:8px" onclick="ycbCopyWeek(\''+co+'\',\''+m+'\')">📋 이 주 복사</button>'
    +' <button class="btn g" onclick="ycbPrintWeek(\''+co+'\',\''+m+'\')" title="이 주 이 업체만 종이로">🖨️ 이 주 인쇄</button>'
    +(YC_CO.indexOf(co)>=0?' <button class="btn g kkqb'+(kkqN(co,m)?' on':'')+'" data-co="'+co+'" data-m="'+m+'" onclick="kkqOpen(\''+co+'\',\''+m+'\')" title="줄 맨 앞 네모를 체크한 차들을 운송업체 카톡방으로 한 번에 보냅니다 — 차마다 📷 와 같은 그림+글">📨 체크한 차 카톡 ('+kkqN(co,m)+')</button>':'')
    +'</div>';   /* «💬 카톡 복사»(주 전체 글 복사)는 뺐다 — 2026-10-30 */
-  h+='<div class="dcard ycsc"><table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th>거래처명</th><th>배송지역</th><th>차종</th><th>적요</th><th>의자·개수</th><th>구분</th>'
+  h+='<div class="dcard ycsc"><table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th class="ycnmth">거래처명<span class="ycrsz" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 거래처명 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>배송지역</th><th>차종</th><th>적요</th><th>의자·개수</th><th>구분</th>'
    +'<th style="text-align:right">운임비</th><th style="text-align:right">총계<br>(부가세포함)</th><th style="text-align:right">누계</th><th></th></tr>';
   g.forEach(function(r){const x=r.x,k=r.k;
    /* 착불 = 받는 곳에서 내는 돈. 금액은 참고로 적어 두되 우리 결재 합계에는 넣지 않는다.
@@ -8752,7 +8831,7 @@ function ycbBlock(co){
    const v=Math.round(pay*1.1);acc+=v;sum+=pay;
    const _sc=ycbSACells(x,last,co,k,kkqCk(co,k));last=_sc.last;
    h+='<tr'+(KKNO[k]?' class="nokk"':'')+'>'+_sc.h
-    +'<td class="ycnm"><input class="ycnmi" value="'+String(x.n).replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'n\',this.value)" style="width:165px">'+(function(){const b=ycbHoldBub(x);return b?'<div style="margin-top:1px">'+b+'</div>':''})()+'</td>'
+    +'<td class="ycnm"><input class="ycnmi" title="'+String(x.n).replace(/"/g,'&quot;')+'" value="'+String(x.n).replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'n\',this.value)" style="width:165px">'+(function(){const b=ycbHoldBub(x);return b?'<div style="margin-top:1px">'+b+'</div>':''})()+'</td>'
     +'<td class="ycrg"><input value="'+String(x.reg||'').replace(/"/g,'&quot;')+'" onchange="ycbSet(\''+co+'\','+k+',\'reg\',this.value)" style="width:74px" placeholder="지역"></td>'
     +(x.link?'<td class="lnk">↳ 위 줄과 <b>같은 차</b></td>'
      :'<td><select onchange="ycbSet(\''+co+'\','+k+',\'tk\',this.value)">'
@@ -11461,17 +11540,17 @@ function jnBlock(){
  Object.keys(wk).sort().reverse().forEach(function(m){
   const g=wk[m];g.sort(function(p,q){return String(p.x.d).localeCompare(String(q.x.d))||p.k-q.k});
   let acc=0,last='';
-  h+='<div class="ycwkh" style="margin:16px 0 7px;font-weight:800;color:#1e1e23;font-size:15.5px">'
+  h+='<div class="ycwkh" style="margin:16px 0 7px;font-weight:800;color:#1e1e23;font-size:17.5px">'
    +'<span style="display:inline-block;padding:2px 9px;border-radius:7px;margin-right:8px;color:#fff;background:#0f8a5f">직납</span>'
    +md(m)+' ~ '+ycbSun(m)+' 주 · '+g.length+'건'
    +' <button class="btn g" style="margin-left:8px" onclick="ycbCopyWeek(\''+co+'\',\''+m+'\')">📋 이 주 복사</button>'
    +' <button class="btn g" onclick="ycbPrintWeek(\''+co+'\',\''+m+'\')" title="이 주 직납만 종이로">🖨️ 이 주 인쇄</button></div>';
-  h+='<div class="dcard ycsc"><table class="yctb wk"><tr><th>일자</th><th>거래처명</th><th>배송지역</th><th>기사 · 동선</th><th>적요 (배송지 주소)</th><th>구분</th>'
+  h+='<div class="dcard ycsc"><table class="yctb wk"><tr><th>일자</th><th class="ycnmth">거래처명<span class="ycrsz" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 거래처명 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>배송지역</th><th>기사 · 동선</th><th>적요 (배송지 주소)</th><th>구분</th>'
    +'<th style="text-align:right">직납비</th><th style="text-align:right">누계</th><th></th></tr>';
   g.forEach(function(r){const x=r.x,k=r.k;const pay=x.link?0:(+x.fee||0);acc+=pay;
    const dd=(x.d===last)?'':md(x.d);last=x.d;
    h+='<tr><td style="white-space:nowrap">'+dd+'</td>'
-    +'<td class="ycnm"><input class="ycnmi" value="'+String(x.n||'').replace(/"/g,'&quot;')+'" onchange="jnSet('+k+',\'n\',this.value)" style="width:165px"></td>'
+    +'<td class="ycnm"><input class="ycnmi" title="'+String(x.n||'').replace(/"/g,'&quot;')+'" value="'+String(x.n||'').replace(/"/g,'&quot;')+'" onchange="jnSet('+k+',\'n\',this.value)" style="width:165px"></td>'
     +'<td class="ycrg"><input value="'+String(x.reg||'').replace(/"/g,'&quot;')+'" onchange="jnSet('+k+',\'reg\',this.value)" style="width:74px" placeholder="지역"></td>'
     +(x.link?'<td class="lnk">↳ 위 줄과 <b>같은 차</b></td>'
      :'<td style="white-space:nowrap"><input value="'+String(x.drv||'').replace(/"/g,'&quot;')+'" onchange="jnSet('+k+',\'drv\',this.value)" style="width:64px" placeholder="기사">'
@@ -11488,8 +11567,8 @@ function jnBlock(){
      +'<button class="btn g" onclick="ycbDel(\''+co+'\','+k+')" title="빼기">✕</button></td></tr>'});
   h+='<tr style="background:#f1f8f4;font-weight:800"><td colspan="6">합계</td><td style="text-align:right">'+won(acc)+'</td><td colspan="2"></td></tr>';
   h+='</table></div>'});
- if(hidden)h+='<div style="margin:8px 2px;font-size:12.5px;color:#9696a0">5주 넘은 '+hidden+'건은 감춤 — <label><input type="checkbox" onchange="JNOLD=this.checked;render()"> 지난 것도 보기</label></div>';
- else if(JNOLD)h+='<div style="margin:8px 2px;font-size:12.5px;color:#9696a0"><label><input type="checkbox" checked onchange="JNOLD=this.checked;render()"> 지난 것도 보기</label></div>';
+ if(hidden)h+='<div style="margin:8px 2px;font-size:14px;color:#9696a0">5주 넘은 '+hidden+'건은 감춤 — <label><input type="checkbox" onchange="JNOLD=this.checked;render()"> 지난 것도 보기</label></div>';
+ else if(JNOLD)h+='<div style="margin:8px 2px;font-size:14px;color:#9696a0"><label><input type="checkbox" checked onchange="JNOLD=this.checked;render()"> 지난 것도 보기</label></div>';
  return h}
 /* 직납 수기전표 종이로 뽑기 (2026-11-03 사장님 «직납내역서는 수기전표 출력칸이 있어야») —
    한 거래처 = A4 가로 한 장, 왼쪽 공급자 보관용 · 오른쪽 공급받는자 보관용 (세트 인쇄와 같은 @page 가로). k 를 주면 그 줄(같은 차로 묶인 줄 포함), 없으면 그날 전부 */
