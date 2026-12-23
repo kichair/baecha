@@ -2138,6 +2138,13 @@ function rtHardLoc(n){const t=String(n||'');
    «고잔» 이 있으면 인천 고잔동 매장이라 아니다. 적요에 주소가 제대로 있으면 그 주소가 먼저 */
 const OP_D='2026-12-11',OP_AD='경기도 고양시 덕양구 청초로 66 리버워크 B동 318호';
 function opTo(n,m,d){const t=String(m||'').replace(/\s/g,'');return String(d||'')>=OP_D&&/오피스플랜/.test(t)&&!/고잔/.test(String(n||'')+t)}
+/* 거래처 + 적요(배송지) 낱말 → 동선 (2026-12-23 강현아님 «은창가구 적요에 관악대로면은 2동선이야»).
+   은창가구(안양 비산동, 번호표 [7]) 12/24 적요 «관악대로405 제비표페인트앞» — 관악대로는 안양 길인데 «관악» 낱말(관악구 = 4동선)에 걸려 4동선으로 잡혔다
+   (그 건은 강현아님이 15:09 에 2동선으로 손으로 옮기심). 손으로 정한 배송지(✏️)가 있으면 그 주소만 본다. 은창사무용가구(양재)·은창플러스는 아니다. 12/24 전표부터 */
+const RTM_D='2026-12-24';
+const RT_MEMO=[[/^은창가구/,/관악\s*대로/,'r2']];
+function rtMemo(o){if(!o||!(String(o.d||'')>=RTM_D))return null;const n=String(o.n||''),t=o.dstH?String(o.dst||''):String(o.memo||'')+' '+String(o.dst||'');
+ for(let i=0;i<RT_MEMO.length;i++){const z=RT_MEMO[i];if(z[0].test(n)&&z[1].test(t))return z[2]}return null}
 function rtFix(n){
  if(RT_FIX[n])return RT_FIX[n];
  const t=String(n||'');
@@ -2376,7 +2383,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222o';
+const APPVER='20261222p';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3042,7 +3049,7 @@ function guess0(o){
  if(DAY_CUST[o.d]&&DAY_CUST[o.d][o.n])return DAY_CUST[o.d][o.n];
  // 2) 적요에 목적지 주소/직납이 있으면 거래처 상습동선보다 우선 (그날 실제 배송지)
  const D=destOf(o);
- if(D&&D.src==='적요'){const r=hitRoute(D.t);if(r)return r}
+ {const _m=rtMemo(o);if(_m)return _m}if(D&&D.src==='적요'){const r=hitRoute(D.t);if(r)return r}
  // 2-0) 거래처별 고정 예외 (광명시 → 시흥 코스, 윤광 → 부천) — 사람이 못박은 표가 번호표 학습을 이긴다 (2026-11-18 강현아님: 윤광·성남대성이 번호표 r1 에 끌려감)
  {const _f=rtFix(o.n);if(_f)return _f}
  // 2-1) sERP 주소 끝 동선 번호표 (거래명세표 PDF 에서 외운 것) — 고정·적요 배송지·고정 예외 다음, 나머지보다 먼저 (2026-11-04 사장님 «번호표 써»)
@@ -3417,7 +3424,7 @@ function erpTag0(o){
  if((o.od||'')<ERP_FROM)return '';
  return '<em class="erpdot" title="ERP수시 — 거래명세서 지참 / 대금 수령 주의">\u25CF</em>';
 }
-function why(o){
+function why(o){if(rtMemo(o))return '적요';
  const D=destOf(o);if(D&&D.src==='적요'&&hitRoute(D.t))return '적요';
  if(rtHard(o.n)||rtFix(o.n))return '고정';
  if(tagRt(o.n))return '번호표';
@@ -3774,7 +3781,7 @@ function build(fresh){
    if(ASGK[o.key]===undefined||(g2&&g2!=='_'))ASGK[o.key]=g2}   /* 미배차로 남은 건은 규칙이 늘면 다시 잡는다 (2026-11-04) */
   /* 고정 동선(RT_HARD)이 새로 생기면 자동으로 잡혀 있던 배차도 바꾼다 — 손으로 바꾼 것(ASGV)·뺀 것(x)·오늘 이전 날짜는 그대로 (2026-11-04 더블유퍼니처·한양(천안)) */
   /* 값은 guess 로 — 고정 > 적요 배송지 > 번호표 순서를 지킨다 (번호표가 적요 배송지를 덮어쓰지 않게, 2026-11-05 아산병원) */
-  else if((rtHard(o.n)||tagRt(o.n)||opTo(o.n,o.memo,o.d))&&!ASGV[o.key]&&/^r/.test(String(ASGK[o.key]||''))&&o.d>=mnToday()){const h=guess(o);if(h&&/^r/.test(h)&&ASGK[o.key]!==h){if(DRVOV[o.key]&&!dovOn(o,ASGK[o.key],h))o.rtWant=h;else ASGK[o.key]=h}}
+  else if((rtHard(o.n)||tagRt(o.n)||opTo(o.n,o.memo,o.d)||rtMemo(o))&&!ASGV[o.key]&&/^r/.test(String(ASGK[o.key]||''))&&o.d>=mnToday()){const h=guess(o);if(h&&/^r/.test(h)&&ASGK[o.key]!==h){if(DRVOV[o.key]&&!dovOn(o,ASGK[o.key],h))o.rtWant=h;else ASGK[o.key]=h}}
   /* 빈 적요인데 자동 x(손 아님) — 용차로 돌리다 옆 전표까지 x 로 남아 묶음에서 «배차에서 뺀 건» 으로 빠지던 것
      (2026-11-16 강현아님 «적요에 아무것도 안쓰면 매장으로 가야해» — 인토스(사당) 11/13 2개 누락) */
   else if(ASGK[o.key]==='x'&&!ASGV[o.key]&&!o.ex&&!String(o.memo||'').trim()&&!_JKX[o.key]&&o.d>=_D7){
@@ -9254,7 +9261,7 @@ function msbClass(units){
    /* 전표(PDF) 적요가 제일 새것 — 사이트 명세서에 아직 없는 적요 주소도 번호표보다 먼저 본다 (2026-11-05 조아스가구 «굿퍼니하차~ 서울 서초구…»).
       손으로 옮긴 배차·거래처 고정(10동선 고정은 빼고)은 그대로 */
    {const am=String(u.memo||'').match(ADRE);
-    if(am&&looksAddr(am[0])&&!(um&&nz(o.memo).indexOf(um)>=0)&&!ASGV[o.key]){const hd=rtHard(o.n);
+    if(am&&looksAddr(am[0])&&!(um&&nz(o.memo).indexOf(um)>=0)&&!ASGV[o.key]&&!rtMemo(o)){const hd=rtHard(o.n);
      if(!hd||rtHardLoc(o.n)){const r3=hitRoute(am[0]);
       if(okR(r3)&&r3!==r){u.g=r3;u.drv=CAR[r3]||'';u.trip=1;u.jik=!u.cons;u.pdfR=1;return}}}}
    u.g=r;u.drv=effDrv(o)||'';u.o=u.o||o;u.tripMan=!!TRIP[o.key];u.trip=Math.min(TRIP_MAX,+TRIP[o.key]||1);
