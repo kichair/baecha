@@ -2355,7 +2355,8 @@ function wxHTML(d){
 
 /* 한 칸이 저장 공간 초과로 실패해도 나머지 저장과 서버 올리기(syncPush)는 계속한다 */
 let SAVEERR=0;
-function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){SAVEERR++;console.warn('저장 실패',KEY+k,e)}};
+function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join(' · ')+' — 동선에 안 넣어요(기사 빈칸)')}catch(e){}}}   /* 빠진 기사 (2026-12-23) */
+ const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){SAVEERR++;console.warn('저장 실패',KEY+k,e)}};
  const SU=(k,v)=>{try{localStorage.setItem(UKEY+k,JSON.stringify(v))}catch(e){SAVEERR++;console.warn('저장 실패',UKEY+k,e)}};
  S('',ASSIGN);S('_s',ST);S('_card',CARD);rawStore();S('_rawv',RAWV);S('_op',OPEN);
  SU('_jbn',JBN);cdrvClear();SU('_drvh',DRVH);SU('_trph',TRPH);SU('_rt2',RT2);SU('_dov',DRVOV);SU('_l',LEARN);SU('_do',DOVR);SU('_cu',CUSTOM);SU('_dv',DRVS);SU('_c',CAPS);SU('_sq',SEQ);SU('_seqf',SEQF);SU('_sql',SEQL);SU('_fe',FEE);SU('_dv2',DRV2);SU('_capu',CAPU);SU('_trip',TRIP);SU('_wxd',WXD);SU('_wxr',WXR);SU('_rno',RNO);SU('_rwm',RWMK);SU('_as',ASV);SU('_note',NOTE);SU('_seen',SEEN);SU('_asg',ASGK);SU('_stk',STK);SU('_asgv',ASGV);SU('_inbs',INBS);SU('_itx',ITX);SU('_tagrt',TAGRT);SU('_padr',PADR);SU('_sjm',SJM);SU('_sji',SJI);SU('_sjh',SJH);SU('_sjd',SJD);SU('_catd',CATD);SU('_tkf',TKF);SU('_jnt',JNT);SU('_jnm',JNM);
@@ -2367,7 +2368,7 @@ function save(){const S=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v)
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222l';
+const APPVER='20261222m';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -2397,7 +2398,7 @@ function snap(){const o={};
  o['_ad']=diff(ADDR,BUILTIN.A);o['_gp']=diff(GRP,BUILTIN.G);o['_tel']=diff(TEL,BUILTIN.T);o['_rawv']=RAWV;
  return o}
 function applySnap(o){applying=true;try{
- if(o['']!=null)ASSIGN=o[''];if(o['_s'])ST=o['_s'];if(o['_card'])CARD=o['_card'];rcMig();
+ if(o['']!=null)ASSIGN=o[''];if(o['_s'])ST=o['_s'];if(o['_card'])CARD=o['_card'];rcMig();awayMig();
  /* DRVOV는 통째로 안 바꾼다 — 아래에서 키별 시각 비교로 합친다 */if(o['_l'])LEARN=o['_l'];if(o['_do'])DOVR=o['_do'];
  if(o['_jbn']){JBN=o['_jbn'];_gidx=null;_ginv=null;_dongIdx=null}
  if(o['_drvh'])DRVH=o['_drvh'];if(o['_trph'])TRPH=o['_trph'];
@@ -3482,7 +3483,26 @@ const DRV_FROM={'김호영':'2026-12-14','조항복':'2026-12-14'};   /* 김호�
    마지막 날 뒤에는 명단에 남아 있어도 안 넣는다. af = 명단에서 바로 앞에 있던 기사(자동 순환 섞는 차례를 옛날과 똑같이). 연락처는 공개 코드에 안 넣는다.
    다시 오게 되면 여기서 이름을 지우고 명단에 넣는다 */
 const DRV_GONE={'박남호':{to:'2026-12-20',veh:'카고',af:'안정수'}};
-function drvOn(n,d){n=String(n||'');const f=DRV_FROM[n],g=DRV_GONE[n];return (!f||!d||String(d)>=f)&&(!g||!d||String(d)<=g.to)}
+/* 잠깐 빠지는 기사 (2026-12-23 강현아님 «12/28까지 안정수 기사는 동선에 넣지마 없어» · «삼정퍼니처AS가야한대»).
+   그 사이 날짜에는 자동 순환·남는 기사·2차·넘친 짐 받을 기사·기사 전체 표에서 뺀다(drvOn — DRV_FROM·DRV_GONE 과 같은 자리).
+   이미 만들어진 앞날짜 동선 표(CARD)의 배송 동선 칸(1~10·수요일)에 그 기사가 있으면 비운다 → 그 동선은 «기사 빈칸»(사람이 고름).
+   불러올 때·서버 자료를 받을 때·저장할 때마다 비운다 — 손으로 동선에 넣어도 알림과 함께 다시 빈칸. A/S 출동(as) 칸은 그대로.
+   전표 하나하나를 손으로 고르는 것은 된다(고르는 목록에 «~12/28 삼정 A/S» 로 보인다). 오늘(12/23)·지난 날짜는 안 건드린다 — 이미 나간 배차.
+   다시 빠지는 일이 생기면 여기에 {from,to,why} 를 더한다 */
+const DRV_AWAY={'안정수':[{from:'2026-12-24',to:'2026-12-28',why:'삼정퍼니처 A/S'}]};
+var AWAY_READY=true;
+function drvAway(n,d){if(!AWAY_READY)return null;const L=DRV_AWAY[String(n||'')];if(!L||!d)return null;d=String(d);for(let i=0;i<L.length;i++){if(d>=L[i].from&&d<=L[i].to)return L[i]}return null}
+function drvOn(n,d){n=String(n||'');const f=DRV_FROM[n],g=DRV_GONE[n];return (!f||!d||String(d)>=f)&&(!g||!d||String(d)<=g.to)&&!drvAway(n,d)}
+/* 앞날짜 동선 표에서 빠진 기사 칸 비우기 — 비운 기사 이름·까닭 글을 돌려준다 */
+function awayMig(){const hit={};if(!AWAY_READY)return [];
+ try{if(!CARD||typeof CARD!=='object')return [];
+  Object.keys(CARD).forEach(function(d){const c=CARD[d];if(!c||typeof c!=='object')return;
+   Object.keys(c).forEach(function(r){if(/^r(\d+|w)$/.test(r)&&c[r]){const a=drvAway(c[r],d);if(a){hit[c[r]]=a;c[r]=''}}})})}catch(e){console.warn('빠진 기사 칸 비우기',e)}
+ return Object.keys(hit).map(function(n){return n+' 기사는 '+md(hit[n].to)+'까지 '+(hit[n].why||'없음')})}
+awayMig();
+function drvAwayLbl(n,d){const a=drvAway(n,d);return a?' (~'+md(a.to)+' '+String(a.why||'없음').replace(/^삼정퍼니처\s*/,'삼정 ')+')':''}
+function awayNote(D){const L=Object.keys(DRV_AWAY).map(function(n){const a=drvAway(n,D);return a?esc(n)+'('+md(a.from)+'~'+md(a.to)+' '+esc(a.why||'')+')':''}).filter(Boolean);
+ return L.length?' · <b>빠진 기사</b> '+L.join(', ')+' — 동선에 안 넣음':''}
 /* 그날의 기사 명단 = 명단(DRVS) + 그날까지 다니던 그만둔 기사 */
 function drvAll(d){const L=DRVS.slice();if(!d)return L;
  Object.keys(DRV_GONE).forEach(function(n){const g=DRV_GONE[n];if(String(d)>g.to||L.some(function(x){return x[0]===n}))return;
@@ -3973,7 +3993,9 @@ function rtDrvSwap(rid,name,ids,cur){
  toast(L(rid)+' → '+name+(oth.length?(old?' · '+old+' → '+oth.map(L).join('·'):' · '+oth.map(L).join('·')+'은 기사 빈칸 — 기사를 넣어 주세요'):(sw&&old?' · '+old+' 기사는 이날 맡은 동선 없음':''))+(kept?' · '+name+'에게 따로 준 다른 동선 전표 '+kept+'건은 그대로':''));
 }
 /* 말풍선 기사 칸 밑글 — 차 · 그날 맡은 번호 동선 (2026-12-09 맞바꾸면 누가 어디로 가는지 고르기 전에 보이게) */
-function drvWhere(n,veh){let r=[];try{r=Object.keys(CAR||{}).filter(function(k){return swapRt(k)&&CAR[k]===n}).map(msbRL)}catch(e){}return (veh?veh+' · ':'')+(r.length?r.join('·'):'동선 없음')}
+function drvWhere(n,veh){let r=[];try{r=Object.keys(CAR||{}).filter(function(k){return swapRt(k)&&CAR[k]===n}).map(msbRL)}catch(e){}
+ const aw=drvAway(n,SEL);if(aw)return (veh?veh+' · ':'')+md(aw.to)+'까지 '+(aw.why||'없음')+' — 동선에 안 넣음';   /* 빠진 기사 (2026-12-23) */
+ return (veh?veh+' · ':'')+(r.length?r.join('·'):'동선 없음')}
 /* 동선별(보고서처럼) 화면 — 회차 띠·«동선별 한눈에» 표의 기사 이름을 눌러 바꾸기 (2026-12-09). 카드 화면의 «기사 ▾» 단추와 같은 말풍선(openBubG) */
 function rpDvTag(rid,g,inner){if(!g||(g.ov&&!g.nxk)||!g.items||!g.items.length||offRoute(rid)||rid==='jn')return inner;
  return '<span class="rpdvb" title="눌러서 기사 바꾸기 — 고른 기사가 다른 동선을 맡고 있으면 서로 맞바뀝니다" data-rid="'+esc(rid)+'" data-ids="'+g.items.map(function(o){return o.i}).join(',')+'" data-cur="'+esc(g.nxk?'__NX':g.nm||'')+'" onclick="rpDvClick(event,this)">'+inner+'<i class="rpcar">▾</i></span>'}
@@ -5229,7 +5251,7 @@ function secHTML(id,nm,cl,zone,list,dvs){
  const qty=list.reduce((a,o)=>a+o.qty,0);
  const op=OPEN[id]!==false;
  const dv=CAR[id]||'',dr=DRVS.filter(d=>d[0]===dv)[0],ph=dr?dr[1]:'';
- const opts='<option value="">— 기사 지정 —</option>'+drvAll(SEL).map(d=>'<option value="'+d[0]+'"'+(dv===d[0]?' selected':'')+'>'+d[0]+'</option>').join('');
+ const opts='<option value="">— 기사 지정 —</option>'+drvAll(SEL).map(d=>'<option value="'+d[0]+'"'+(dv===d[0]?' selected':'')+'>'+d[0]+drvAwayLbl(d[0],SEL)+'</option>').join('');
  let h='<div class="sec"><h3 onclick="tg(\''+id+'\')">'
  +'<div class="ic" style="background:'+cl+'">'+nm.slice(0,2)+'</div>'
  +'<div class="t"><b>'+nm+'</b><span>'+(dv?dv+vehTag(dv)+asTag(dv)+(ph?' · '+ph:'')+(isRain(SEL)&&!covered(dv)?'<span class="vtag vw">☔개방</span>':''):zone)+'</span></div>'
@@ -5676,7 +5698,7 @@ function rpSpare(today){const SD=spareData(SEL,today),D=SD.D,nms=SD.nms,nf=SD.nf
  return '<div class="rpovh rpsh">기사 전체 · 남는 기사<span class="rpshc">남는 기사 '+nf+'명 · 2차 남음 '+n2+'명 / 전체 '+nms.length+'명</span></div><div class="rpwrap"><table class="rptb rpov rpsp2"><colgroup><col style="width:128px"><col style="width:76px"><col><col><col style="width:128px"></colgroup>'
   +'<tr><th>기사 (이름순)</th><th>차</th><th>1차 (동선 · 적재)</th><th>2차 (동선 · 적재)</th><th>남는 자리'+(r2t?'<small class="rpsth">2차는 '+r2t+'만</small>':'')+'</th></tr>'+rows+'</table></div>'
   +'<div class="rpsnt">명단의 기사 전체를 이름순으로 — <b>남는 기사</b>는 짐이 하나도 없는 기사, <b>2차 남음</b>은 1차만 있거나 2차가 덜 찬 기사 (묶음 보고와 같은 셈)'
-  +(r2t?' · 2차는 '+r2t+'만 갈 수 있어요 — '+r1t+'은 1차만 ('+(R2DAY[D]?'이 날만 — 12/7 말씀':'11/30 규칙')+')':'')+' · 1차에 동선이 둘 이상이면 «2차로» 로 한 동선을 그 기사의 2차로 뺄 수 있어요(«1차로» 로 되돌림)'+' · 명단은 ⋯ → 👤 기사 명단 관리 에 있는 분만 나옵니다</div>'}
+  +(r2t?' · 2차는 '+r2t+'만 갈 수 있어요 — '+r1t+'은 1차만 ('+(R2DAY[D]?'이 날만 — 12/7 말씀':'11/30 규칙')+')':'')+' · 1차에 동선이 둘 이상이면 «2차로» 로 한 동선을 그 기사의 2차로 뺄 수 있어요(«1차로» 로 되돌림)'+' · 명단은 ⋯ → 👤 기사 명단 관리 에 있는 분만 나옵니다'+awayNote(D)+'</div>'}
 /* 그날 그 기사·그 동선 전표 — 손 회차를 같이 넣고 뺀다 (전표마다 ⏱ 로 고르는 것과 같다) */
 function rpTripOs(n,r,D){return ORDERS.filter(function(o){return o.d===D&&ST[o.i]!=='del'&&ASSIGN[o.i]===r&&effDrv(o)===n})}
 function rpTripMan(n,r,D){const os=rpTripOs(n,r,D);return os.length>0&&os.every(function(o){return +TRIP[o.key]===2})}
@@ -5912,7 +5934,7 @@ function tabRoute(today){
      if(isNewTrip(list)){const od=function(L){return /초과$/.test(L)?9:(+(String(L).match(/(\d)$/)||[0,0])[1]||0)};grps.sort(function(a,b){return od(a.L)-od(b.L)})}
      const dopt='<option value="" selected>🚚</option><option value="__R">동선 기사 따름</option>'
      const ropt='<option value="" selected>\uD83D\uDEE3\uFE0F</option>'+ROUTES.map(function(r){return '<option value="'+r.id+'">'+r.nm+'</option>'}).join('')+'<option value="x">제외(택배·상차)</option>';
-      +drvAll(SEL).map(d=>'<option value="'+d[0]+'">'+d[0]+'</option>').join('');
+      +drvAll(SEL).map(d=>'<option value="'+d[0]+'">'+d[0]+drvAwayLbl(d[0],SEL)+'</option>').join('');
      return '<div class="rgrid'+(RLIST?' rlmode':'')+'">'+grps.map(g=>{
       /* 라벨은 '김태용2'처럼 회차 숫자가 붙어 있음 → 기사명만 떼어냄 */
       const nm=(function(L){L=String(L);let b='';
