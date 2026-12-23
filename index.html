@@ -2368,7 +2368,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222m';
+const APPVER='20261222n';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -7651,18 +7651,30 @@ function kkMmElse(mm,ad){const A=String(ad||'').replace(/\s/g,'');if(!mm)return 
    — 12/27 동양테크퍼니처(부천) 크루즈맥스 574개를 6대로 나눠 담음). 앞뒤 열흘 안 같은 거래처 줄 가운데 이 장의 전표(ycbOs)와 겹치는 줄이
    두 대 이상(같은 차로 묶인 줄은 한 대)이면 나눠 실은 것. 같은 날 다른 전표(피니시 성북·관악처럼 주소가 다른 건)는 전표가 안 겹쳐 안 찍는다.
    📷 창에서 켜고 끌 수 있다 — 저절로 정한 것과 다를 때만 줄에 적는다(kko.part) */
-function kkPartAuto(g){try{g=(g||[]).filter(Boolean);if(!g.length)return false;
+/* 나눠 실은 차 — 몇 대 가운데 몇째 (2026-12-23 강현아님 «12/27 동양테크퍼니처 한군데 장소에 6대가 가는거잖아 그래서 중 일부라는 말을 거래명세서에 넣고
+   운임지출결의서도 6대중 1이라고 빨간색으로 표시하는데 각 거래명세서도 그렇게 표시해줘»).
+   n = 같은 전표를 실은 차 수(예전 kkPartAuto 와 똑같은 셈), k = 그 가운데 이 차가 몇째 — 날짜 → 업체(나눔·대현·명진 차례) → 내역서 줄 차례.
+   운임지출결의서 «물류업체» 칸에 손으로 «6대중 1» 을 적어 두었으면 그 글(tm)이 먼저 — 결의서와 수기전표가 늘 같은 글이 되게 */
+function kkPartInfo(g){const Z={n:0,k:0,tm:''};try{g=(g||[]).filter(Boolean);if(!g.length)return Z;
  const jn=g.some(function(r){return r.jn})||(YCB[JN_CO]||[]).indexOf(g[0])>=0,fam=jn?[JN_CO]:YC_CO;
- const mine=[];g.forEach(function(r){let os=[];try{os=ycbOs(r).os||[]}catch(e){}os.forEach(function(o){if(mine.indexOf(o)<0)mine.push(o)})});if(!mine.length)return false;
- const nmz={};g.forEach(function(r){if(r.n)nmz[r.n]=1});const d0=g[0].d;if(!d0)return false;
- const hd={};let n=0;
- fam.forEach(function(c){(YCB[c]||[]).forEach(function(y,j){
+ let me='',hr=null;
+ for(let ci=0;ci<fam.length&&!me;ci++){const a=YCB[fam[ci]]||[];for(let q=0;q<g.length;q++){const j=a.indexOf(g[q]);if(j>=0){let h=j;try{h=kkqCar(fam[ci],j)}catch(e){}if(h<0)h=j;me=fam[ci]+'#'+h;hr=a[h]||g[q];break}}}
+ {const t=String(hr&&hr.ujo&&hr.ujo.co||'').match(/(\d+)\s*대\s*중\s*(\d+)/);if(t)Z.tm=t[1]+'대중 '+t[2]}
+ const mine=[];g.forEach(function(r){let os=[];try{os=ycbOs(r).os||[]}catch(e){}os.forEach(function(o){if(mine.indexOf(o)<0)mine.push(o)})});if(!mine.length)return Z;
+ const nmz={};g.forEach(function(r){if(r.n)nmz[r.n]=1});const d0=g[0].d;if(!d0)return Z;
+ const hd={},cars=[];
+ fam.forEach(function(c,ci){(YCB[c]||[]).forEach(function(y,j){
   if(!y||!nmz[y.n]||!y.d||ycbDayN(y.d,d0)>10)return;
   let os=[];try{os=ycbOs(y).os||[]}catch(e){}
   if(!os.some(function(o){return mine.indexOf(o)>=0}))return;
   let h=j;try{h=kkqCar(c,j)}catch(e){}
-  const k=c+'#'+h;if(!hd[k]){hd[k]=1;n++}})});
- return n>=2}catch(e){return false}}
+  const k=c+'#'+h;if(!hd[k]){hd[k]=1;const z=(YCB[c]||[])[h]||y;cars.push({k:k,d:String(z.d||y.d),ci:ci,h:h})}})});
+ Z.n=cars.length;
+ if(Z.n>=2&&me){cars.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.ci-b.ci)||(a.h-b.h)});for(let i=0;i<cars.length;i++)if(cars[i].k===me){Z.k=i+1;break}}
+ return Z}catch(e){return Z}}
+function kkPartAuto(g){return kkPartInfo(g).n>=2}
+/* 찍을 글 «6대중 1» — 결의서에 손으로 적은 것이 먼저 */
+function kkPartMark(Z){return (Z&&(Z.tm||(Z.n>=2&&Z.k?Z.n+'대중 '+Z.k:'')))||''}
 /* 📷 창 «中 일부» 켜고 끄기 */
 function kkPartIn(f,on){const F=KKX&&KKX.forms[f];if(!F)return;on=!!on;F.x.kpart=on;
  if(F.row){const o=F.row.kko||{};if(on===!!F.x.kpa)delete o.part;else o.part=on?1:0;
@@ -7670,7 +7682,7 @@ function kkPartIn(f,on){const F=KKX&&KKX.forms[f];if(!F)return;on=!!on;F.x.kpart
  kkRedraw(f)}
 /* 수기전표 창에서 고친 것(kko)을 얹은 복사본 — 인쇄·카톡이 같은 내용으로 나오게 */
 function kkView(r){const x=Object.assign({},r),o=r.kko||{};if(o.n)x.n=o.n;if(o.up)x.kup=o.up;if(o.dn)x.kdn=o.dn;if(o.mm!=null){x.mm=o.mm;x.noad=1}if(o.car)x.kcar=o.car;
- x._g=r._g||[r];x.kpa=kkPartAuto(x._g);x.kpart=o.part!=null?!!o.part:x.kpa;   /* 中 일부 — 📷 창에서 켜고 끈 것(kko.part)이 먼저 */
+ x._g=r._g||[r];{const pz=kkPartInfo(x._g);x.kpa=pz.n>=2||!!pz.tm;x.kpw=pz.n>=2?1:0;x.kpn0=kkPartMark(pz)}x.kpart=o.part!=null?!!o.part:x.kpa;   /* 中 일부 — 📷 창에서 켜고 끈 것(kko.part)이 먼저 */
  return x}
 function kkSave(f){if(!KKX)return;const F=KKX.forms[f];if(!F||!F.row)return;const o=F.row.kko||{};
  if(F.ied)o.items=F.items.map(function(i){return Object.assign({},i)});
@@ -7769,7 +7781,9 @@ function kkDraw(x,items,land,who){
  g.strokeStyle=R;g.lineWidth=1.5;cols.slice(1,-1).forEach(function(cx){g.beginPath();g.moveTo(cx,300);g.lineTo(cx,hy+tH);g.stroke()});
  g.fillStyle=B;
  IR.forEach(function(r,i){const mid=top[i]+hOf(r)/2;
-  if(r.pt){g.save();g.fillStyle=BL;g.font=F(22,1);g.fillText('中 일부',X0+14,mid+8);g.restore();return}
+  if(r.pt){g.save();g.fillStyle=BL;g.font=F(22,1);g.fillText('中 일부',X0+14,mid+8);
+    if(x.kpn0){const w0=g.measureText('中 일부').width;g.fillStyle='#e00000';g.font=F(25,1);g.fillText(x.kpn0,X0+14+w0+26,mid+9)}   /* 몇 대 가운데 몇째 — 빨갛게 (2026-12-23) */
+    g.restore();return}
   const put=function(o,px){g.font=F(o.f);if(o.l.length===1){g.fillText(o.l[0],px,mid+7);return}
    const lh=o.f+3;o.l.forEach(function(t,k){g.fillText(t,px,mid-o.l.length*lh/2+lh*(k+1)-3)})};
   put(r.a,X0+8);put(r.b,cols[1]+6);
@@ -7830,7 +7844,7 @@ function ycbKkOpen(co,k){
    +(f.x.ns?'<label style="font-size:12px;color:#5b6b7c;display:block;margin-bottom:4px">그림에 찍을 거래처명<input value="'+esc(f.x.n)+'" onchange="kkNameIn('+i+',this.value)" style="width:100%;padding:5px;border:1px solid #cfd8e3;border-radius:6px;font-size:13px;font-weight:700;margin-top:2px"></label>':'')
    +'<label style="font-size:12px;color:#5b6b7c;display:block;margin-bottom:4px">그림의 적요·주소 — 고치면 그림이 바로 바뀌고 인쇄에도 나옵니다<textarea rows="2" onchange="kkMmIn('+i+',this.value)" style="width:100%;padding:5px;border:1px solid #cfd8e3;border-radius:6px;font-size:12.5px;margin-top:2px">'+esc(kkMmOf(f.x))+'</textarea></label>'
    +'<label style="font-size:12px;color:#5b6b7c;display:block;margin-bottom:4px">그림의 차종<input value="'+esc(f.x.kcar||(YC_TRUCK.filter(function(y){return y.t===f.x.tk})[0]||{}).nm||f.x.tk||'')+'" onchange="kkCarIn('+i+',this.value)" style="width:100%;padding:5px;border:1px solid #cfd8e3;border-radius:6px;font-size:12.5px;margin-top:2px"></label>'
-   +'<label style="font-size:12.5px;color:#334155;display:flex;align-items:center;gap:6px;margin:2px 0 6px;font-weight:700;cursor:pointer"><input type="checkbox"'+(f.x.kpart?' checked':'')+' onchange="kkPartIn('+i+',this.checked)" style="width:16px;height:16px;margin:0">품목 밑에 «中 일부»'+(f.x.kpa?' <span style="font-weight:600;color:#c9761a;font-size:11.5px">— 같은 전표가 다른 차 줄에도 있어요</span>':'')+'</label>'
+   +'<label style="font-size:12.5px;color:#334155;display:flex;align-items:center;gap:6px;margin:2px 0 6px;font-weight:700;cursor:pointer"><input type="checkbox"'+(f.x.kpart?' checked':'')+' onchange="kkPartIn('+i+',this.checked)" style="width:16px;height:16px;margin:0">품목 밑에 «中 일부»'+(f.x.kpn0?' <b style="color:#e00000">'+esc(f.x.kpn0)+'</b>':'')+(f.x.kpa?' <span style="font-weight:600;color:#c9761a;font-size:11.5px">— '+(f.x.kpw?'같은 전표가 다른 차 줄에도 있어요':'운임지출결의서에 적은 대로')+'</span>':'')+'</label>'
    +'<img id="kkimg'+i+'" src="'+f.img+'" style="width:100%;border:1px solid #dde3ea;border-radius:8px">'
    +(f.img2?'<img id="kkimg'+i+'b" src="'+f.img2+'" style="width:100%;border:1px solid #dde3ea;border-radius:8px;margin-top:4px">':'')
    +'<div id="kkrows'+i+'" style="margin-top:6px">'+kkRowsHtml(i)+'</div>'}).join('')+'</div>'
@@ -11174,8 +11188,14 @@ function ujForm(e,last){
   +'<tr class="hd"><td>내역</td><td>공급가액</td><td>세액</td><td>합계</td></tr>'
   +'<tr class="am"><td>운임</td><td contenteditable="true" class="ujsup" data-k="'+esc(key)+'" oninput="ujAmt(this)" onblur="ujSup(this)" title="공급가액만 적으면 세액·합계·일금이 자동으로 들어갑니다">'+(sup?won(sup):'')+'</td><td contenteditable="true" class="ujtax">'+(sup?won(tax):'')+'</td><td contenteditable="true" class="ujtot">'+(sup?won(tot):'')+'</td></tr>'
   /* 물류업체 옆에 부른 차 — 나눔물류 (라보), 굵고 크게 (2026-11-05 사장님). «3.5m (합바차)» 는 «3.5m» 로 */
-  +(function(){const t=ycTnm(y).replace(/\s*\(합바차\)/,'').trim();const d0=ujCoName(e.co)+(t?' ('+t+')':'');const v=OV('co',d0);const m=v.match(/^(.*?)\s*(\([^()]*\))$/);
-    return '<tr><td>물류업체</td><td colspan="3" '+ED('co',d0)+'>'+(m?esc(m[1])+' <b class="ujcar" style="font-size:1.35em;font-weight:900">'+esc(m[2])+'</b>':esc(v))+'</td></tr>'})()
+  +(function(){const t=ycTnm(y).replace(/\s*\(합바차\)/,'').trim();const d0=ujCoName(e.co)+(t?' ('+t+')':'');
+     /* 나눠 실은 차면 «6대중 1» 을 빨갛게 — 손으로 적은 것이 먼저, 안 적었으면 저절로 (2026-12-23 강현아님). 수기전표 «中 일부» 옆에도 같은 글 */
+     let pz=null;try{pz=kkPartInfo(e.ys||[y])}catch(x){}
+     const am=pz&&!(y.kko&&y.kko.part===0)&&pz.n>=2&&pz.k?pz.n+'대중 '+pz.k:'',dd0=d0+(am?' '+am:'');
+     const v=OV('co',dd0),car=function(z){const m=z.match(/^(.*?)\s*(\([^()]*\))$/);return m?esc(m[1])+' <b class="ujcar" style="font-size:1.35em;font-weight:900">'+esc(m[2])+'</b>':esc(z)};
+     const mk=v.match(/(\d+)\s*대\s*중\s*(\d+)/),aft=mk?v.slice(mk.index+mk[0].length).trim():'';
+     const body=mk?car(v.slice(0,mk.index).replace(/\s+$/,''))+' <b class="ujpn" style="color:#e00000;font-size:1.35em;font-weight:900">'+esc(mk[1]+'대중 '+mk[2])+'</b>'+(aft?' '+esc(aft):''):car(v);
+    return '<tr><td>물류업체</td><td colspan="3" '+ED('co',dd0)+'>'+body+'</td></tr>'})()
   +'<tr class="tl"><td>기사님 성명<br>전화번호</td><td colspan="3" contenteditable="true" class="ujdv" data-k="'+esc(key)+'" onblur="ujDv(this)">'+esc(y.dv||'')+'</td></tr>'
   +'<tr class="tl"><td>매출거래처</td><td colspan="3" '+ED('nm',e.names.join('\n'))+' class="ujnm">'+BR(OV('nm',e.names.join('\n')))+'</td></tr>'
   +'<tr class="tl"><td>지역</td><td colspan="3" '+ED('reg',reg)+'>'+BR(OV('reg',reg))+'</td></tr>'
