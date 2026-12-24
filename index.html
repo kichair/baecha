@@ -1439,6 +1439,15 @@ html.yctkw .yctb.wk .yctkt{display:inline-block;width:var(--yctkw);overflow:hidd
 @media screen and (min-width:700px){.ycwrap .dcard .ycod{padding-left:103px}}
 @media screen and (max-width:600px){.ycwrap .ycctabs{gap:6px}.ycwrap .ycctabs button{font-size:14px;padding:7px 10px;gap:4px}.ycwrap .ycctabs button b.n{font-size:12px}.ycwrap .ycctabs button b.k{font-size:11px;padding:0 5px}}
 @media print{.ycctabs,.ycod{display:none!important}}
+/* 판 y — 용차 내역서 «전체»·«아직 안 부른 것» 탭 · 부른 차 칸 광일 입차 예상 (2026-12-24) */
+.ycwrap .ycctabs button.ycred{margin-left:4px}
+.ycwrap .ycrednt{margin:12px 0 0;padding:9px 12px;border-radius:10px;background:#fff1f1;border:1px solid #f3c2c2;color:#8a1c1c;font-size:14.5px;font-weight:600;line-height:1.5}
+.ycday td.ycin{padding:4px 8px;white-space:nowrap}
+.ycday td.ycin b{font-size:16px;font-weight:800;color:#1a56db}
+.ycday td.ycin small{font-size:12.5px;font-weight:600;color:#767678}
+.fbub>span.lg{white-space:normal;width:max-content;max-width:calc(100% + 6px);text-align:center;line-height:1.25}
+.fbub>span.lg i{display:block;margin:1px 0 0}
+@media print{.ycrednt{display:none!important}}
 </style><style id="uizst">@media screen and (min-width:1000px) and (pointer:fine){html{zoom:.85}}</style>
 </head><body>
 
@@ -2227,6 +2236,7 @@ function tagRt(n){const r=TAGRT[String(n||'').replace(/\s+/g,'')];if(!r||!RID[r]
  if(r==='r9'||r==='r10'){const ad=String((typeof ADDR!=='undefined'&&ADDR[n])||'');return RC9.test(ad)?'r9':(RT10.test(ad)?'r10':null)}
  return r}
 let YCV=localStorage.getItem(KEY+'_ycv')||'대현물류';
+let YCVW=localStorage.getItem(KEY+'_ycvw')||'all';   /* 용차 내역서 보기 — all(전체)·red(아직 안 부른 것)·co(업체 하나) · 이 PC 기억 (2026-12-24 판 y) */
 let YCD='';   /* 2026-11-02 용차내역서도 열 때마다 내일로 — 전에 고른 날짜는 기억하지 않는다 */
 let YCBALL=false;
 /* 지난 내역 보기 — 결재완료로 감춘 주까지 월 단위로 다시 꺼내 본다 (2026-09-10) */
@@ -2702,7 +2712,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222x';
+const APPVER='20261222y';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3698,10 +3708,15 @@ function prDov(o){const g=o&&o.prg;if(!g||DRVOV[o.key])return '';let d='';
  for(let i=0;i<g.os.length;i++){const v=DRVOV[g.os[i].key];if(v){if(d&&d!==v)return '';d=v}}
  return d}
 /* 줄 차례대로 덩이 만들기 — 짝은 처음 나온 자리에 한 덩이로. 합쳐서 한 차(LIM)를 넘는 짝은 도로 한 건씩 */
+/* 같은 배송지·같은 곳·«삼정과 같이» 덩이는 합쳐서 한 차를 넘어도 같이 (2026-12-24 강현아님 «더블유퍼니처랑 화성새천년 같은 주소니까 같이 묶어야지 왜 떨어뜨려놔»)
+   — 12/28 1동선 새천년(화성)3 63개 + 더블유퍼니처 6개 = 69개라 한 차(60개)를 넘어, 예전 «합쳐 한 차를 넘으면 한 건씩» 으로 1동선-3·1동선-4 로 갈렸다.
+   PRK_D 전표부터: 넘치는 덩이는 넘친 짐 차 하나에 통째로(그 차 % 가 100 을 넘어 보인다 → 용차·🚚 로 사람이 정함). 그 전 날짜는 예전처럼 한 건씩 */
+var PRK_D='2026-12-28';
+function prKeep(g){try{return !!g&&String(((g.os&&g.os[0])||{}).d||g.d||'')>=PRK_D}catch(e){return false}}
 function prUnits(list,LIM){const U=[],m=new Map();
  list.forEach(function(o){if(o.prg){const u=m.get(o.prg);if(u){u.push(o);return}const n=[o];m.set(o.prg,n);U.push(n);return}U.push([o])});
  if(!m.size)return U;
- const out=[];U.forEach(function(u){if(u.length>1&&u.reduce(function(a,o){return a+loadOfFor(o)},0)>LIM)u.forEach(function(o){out.push([o])});else out.push(u)});
+ const out=[];U.forEach(function(u){if(u.length>1&&!prKeep(u[0].prg)&&u.reduce(function(a,o){return a+loadOfFor(o)},0)>LIM)u.forEach(function(o){out.push([o])});else out.push(u)});
  return out}
 function prTag(o){const g=o&&(o.prg||o.prw||o.prf);if(!g)return '';
  if(g.ad){const nm2=function(r){return r==='_'?'미배차':r==='rw'?'수요일 동선':r==='x'?'제외':(RID[r]?msbRL(r):String(r||''))},ot2=g.os.filter(function(x){return x!==o}).map(function(x){return x.n}).join(', '),r2=g.r0[o.key],W=g.nm?'같은 거래처(광일·삼정 이름만 조금 다름)':'같은 배송지(적요 주소)',T=g.nm?'🔗같은곳':'🔗같은주소';
@@ -3805,8 +3820,13 @@ function ilsiTail(n){return String(n||'').replace(/^[^·]*·\s*/,'').trim()}
    · 김석호 — 배차 동선을 같이 짜는 사람. 짧은 코스는 갈 수 있으니 목록에는 남기고 자동 배정만 제외
    · 신윤철(부장) — 목록에는 두고 자동 배정만 제외
    · 용차·용차2·용차3 — 필요할 때만 부르는 차 */
+/* 잠깐 오는 기사 — 👤 기사 명단에 안 넣고 그 날짜에만 (2026-12-24 강현아님 «12/28 한광만 변왕섭 기사 2명 올지안올지 모르지만 동선 일단 2차 가는걸로 잡을꺼니까 이름만 추가해봐»).
+   그 날짜(from~to)에만 기사 고르기(🚚·동선 기사 ▾)·기사 전체 표·전표 기사 칸에 이름이 나온다. 자동 배정(순환·남는 기사·넘친 짐 받을 기사)은 안 받는다 — 사람이 고른다.
+   차종은 못 들어 «카고»(1톤)로 둔다. 연락처는 공개 코드에 안 넣는다. 계속 다니게 되면 명단에 넣고 여기서 지운다 */
+var DRV_TEMP={'한광만':{from:'2026-12-28',to:'2026-12-28',veh:'카고'},'변왕섭':{from:'2026-12-28',to:'2026-12-28',veh:'카고'}};
+function drvTemp(n,d){const t=(DRV_TEMP||{})[String(n||'')];return !!t&&!!d&&String(d)>=t.from&&String(d)<=t.to}
 const NO_AUTO=['배진성','김석호','신윤철'];
-function autoOK(n){return !NO_AUTO.some(function(x){return String(n).indexOf(x)===0})&&String(n).indexOf('용차')!==0}
+function autoOK(n){return !NO_AUTO.some(function(x){return String(n).indexOf(x)===0})&&String(n).indexOf('용차')!==0&&!(DRV_TEMP||{})[String(n||'')]}
 /* 새로 온 기사는 온 날부터 (2026-12-07 강현아님 «9일부터 김호영 기사 새로옴 … 동선에도 반영할 것»).
    명단에 미리 넣어 두어도 그 전 날짜에는 자동 순환·남는 기사·넘친 짐 받을 기사·기사 전체 표에 안 나온다 — 손으로 고르는 것은 된다.
    연락처는 여기(공개 코드)에 넣지 않는다 — 👤 기사 명단 관리 에만 */
@@ -3826,7 +3846,7 @@ const DRV_GONE={'박남호':{to:'2026-12-20',veh:'카고',af:'안정수'}};
 const DRV_AWAY={'안정수':[{from:'2026-12-24',to:'2026-12-28',why:'삼정퍼니처 A/S'}]};
 var AWAY_READY=true;
 function drvAway(n,d){if(!AWAY_READY)return null;const L=DRV_AWAY[String(n||'')];if(!L||!d)return null;d=String(d);for(let i=0;i<L.length;i++){if(d>=L[i].from&&d<=L[i].to)return L[i]}return null}
-function drvOn(n,d){n=String(n||'');const f=DRV_FROM[n],g=DRV_GONE[n];return (!f||!d||String(d)>=f)&&(!g||!d||String(d)<=g.to)&&!drvAway(n,d)}
+function drvOn(n,d){n=String(n||'');const f=DRV_FROM[n],g=DRV_GONE[n];return (!f||!d||String(d)>=f)&&(!g||!d||String(d)<=g.to)&&!drvAway(n,d)&&(!(DRV_TEMP||{})[n]||!d||drvTemp(n,d))}
 /* 앞날짜 동선 표에서 빠진 기사 칸 비우기 — 비운 기사 이름·까닭 글을 돌려준다 */
 function awayMig(){const hit={};if(!AWAY_READY)return [];
  try{if(!CARD||typeof CARD!=='object')return [];
@@ -3842,6 +3862,8 @@ function drvAll(d){const L=DRVS.slice();if(!d)return L;
  Object.keys(DRV_GONE).forEach(function(n){const g=DRV_GONE[n];if(String(d)>g.to||L.some(function(x){return x[0]===n}))return;
   let k=L.findIndex(function(x){return x[0]===g.af});if(k>=0)k++;else k=L.findIndex(function(x){return /^용차/.test(x[0])});if(k<0)k=L.length;
   L.splice(k,0,[n,'',g.veh||'카고'])});
+ Object.keys(DRV_TEMP||{}).forEach(function(n){if(!drvTemp(n,d)||L.some(function(x){return x[0]===n}))return;   /* 잠깐 오는 기사 — 그 날짜에만, 용차 앞에 (판 y) */
+  let k=L.findIndex(function(x){return /^용차/.test(x[0])});if(k<0)k=L.length;L.splice(k,0,[n,'',DRV_TEMP[n].veh||'카고'])});
  return L}
 /* ===== 신입 기사 — 익숙해질 때까지 쉬운 코스만 (2026-12-11 강현아님 «입사 2명이잖아 쉬운 코스로 일단 배정해봐») =====
    쉬운 코스 = 2동선(부천·구로·영등포)·3동선(김포·일산·파주) — 11/16~12/11 평일 평균 6.5곳·한 차 안팎(0.96·0.97대)으로
@@ -4328,7 +4350,7 @@ function rtDrvSwap(rid,name,ids,cur){
 }
 /* 말풍선 기사 칸 밑글 — 차 · 그날 맡은 번호 동선 (2026-12-09 맞바꾸면 누가 어디로 가는지 고르기 전에 보이게) */
 function drvWhere(n,veh){let r=[];try{r=Object.keys(CAR||{}).filter(function(k){return swapRt(k)&&CAR[k]===n}).map(msbRL)}catch(e){}
- const aw=drvAway(n,SEL);if(aw)return (veh?veh+' · ':'')+md(aw.to)+'까지 '+(aw.why||'없음')+' — 동선에 안 넣음';   /* 빠진 기사 (2026-12-23) */
+ const aw=drvAway(n,SEL);if(aw)return (veh?veh+' · ':'')+'~'+md(aw.to)+' '+String(aw.why||'없음').replace(/^삼정퍼니처\s*/,'삼정 ');   /* 짧게 — 길면 옆 기사(정석윤) 이름을 가렸다 (판 y) */   /* 빠진 기사 (2026-12-23) */
  return (veh?veh+' · ':'')+(r.length?r.join('·'):'동선 없음')}
 /* 동선별(보고서처럼) 화면 — 회차 띠·«동선별 한눈에» 표의 기사 이름을 눌러 바꾸기 (2026-12-09). 카드 화면의 «기사 ▾» 단추와 같은 말풍선(openBubG) */
 function rpDvTag(rid,g,inner){if(!g||(g.ov&&!g.nxk)||!g.items||!g.items.length||offRoute(rid)||rid==='jn')return inner;
@@ -4448,7 +4470,7 @@ function card(o,big){
   +'<div class="c '+cls+'" draggable="true" data-i="'+o.i+'">'
   +'<div class="hd"><div class="nm">'+t35Tag(o)+addTag(o)+tmTag(o)+erTag(o)+erpTag(o)+jdTag(o)+sjTag(o)+o.n+(o.split?' <span style="font-weight:600;color:#a5a5ad;font-size:11px">('+(o.ex?o.ex:'차량분')+')</span>':'')+'</div>'
  +(big?'':'<span class="mvv" onclick="event.stopPropagation()"><b onclick="seqMove('+o.i+',-1)">▲</b><b onclick="seqMove('+o.i+',1)">▼</b></span>')+'<div class="pct">'+(o.load*100).toFixed(0)+'%</div></div>'
-  +'<div class="chips">'+chips+(DRVOV[o.key]?'<span class="chip" style="background:#e5edfb;color:#2F7FE8">👤 '+DRVOV[o.key]+'</span>':'')+(DRV2[o.key]?'<span class="chip" style="background:#fdf1e2;color:#c9761a">🔀 분할 '+DRV2[o.key]+'</span>':'')+'</div>'+'<div class="cdrv" onclick="event.stopPropagation()"><span>기사</span><select onchange="pendDrv('+o.i+',this.value)">'+'<option value="">'+(CAR[ASSIGN[o.i]]?'동선 기사('+CAR[ASSIGN[o.i]]+')':'미지정')+'</option>'+DRVS.map(function(d){return '<option value="'+d[0]+'"'+((PEND[o.i]!==undefined?PEND[o.i]:DRVOV[o.key])===d[0]?' selected':'')+'>'+d[0]+'</option>'}).join('')+'</select>'+'<span style="margin-left:6px">분할</span><select onchange="setDrv2('+o.i+',this.value)">'+'<option value="">없음</option>'+DRVS.map(function(d){return '<option value="'+d[0]+'"'+(DRV2[o.key]===d[0]?' selected':'')+'>'+d[0]+'</option>'}).join('')+'</select>'
+  +'<div class="chips">'+chips+(DRVOV[o.key]?'<span class="chip" style="background:#e5edfb;color:#2F7FE8">👤 '+DRVOV[o.key]+'</span>':'')+(DRV2[o.key]?'<span class="chip" style="background:#fdf1e2;color:#c9761a">🔀 분할 '+DRV2[o.key]+'</span>':'')+'</div>'+'<div class="cdrv" onclick="event.stopPropagation()"><span>기사</span><select onchange="pendDrv('+o.i+',this.value)">'+'<option value="">'+(CAR[ASSIGN[o.i]]?'동선 기사('+CAR[ASSIGN[o.i]]+')':'미지정')+'</option>'+drvAll(o.d||SEL).map(function(d){return '<option value="'+d[0]+'"'+((PEND[o.i]!==undefined?PEND[o.i]:DRVOV[o.key])===d[0]?' selected':'')+'>'+d[0]+'</option>'}).join('')+'</select>'+'<span style="margin-left:6px">분할</span><select onchange="setDrv2('+o.i+',this.value)">'+'<option value="">없음</option>'+drvAll(o.d||SEL).map(function(d){return '<option value="'+d[0]+'"'+(DRV2[o.key]===d[0]?' selected':'')+'>'+d[0]+'</option>'}).join('')+'</select>'
   +(FQ===o.i?'<span style="margin-left:6px">동선</span><select onchange="move('+o.i+',this.value,\'동선 이동\',1)">'+ROUTES.map(function(r){return '<option value="'+r.id+'"'+(ASSIGN[o.i]===r.id?' selected':'')+'>'+r.nm+'</option>'}).join('')+'<option value="x"'+(ASSIGN[o.i]==='x'?' selected':'')+'>제외</option></select>':'')
   +'</div>'+adr
   +(o.memo?'<div class="memo">▸ '+drvHL(o.memo)+'</div>':'')
@@ -4810,7 +4832,7 @@ function t35Fill(D,out){
       if(z.t===3&&!(z.a&&z.a.big)&&out.cn[o.key]&&!out.m[o.key])rem.push(o)});
      if(!rem.length)return;
      const L1x=(capFactor(r,D)||1)*(1+TRIP_EPS),cutx=function(list,c0){const bx=[];
-      prUnits(list,L1x).forEach(function(us){const L=ld(us);us.forEach(function(o){delete out.cn[o.key]});if(L>L1x)return;
+      prUnits(list,L1x).forEach(function(us){const L=ld(us);us.forEach(function(o){delete out.cn[o.key]});if(L>L1x){if(us.length>1)bx.push({list:us.slice(),L:L});return}
        let b=bx.find(function(z){return z.L+L<=L1x});if(!b)bx.push(b={list:[],L:0});us.forEach(function(o){b.list.push(o)});b.L+=L});
       bx.forEach(function(b,i){b.list.forEach(function(o){out.cn[o.key]=c0+i+1})});return c0+bx.length};
      cutx(rem.filter(function(o){return o.urg===0}),cutx(rem.filter(function(o){return o.urg!==0}),mx))})}}
@@ -4956,7 +4978,7 @@ function a2Calc0(D){const out={m:{},cn:{},cut:{},co:{}};if(A2OFF)return out;A2OF
   /* 기사 없는 짐을 한 차씩 */
   const C=[];
   const cut=function(rid,list,cn0){const cf=capFactor(rid,D)||1,LIM=cf*(1+TRIP_EPS),bx=[];
-   prUnits(list,LIM).forEach(function(us){const L=us.reduce(function(a,o){return a+loadOfFor(o)},0);if(L>LIM)return;let b=bx.find(function(z){return z.L+L<=LIM});if(!b)bx.push(b={rid:rid,list:[],L:0,cf:cf});us.forEach(function(o){b.list.push(o)});b.L+=L});   /* «삼정과 같이» 짝은 한 덩이로 (2026-12-04) */
+   prUnits(list,LIM).forEach(function(us){const L=us.reduce(function(a,o){return a+loadOfFor(o)},0);if(L>LIM){if(us.length>1)bx.push({rid:rid,list:us.slice(),L:L,cf:cf});return}let b=bx.find(function(z){return z.L+L<=LIM});if(!b)bx.push(b={rid:rid,list:[],L:0,cf:cf});us.forEach(function(o){b.list.push(o)});b.L+=L});   /* «삼정과 같이» 짝은 한 덩이로 (2026-12-04) */
    bx.forEach(function(b,i){b.cn=cn0+i+1;b.list.forEach(function(o){out.cn[o.key]=b.cn});C.push(b)})};
   const bl={};car.forEach(function(o){if(!effDrv(o))(bl[ASSIGN[o.i]]=bl[ASSIGN[o.i]]||[]).push(o)});
   const EAR=String(D)>=R1ONLY_D;
@@ -5279,9 +5301,9 @@ function tripSplit(rid,drv,list){
   /* «삼정과 같이» 짝은 한 덩이로 — 처음 나온 자리에서 둘을 같이 싣는다. 합쳐서 한 차를 넘으면 한 건씩 (2026-12-04) */
   const inA=new Set(A),dn=new Set();
   A.forEach(function(o){if(dn.has(o))return;
-   let us=[o];if(o.prg){const m=o.prg.os.filter(function(x){return inA.has(x)&&!dn.has(x)});if(m.length>1&&m.reduce(function(a,x){return a+loadOfFor(x)},0)<=LIM)us=m}
+   let us=[o];if(o.prg){const m=o.prg.os.filter(function(x){return inA.has(x)&&!dn.has(x)});if(m.length>1&&(prKeep(o.prg)||m.reduce(function(a,x){return a+loadOfFor(x)},0)<=LIM))us=m}
    const ol=us.reduce(function(a,x){return a+loadOfFor(x)},0),pu=function(t){us.forEach(function(x){put(t,x);dn.add(x)})};
-   if(ol>LIM){big.push(o);dn.add(o);return}
+   if(ol>LIM){if(us.length>1){pu(ovr);return}big.push(o);dn.add(o);return}   /* 넘치는 덩이는 넘친 짐으로 통째 (판 y) */
    const o2=only2(rid,o.d)&&o.urg!==0;   /* «이 날 이 동선은 2차로» (R2ONLY·동선별 «1차 | 2차») — 1차엔 안 싣고 2차부터, 넘치면 다음 차 (2026-12-24) */
    if(hov&&ol<=0.15*cf&&hov.L+ol<=1.5*cf&&(o2?hov===b[1]:!(hov===b[1]&&(o.urg===0||only1(rid,o.d)||!can2nd(drv))))){pu(hov);return}
    pu((o2?[b[1]]:can2nd(drv)&&!only1(rid,o.d)?b:[b[0]]).find(function(x){return x.L+ol<=LIM})||ovr)})};
@@ -5405,7 +5427,7 @@ const BUB_PAL=['#2D7FF9','#0FA958','#F5C518','#F0453A','#8B5CF6','#17B8BE',
 /* 밝은 바탕에는 글자를 어둡게 */
 const BUB_LIGHT=['#F5C518','#84CC16','#A2A2AA'];
 function bubTx(c){return BUB_LIGHT.indexOf(c)>=0?'#44444b':'#fff'}
-function vehOf(n){const d=DRVS.filter(function(x){return x[0]===n})[0];if(d)return d[2]||'';try{const g=DRV_GONE[n];return g?(g.veh||''):''}catch(e){return ''}}
+function vehOf(n){const d=DRVS.filter(function(x){return x[0]===n})[0];if(d)return d[2]||'';try{const g=DRV_GONE[n];if(g)return g.veh||'';const t=(DRV_TEMP||{})[n];return t?(t.veh||''):''}catch(e){return ''}}
 const VEH_EM={'\ud0d1\ucc28':'\uD83D\uDE9B','\ud638\ub85c':'\uD83D\uDEFB','\uce74\uace0':'\uD83D\uDE9A'};
 const RT_EM={rw:'\uD83D\uDCC5',r9:'\uD83D\uDCC5',r10:'\uD83D\uDCC5',t35:'\uD83D\uDE9B',as:'\uD83D\uDD27',etc:'\u2795',nb:'\uD83D\uDCC4',jn:'\uD83C\uDFED'};
 function bubItems(kind,o){
@@ -5473,6 +5495,7 @@ function bubFloat(title,items,cur,topOnly){
    +'<span>'+x.t+(x.s?'<i>'+x.s+'</i>':'')+'</span></button>';
  });
  el.innerHTML=h;
+ try{el.querySelectorAll('.fbub>span').forEach(function(sp){if(sp.offsetWidth>CW-6)sp.classList.add('lg')})}catch(e){}   /* 이름표가 칸보다 길면 두 줄로 — 옆 기사 이름을 가리지 않게 (2026-12-24 «정석윤 왜없어?») */
  el.onclick=function(){closeBub()};
 }
 function openBub(kind,i){
@@ -5939,7 +5962,7 @@ function rtNo(x){const m=String(x.nm||'').match(/^(\d+)/);return m?m[1]:String(x
 /* 동선의 회차 묶음 — 카드 보기와 같은 셈(tripLabels). 기사 빈칸은 묶음 보고처럼 100% 씩 1차·2차·초과분으로 */
 function rpGroups(x,list,tl){const gm={},grps=[],d=(list[0]||{}).d||SEL,rs=msbRL(x.id);let out=[];
  list.forEach(function(o){const L=tl[o.i]||effDrv(o)||'미지정';if(!gm[L]){gm[L]={L:L,items:[]};grps.push(gm[L])}gm[L].items.push(o)});
- grps.forEach(function(g){const L=String(g.L);let b='';DRVS.forEach(function(z){if(L.indexOf(z[0])===0&&z[0].length>b.length)b=z[0]});
+ grps.forEach(function(g){const L=String(g.L);let b='';drvAll(d).forEach(function(z){if(L.indexOf(z[0])===0&&z[0].length>b.length)b=z[0]});
   const nm=b||L.replace(/\d+$/,''),trip=L.slice(nm.length);
   if(nm==='미지정'&&isNewTrip(g.items)&&x.id!=='as'){try{const sp=tripSplit(x.id,'',sortLocked(x.id,g.items));
     sp.b.forEach(function(z,i){if(z.list.length)out.push({nm:'',trip:'',blank:i+1,items:z.list})});
@@ -6012,7 +6035,7 @@ function spareData(D,today){const s0=SEL,c0=CAR;let sw=false;
    if(k==='none'&&!z.rt.length&&z.rt2.length&&!ex.length)k='r1';   /* 1차가 비고 2차만 있는 기사 — «2차로» 동선 (2026-12-24) */
    if(k==='free')nf++;else if(k==='room')n2++;else if(k==='r1')n1++;
    const room=k==='room'?(z.room==null?1:z.room):0;
-   return {n:n,z:z,k:k,note:DRV_NOTE[n]||(isNewD(n,D)?NEW_NOTE:''),ho:vehOf(n)==='호로',t35:t35,off:off,U:U,ex:ex,room:room,ch:k==='room'?Math.round(room*vehCap(n,D)/5)*5:(k==='free'||k==='r1')?vehCap(n,D):0}});
+   return {n:n,z:z,k:k,note:DRV_NOTE[n]||(DRV_TEMP[n]?md(DRV_TEMP[n].from)+(DRV_TEMP[n].to!==DRV_TEMP[n].from?'~'+md(DRV_TEMP[n].to):'')+'만 · 잠깐 오는 기사':'')||(isNewD(n,D)?NEW_NOTE:''),ho:vehOf(n)==='호로',t35:t35,off:off,U:U,ex:ex,room:room,ch:k==='room'?Math.round(room*vehCap(n,D)/5)*5:(k==='free'||k==='r1')?vehCap(n,D):0}});
   return {D:D,nms:nms,rows:rows,nf:nf,n2:n2,n1:n1,r2t:r2t,r1t:r1t}}
  finally{if(sw){SEL=s0;CAR=c0}}}
 function rpSpare(today){const SD=spareData(SEL,today),D=SD.D,nms=SD.nms,nf=SD.nf,n2=SD.n2,r2t=SD.r2t,r1t=SD.r1t;
@@ -6311,7 +6334,7 @@ function tabRoute(today){
      return '<div class="rgrid'+(RLIST?' rlmode':'')+'">'+grps.map(g=>{
       /* 라벨은 '김태용2'처럼 회차 숫자가 붙어 있음 → 기사명만 떼어냄 */
       const nm=(function(L){L=String(L);let b='';
-       DRVS.forEach(function(d){if(L.indexOf(d[0])===0&&d[0].length>b.length)b=d[0]});
+       drvAll(SEL).forEach(function(d){if(L.indexOf(d[0])===0&&d[0].length>b.length)b=d[0]});
        return b||L.replace(/\d+$/,'')})(g.L);
       const trip=String(g.L).slice(nm.length);
       const gq=g.items.reduce((a,o)=>a+o.qty,0);
@@ -7606,6 +7629,48 @@ function ycbSACells(x,last,co,k,ck){const z=ycbSA2(x),key=z.s+'|'+z.a,rep=!!z.s&
 /* 물류업체 종이 두 칸 — 위 줄과 둘 다 같으면 비움 */
 function ycbSAPaper(x,last){const z=ycbSA2(x),key=z.s+'|'+z.a,rep=!!z.s&&key===String(last||'');
  return {h:'<td class="n">'+(rep?'':md(z.s))+'</td><td class="n">'+(rep?'':md(z.a))+'</td>',last:key}}
+/* ===== 광일체어에 차 들어오는 예상 시각 — 부른 차 칸 지역 옆 (2026-12-24 강현아님 «지역명 옆에 광일체어에 차 들어오는 시간 예상을 잡아서 넣어놔» · «보통 전날 상차 다음날 도착은 3시이후»)
+   ① 적요에 상차 시각(«9시상차»·«8시반상차»·«오후3시반상차»·«21일5시상차»)이 있으면 그 시각 — 날이 붙어 있으면 그 줄 상차일과 같을 때만
+   ② 전날 상차 → 다음날 도착이면 «오후 3시 이후»(보통)
+   ③ 당착은 적요의 도착 시각(«11시도착»·«10~11시도착»·«11시까지»·«오후1~2시»)에서 그 지역까지 가는 시간과 싣는 30분을 빼고 30분 단위로 내린다
+   ④ 당착인데 시각이 없으면 «오전 9시쯤» — 11/15 이후 용차 적요의 당착 상차 시각은 9시·8시반이 거의 다
+   같은 차로 묶은 줄(└ 같은 차)은 비우고, 위 차 줄 셈에 묶인 줄 적요도 같이 본다. 가는 시간은 지역 이름으로 어림(수도권 1시간). 오전·오후가 없으면 상차 6시(당착 5시)·도착 6시 이하는 오후로 */
+const YCIN_HR=[[/부산|울산|창원|마산|진해|김해|양산|진주|통영|거제|사천|밀양|목포|여수|순천|광양|해남|완도|강진|장흥|보성|고흥|영암|무안|함평|영광|신안|진도|하동|남해|산청|함양|거창|합천|의령|함안|창녕|고령|성주|칠곡|청도|군위|의성|청송|영양|영덕|울진|봉화|예천|제주/,5],
+ [/대구|구미|김천|상주|문경|안동|영주|경산|영천|포항|경주|광주광역|광산구|나주|담양|장성|정읍|남원|순창|임실|무주|진안|장수|화순|곡성|구례/,4],
+ [/대전|공주|논산|계룡|부여|청양|보령|서천|금산|옥천|영동|보은|제천|단양|평창|정선|영월|강릉|속초|양양|동해|삼척|태백|전주|군산|익산|김제|완주|부안|고창/,3],
+ [/천안|아산|당진|서산|태안|홍성|예산|세종|청주|진천|음성|충주|괴산|증평|원주|춘천|홍천|횡성|철원|화천|양구|인제/,2.5],
+ [/평택|안성|이천|여주|포천|동두천|연천|가평|양평|강화|광주/,1.5]];
+function ycbInHr(reg,mm){const r=String(reg||'').replace(/\s+/g,''),m=String(mm||'');
+ const big=function(t){return /부산|울산/.test(t)?5:(/대구|광주광역|광산구/.test(t)?4:(/대전/.test(t)?3:0))};
+ if(/^(?:중|동|서|남|북|강서)구?$/.test(r))return big(m)||1;   /* 서울·인천에도 있는 구 이름은 적요 주소로 */
+ if(/양주/.test(r)&&!/남양주/.test(r))return 1.5;
+ for(let i=0;i<YCIN_HR.length;i++)if(YCIN_HR[i][0].test(r)){
+  if(YCIN_HR[i][1]===1.5&&/광주/.test(r)&&/광주광역|광산구|광주\s*(?:시\s*)?(?:북구|서구|남구|동구)/.test(m))return 4;
+  return YCIN_HR[i][1]}
+ return 1}
+const YCIN_TK=/(?:([0-9]{1,2})일\s*)?((?:오전|오후|낮|아침|저녁|새벽)?\s*[0-9]{1,2}(?:\s*~\s*[0-9]{1,2})?\s*(?:시(?!간)|:[0-9]{2})(?:\s*반|\s*[0-9]{1,2}\s*분)?(?:\s*~\s*(?:오전|오후)?\s*[0-9]{1,2}\s*(?:시(?!간)|:[0-9]{2})(?:\s*반|\s*[0-9]{1,2}\s*분)?)?)\s*(?:(?:에|부터|까지(?=\s*(?:상차|출고)))\s*)?(?:쯤|경)?\s*(상차|출고|도착|하차|까지|이전|전에)?/g;   /* «8시부터상차»·«8시까지 상차» 도 상차 (판 y) */
+/* «오후3시반» → 15.5 · «10~11시» → 10 · «8:30» → 8.5 — 오전·오후가 없으면 pm 시 이하는 오후 */
+function ycbTmV(t,pm){const m=String(t||'').match(/(오전|오후|낮|아침|저녁|새벽)?\s*([0-9]{1,2})(?:\s*~\s*[0-9]{1,2})?\s*(?:시|:([0-9]{2}))(?:\s*(반)|\s*([0-9]{1,2})\s*분)?/);
+ if(!m)return null;let h=+m[2];if(h>24)return null;const mi=m[3]?+m[3]:(m[4]?30:(m[5]?+m[5]:0)),ap=m[1]||'';
+ if(/오후|저녁/.test(ap)){if(h<12)h+=12}else if(ap==='낮'){if(h<6)h+=12}else if(!ap&&h<=pm)h+=12;
+ return h+mi/60}
+function ycbHm(v){const h=Math.floor(v+1e-6),mi=Math.round((v-h)*60);return (h<12?'오전 ':(h===12?'낮 ':'오후 '))+(h>12?h-12:h)+'시'+(mi===30?'반':(mi?' '+mi+'분':''))}
+function ycbHrT(hr){const h=Math.floor(hr),mi=Math.round((hr-h)*60);return (h?h+'시간':'')+(mi?' '+mi+'분':'')}
+function ycbInEst(x,mm,s,a){const sd=+String(s).slice(8,10),ad=+String(a).slice(8,10),dang=s===a,ld=[],ar=[];let m;
+ YCIN_TK.lastIndex=0;
+ while((m=YCIN_TK.exec(mm))){const day=m[1]?+m[1]:0,tt=m[2],sf=m[3]||'',rng=/~/.test(tt);
+  if(/상차|출고/.test(sf)){if(day&&day!==sd)continue;const v=ycbTmV(tt,dang?5:6);if(v!=null)ld.push({v:v,t:tt})}
+  else if(sf||rng){if(day&&day!==ad)continue;const v=ycbTmV(tt,6);if(v!=null)ar.push({v:v,t:tt})}}
+ if(ld.length)return {t:ycbHm(ld[0].v),w:'적요',tip:'적요에 적힌 상차 시각 «'+ld[0].t.trim()+'»'};
+ if(!dang)return {t:'오후 3시 이후',w:'보통',tip:'전날 상차 → 다음날 도착은 보통 오후 3시 이후에 들어옵니다 (적요에 «○시상차» 로 적으면 그 시각)'};
+ if(ar.length){const hr=ycbInHr(x.reg,mm),e=Math.floor((ar[0].v-hr-0.5)*2)/2;
+  return {t:ycbHm(Math.max(e,4))+'쯤',w:ycbHm(ar[0].v).replace(/^오전 /,'')+' 도착 기준',
+   tip:'예상 — 적요 도착 «'+ar[0].t.trim()+'» 에서 '+(String(x.reg||'').trim()||'그 지역')+'까지 약 '+ycbHrT(hr)+'·싣는 시간 30분을 뺐습니다'}}
+ return {t:'오전 9시쯤',w:'보통',tip:'당착인데 적요에 시각이 없어 보통 시각(용차 적요에 가장 많은 «9시상차»)으로 잡았습니다'}}
+function ycbInCell(r,ri,ra,s0,a1){if(r.x.link)return '<td class="ycin"></td>';
+ let mm=String(r.x.mm||'');for(let j=ri+1;j<ra.length&&ra[j].x.link&&ra[j].c===r.c;j++)mm+=' '+String(ra[j].x.mm||'');
+ let z;try{z=ycbInEst(r.x,mm,s0,a1)}catch(e){return '<td class="ycin"></td>'}
+ return '<td class="ycin" title="'+esc(z.tip)+'"><b>🕒 '+esc(z.t)+'</b>'+(z.w?' <small>'+esc(z.w)+'</small>':'')+'</td>'}
 function ycbDayBox(D,pr){if(!/^\d{4}-\d\d-\d\d$/.test(String(D||'')))return '';
  const a0=String(D)>=ARR_D?arrStartOf(D):D,L=[];
  YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(x,k){if(!x||!(x.n||x.reg||+x.fee))return;const sa=ycbSA(x);if(!sa)return;
@@ -7617,14 +7682,14 @@ function ycbDayBox(D,pr){if(!/^\d{4}-\d\d-\d\d$/.test(String(D||'')))return '';
  const per=YC_CO.map(function(c){const n=cnt(L.filter(function(r){return r.c===c}));return n?(YC_EMO[c]||'')+' '+ycShort(c)+' '+n+'대':''}).filter(Boolean).join(' · ');
  const G={};L.forEach(function(r){const g=r.s+'|'+r.a;(G[g]=G[g]||[]).push(r)});
  let h=box+(pr?'':'<button class="btn g" style="float:right;padding:3px 10px;font-size:12px;margin-left:8px" onclick="ycbPrintDay(\''+D+'\')" title="이 칸만 A4 한 장으로 인쇄합니다">🖨️ 인쇄</button>')+head+' <span style="font-size:16px;color:#333338;font-weight:700;margin-left:6px">'+per+'</span>'
-  +'<div style="font-size:14px;color:#676770;margin:4px 0 5px">'+scope+' · 같은 차로 묶은 줄은 한 대</div>'   /* 운임 안 보임 (2026-12-17 «운임비가 나올 필요가 없음») */
+  +'<div style="font-size:14px;color:#676770;margin:4px 0 5px">'+scope+' · 같은 차로 묶은 줄은 한 대 · <b style="color:#1a56db">🕒 = 광일체어에 차 들어오는 예상 시각</b></div>'   /* 운임 안 보임 (2026-12-17 «운임비가 나올 필요가 없음») */
   +'<table class="ycday" style="width:100%;border-collapse:collapse;font-size:15.5px">';
  Object.keys(G).sort().forEach(function(g){const rs=G[g],s0=rs[0].s,a1=rs[0].a;
-  h+='<tr><td colspan="5" style="padding:9px 4px 4px;font-weight:800;font-size:16.5px;color:#009f4a;border-top:1px solid #e4e5e7">'+(s0===a1?mdw(s0)+' 당착':mdw(s0)+' 상차 → '+mdw(a1)+' 도착')+' · '+cnt(rs)+'대</td></tr>';
-  rs.sort(function(p,q){return YC_CO.indexOf(p.c)-YC_CO.indexOf(q.c)||p.k-q.k}).forEach(function(r){const x=r.x;
+  h+='<tr><td colspan="6" style="padding:9px 4px 4px;font-weight:800;font-size:16.5px;color:#009f4a;border-top:1px solid #e4e5e7">'+(s0===a1?mdw(s0)+' 당착':mdw(s0)+' 상차 → '+mdw(a1)+' 도착')+' · '+cnt(rs)+'대</td></tr>';
+  rs.sort(function(p,q){return YC_CO.indexOf(p.c)-YC_CO.indexOf(q.c)||p.k-q.k}).forEach(function(r,ri,ra){const x=r.x;
    h+='<tr><td style="padding:3px 4px;white-space:nowrap;width:1%">'+(YC_EMO[r.c]||'')+' '+esc(ycShort(r.c))+'</td>'
     +'<td style="padding:3px 6px;white-space:nowrap">'+(x.link?'<span style="color:#9696a0">└ 같은 차 · </span>':'')+esc(String(x.n||'(거래처 빈칸)'))+(function(){const b=ycbHoldBub(x);return b?' '+b:''})()+'</td>'
-    +'<td style="padding:4px 6px;white-space:nowrap;font-size:19px;font-weight:900;color:#232327">'+esc(String(x.reg||''))+'</td>'   /* 지역 크게 (2026-12-16) */
+    +'<td style="padding:4px 6px;white-space:nowrap;font-size:19px;font-weight:900;color:#232327">'+esc(String(x.reg||''))+'</td>'+ycbInCell(r,ri,ra,s0,a1)   /* 지역 크게 (2026-12-16) · 옆에 광일 입차 예상 (2026-12-24 판 y) */
     +'<td style="padding:4px 6px;white-space:nowrap;font-weight:700">'+esc(ycTnm(x))+(x.co==='착불'?' <span style="font-weight:600;color:#9696a0;font-size:13px">착불</span>':'')+'</td>'
     +'<td class="ycdit" style="padding:4px 6px;font-size:14.5px;line-height:1.45;color:#414147">'+(function(){try{return ycbItems(x,true)}catch(e){return ''}})()+'</td>'   /* 차종 옆 품목·개수 (2026-12-16 강현아님 «차종 옆에 의자 뭐뭐 몇개») */
     +'</tr>'})});
@@ -8969,7 +9034,7 @@ async function kkqSend1(Q,room,F,text,show){
   if(!seen&&Date.now()-t0>90000)return {state:'답없음',h:'⚠ 90초 안에 답이 없습니다 — 사무실 PC 카톡보내기 프로그램이 켜져 있는지 확인하세요. 남은 차는 안 보냈습니다'};
   if(Date.now()-t0>330000)return {state:'준비',h:'📋 카톡에서 아직 안 보냈습니다 — 보냈으면 <button class="btn" style="background:#f2f2f3;color:#414147;padding:3px 9px;font-size:12px" onclick="ycbKkReadyDone(\''+id+'\',this)">✔ 보냈으면 눌러 표시</button> · 남은 차는 안 보냈습니다'}}}
 function kkqDone(Q,F){const S=YKSEL[Q.co];if(S)delete S[F.key];ycbKkSentMark({co:Q.co,rows:F.g});kkqLab(Q.co)}
-function ycbBlock(co){
+function ycbBlock(co,red){   /* red = «🔴 아직 안 부른 것» 보기 — 빨간 줄만 (2026-12-24 판 y) */
  const rows=ycbRows(co);
  /* 결재완료(pd)로 넘긴 줄은 여기서 감춘다. 지우는 게 아니라 감추는 것 —
     아래 '지난 내역'에서 월 단위로 그대로 다시 볼 수 있다. (2026-09-10) */
@@ -8979,9 +9044,10 @@ function ycbBlock(co){
   +' <span style="font-weight:600;color:#9696a0;font-size:13.5px">매주 결재 · '+live+'건'
   +(done?' <span style="color:#1e8a4b">· 결재완료 '+done+'건은 감춤</span>':'')
   +(nkk?' <span style="color:#d32f2f;font-weight:800">· 빨간 줄 '+nkk+'건 = 아직 카톡 안 보냄</span>':'')+'</span></div>';
+ if(red)h='<div class="hd2" style="margin-top:18px">'+(YC_EMO[co]||'🟩')+' '+co+' <span style="font-weight:600;color:#9696a0;font-size:13.5px"><span style="color:#d32f2f;font-weight:800">빨간 줄 '+nkk+'건 = 아직 카톡 안 보냄</span> · 결재 안 끝난 '+live+'건 중</span></div>';
  if(!live)return h+'<div class="dcard" style="color:#9696a0">결재 안 끝난 내역이 없습니다.'
   +(done?' 지난 내역에서 '+done+'건을 볼 수 있습니다.':'')+'</div>';
- const wk={};rows.forEach(function(x,k){if(x.pd)return;const m=ycbMon(x.d||ycbDate());(wk[m]=wk[m]||[]).push({x:x,k:k})});
+ const wk={};rows.forEach(function(x,k){if(x.pd)return;if(red&&!KKNO[k])return;const m=ycbMon(x.d||ycbDate());(wk[m]=wk[m]||[]).push({x:x,k:k})});
  Object.keys(wk).sort().reverse().forEach(function(m){
   const g=wk[m];g.sort(function(p,q){return String(p.x.d).localeCompare(String(q.x.d))||p.k-q.k});
   let acc=0,sum=0,last='';
@@ -8989,8 +9055,8 @@ function ycbBlock(co){
   h+='<div class="ycwkh" style="margin:16px 0 7px;font-weight:800;color:#1e1e23;font-size:17.5px">'
    +'<span style="display:inline-block;padding:2px 9px;border-radius:7px;margin-right:8px;color:#fff;background:'+(YC_COLOR[co]||'#1e8a4b')+'">'+co+'</span>'
    +md(m)+' ~ '+ycbSun(m)+' 주'
-   +' <button class="btn g" style="margin-left:8px" onclick="ycbCopyWeek(\''+co+'\',\''+m+'\')">📋 이 주 복사</button>'
-   +' <button class="btn g" onclick="ycbPrintWeek(\''+co+'\',\''+m+'\')" title="이 주 이 업체만 종이로">🖨️ 이 주 인쇄</button>'
+   +(red?'':' <button class="btn g" style="margin-left:8px" onclick="ycbCopyWeek(\''+co+'\',\''+m+'\')">📋 이 주 복사</button>'
+   +' <button class="btn g" onclick="ycbPrintWeek(\''+co+'\',\''+m+'\')" title="이 주 이 업체만 종이로">🖨️ 이 주 인쇄</button>')
    +(YC_CO.indexOf(co)>=0?' <button class="btn g kkqb'+(kkqN(co,m)?' on':'')+'" data-co="'+co+'" data-m="'+m+'" onclick="kkqOpen(\''+co+'\',\''+m+'\')" title="줄 맨 앞 네모를 체크한 차들을 운송업체 카톡방으로 한 번에 보냅니다 — 차마다 📷 와 같은 그림+글">📨 체크한 차 카톡 ('+kkqN(co,m)+')</button>':'')
    +'</div>';   /* «💬 카톡 복사»(주 전체 글 복사)는 뺐다 — 2026-10-30 */
   h+='<div class="dcard ycsc"><table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th class="ycnmth">거래처명<span class="ycrsz" data-c="nm" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 거래처명 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>배송지역</th><th class="yctkth">차종<span class="ycrsz" data-c="tk" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 차종 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>적요</th><th>의자·개수</th><th>구분</th>'
@@ -9028,10 +9094,10 @@ function ycbBlock(co){
     +'<td style="white-space:nowrap">'
      /* 💬(글만 복사) 단추는 뺐다 — 📷 로 그림·글을 같이 보낸다 (2026-10-30) */
      +(x.link?'':'<button class="btn g kkb" onclick="ycbKkOpen(\''+co+'\','+k+')" title="수기전표 그림을 만들어 운송업체 카톡방으로 보냅니다">📷</button> ')
-     +(k>0?'<button class="btn g lnkb'+(x.link?' on':'')+'" onclick="ycbLink(\''+co+'\','+k+')" title="바로 위 줄과 같은 차로 묶기 — 운임은 한 번만 잡습니다">🔗</button> ':'')
+     +(k>0&&!red?'<button class="btn g lnkb'+(x.link?' on':'')+'" onclick="ycbLink(\''+co+'\','+k+')" title="바로 위 줄과 같은 차로 묶기 — 운임은 한 번만 잡습니다">🔗</button> ':'')
      +ycbActSel(co,k)+'</td></tr>';
   });
-  h+='<tr style="background:#fff8d6;font-weight:800"><td colspan="8">'
+  if(!red)h+='<tr style="background:#fff8d6;font-weight:800"><td colspan="8">'
    +'<button class="btn g" style="font-weight:800" onclick="ycbPaid(\''+co+'\',\''+m+'\')" title="이 주를 결재완료로 넣고 목록에서 감춥니다. 내역은 그대로 남고 아래 지난 내역에서 다시 볼 수 있습니다">✅ '+ycbPay(m)+' 결재완료</button>'
    +' &nbsp;('+won(acc)+')</td>'
    +'<td style="text-align:right">'+won(sum)+'</td><td style="text-align:right">'+won(acc)+'</td><td colspan="2"></td></tr>';
@@ -10618,7 +10684,7 @@ function msbSjClass(units){
    if(r==='x'){u.g='x';u.why='배차에서 뺀 건 (택배·상차·용차 등)';return}
    if(!okR(r)){u.why='아직 동선이 안 정해짐';return}
    if(!TL[D]){const today=ORDERS.filter(function(x){return x.d===D&&ST[x.i]!=='del'});TL[D]={tl:tripLabels(today),today:today,seq:{}}}
-   const L=String(TL[D].tl[o.i]||effDrv(o)||'');let b='';DRVS.forEach(function(z){if(L.indexOf(z[0])===0&&z[0].length>b.length)b=z[0]});
+   const L=String(TL[D].tl[o.i]||effDrv(o)||'');let b='';drvAll(D).forEach(function(z){if(L.indexOf(z[0])===0&&z[0].length>b.length)b=z[0]});
    const nm=b||L.replace(/\d+$/,'');u.g=r;u.drv=nm==='미지정'?'':nm;u.trip=L.slice(nm.length);
    if(u.trip==='초과'&&u.drv&&noxOn(D)&&/^r(\d+|w)$/.test(r)){const c=a2Cn(o);if(c){u.trip=String(c);u.drv='';u.nx=1}}   /* 넘친 짐 차 — 기사 빈칸 (2026-12-17) */
    u.jik=(o.dst||/직납|직배|직접\s*배송/.test(String(o.memo||'')))?1:0;   /* 배차의 배송지(적요 또는 전표 «배송지…» 로 잡힌 것)·직납 표시 */
@@ -11908,11 +11974,32 @@ function tabJn(){
 }
 /* 용차 내역서 업체 탭 (2026-12-24 강현아님 «나눔 명진 대현 탭 따로 만들어») — 고른 업체 표만 보인다. 차례는 명진·나눔·대현(같은 날 «탭 명진 나눔 대현순으로», ③ 고르기도 같은 차례 · YC_CO 차례는 결의서·인쇄 등에 쓰여 그대로 둠).
    탭 = ③ 담을 업체(YCV): 탭을 누르면 ③ 도 그 업체, ③ 을 바꾸면 탭도 따라간다 → «＋ 담기·＋ 빈 줄» 은 보이는 업체로 들어간다. 이 PC 에 기억(KEY_ycv) */
-function ycbCoTabs(){const cur=ycbCo();
- return '<div class="ycctabs" style="--cc:'+(YC_COLOR[cur]||'#1e8a4b')+'">'+['명진로지텍','나눔물류','대현물류'].map(function(co){
-   const live=(YCB[co]||[]).filter(function(x){return x&&!x.pd}).length,nk=Object.keys(ycbKkNoSet(co)).length;
-   return '<button type="button" class="'+(co===cur?'on':'')+'" style="--c:'+(YC_COLOR[co]||'#1e8a4b')+'" onclick="ycbSetCo(\''+co+'\')" title="'+co+' 내역만 보기 — ③ 담을 업체도 '+co+' 로 바뀝니다">'
-    +(YC_EMO[co]||'')+' '+co+'<b class="n">'+live+'건</b>'+(nk?'<b class="k" title="아직 카톡 안 보낸 줄">카톡 '+nk+'</b>':'')+'</button>'}).join('')+'</div>'}
+/* 판 y (2026-12-24 강현아님 «맨 왼쪽에 전체목록 나오게 하고 아직 안부른거 빨간색만 모아놓은거 맨끝에 탭을 만들어놔»)
+   맨 앞 «📋 전체» = 세 업체 표를 다(명진·나눔·대현 차례) · 맨 끝 «🔴 아직 안 부른 것» = 빨간 줄(아직 카톡 안 보낸 줄)만 세 업체에서 모음.
+   보기(YCVW, 이 PC 기억 KEY_ycvw · 처음엔 전체)는 ③ 과 따로 — 업체 탭을 누를 때만 ③ 도 그 업체로 바뀐다. 전체·안 부른 것 보기에서 ③ 을 바꿔도 보기는 그대로.
+   «안 부른 것» 보기엔 결재완료·이 주 복사·이 주 인쇄·🔗(위 줄과 같은 차) 단추를 안 둔다 — 그 주 전체·바로 위 줄에 걸리는 일이라 업체 탭에서 한다 */
+const YCB_TABS=['명진로지텍','나눔물류','대현물류'];
+function ycbView(){return (YCVW==='all'||YCVW==='red')?YCVW:'co'}
+function ycbSetView(v){YCVW=v;localStorage.setItem(KEY+'_ycvw',v);render()}
+function ycbSetCoTab(co){YCVW='co';localStorage.setItem(KEY+'_ycvw','co');ycbSetCo(co)}
+function ycbCoTabs(){const cur=ycbCo(),vw=ycbView();let tl=0,tk=0;
+ const T=YCB_TABS.map(function(co){const live=(YCB[co]||[]).filter(function(x){return x&&!x.pd}).length,nk=Object.keys(ycbKkNoSet(co)).length;tl+=live;tk+=nk;return {co:co,live:live,nk:nk}});
+ const cc=vw==='all'?'#555a64':(vw==='red'?'#d32f2f':(YC_COLOR[cur]||'#1e8a4b'));
+ return '<div class="ycctabs" style="--cc:'+cc+'">'
+  +'<button type="button" class="'+(vw==='all'?'on':'')+'" style="--c:#555a64" onclick="ycbSetView(\'all\')" title="세 업체 내역을 한꺼번에 보기 — ③ 담을 업체는 그대로('+cur+')">📋 전체<b class="n">'+tl+'건</b>'+(tk?'<b class="k" title="아직 카톡 안 보낸 줄">카톡 '+tk+'</b>':'')+'</button>'
+  +T.map(function(t){const co=t.co;
+   return '<button type="button" class="'+(vw==='co'&&co===cur?'on':'')+'" style="--c:'+(YC_COLOR[co]||'#1e8a4b')+'" onclick="ycbSetCoTab(\''+co+'\')" title="'+co+' 내역만 보기 — ③ 담을 업체도 '+co+' 로 바뀝니다">'
+    +(YC_EMO[co]||'')+' '+co+'<b class="n">'+t.live+'건</b>'+(t.nk?'<b class="k" title="아직 카톡 안 보낸 줄">카톡 '+t.nk+'</b>':'')+'</button>'}).join('')
+  +'<button type="button" class="ycred'+(vw==='red'?' on':'')+'" style="--c:#d32f2f" onclick="ycbSetView(\'red\')" title="빨간 줄(아직 카톡 안 보낸 줄 = 아직 안 부른 차)만 세 업체에서 모아 보기">🔴 아직 안 부른 것<b class="n">'+tk+'건</b></button>'
+  +'</div>'}
+/* 탭 밑 표 — 보기에 따라 */
+function ycbViewHtml(){const vw=ycbView();
+ if(vw==='all')return YCB_TABS.map(function(c){return ycbBlock(c)}).join('');
+ if(vw==='red'){const L=YCB_TABS.filter(function(c){return Object.keys(ycbKkNoSet(c)).length>0});
+  const nt='<div class="ycrednt">🔴 <b>빨간 줄</b>(아직 카톡 안 보낸 줄 = 아직 안 부른 차)만 세 업체에서 모았습니다 · 📷 로 보내거나 맨 앞 네모를 체크해 📨 로 보내면 여기서 빠집니다 · 결재완료·이 주 복사·인쇄는 업체 탭에서</div>';
+  if(!L.length)return nt+'<div class="dcard" style="color:#009f4a;font-weight:800;font-size:16px;margin-top:12px">✔ 아직 카톡 안 보낸 줄이 없습니다 — 다 불렀습니다</div>';
+  return nt+L.map(function(c){return ycbBlock(c,1)}).join('')}
+ return ycbBlock(ycbCo())}
 /* 다른 날 안 잡은 용차 (2026-12-24 강현아님 «지금 12/29 추가했는데 목록에 안보여 보이게해줘») — ② 담을 건·안 잡은 용차는 ① 도착일 하루만 보여서,
    ① 다음 날부터 7일 안의 영업일에 남은 건 수를 ① 칸 밑에 단추로 보인다. 누르면 ① 이 그 날로. 셈은 30초마다·자료가 바뀌면 다시 */
 let YCOD_C=null;
@@ -11974,7 +12061,7 @@ function tabYcb(){
  h+=ycbTodo(cand);   /* 아직 안 잡은 용차 — 말풍선 (2026-12-01) */
  h+=ycbDayBox(ycbDate());   /* 그날 부른 차 — 상차일 기준 (2026-12-11) */
  h+=ycbCoTabs();   /* 업체 탭 — 고른 업체 표만 (2026-12-24 «나눔 명진 대현 탭 따로 만들어») */
- h+=ycbBlock(ycbCo());
+ h+=ycbViewHtml();
  h+=ycbPast();
  h+=kkqBarHtml();   /* 체크한 차 보내기 단추 (2026-12-16) */
  return h+'</div>';
