@@ -1460,6 +1460,173 @@ html.yctkw .yctb.wk .yctkt{display:inline-block;width:var(--yctkw);overflow:hidd
 .fbub>span.lg{white-space:normal;width:max-content;max-width:calc(100% + 6px);text-align:center;line-height:1.25}
 .fbub>span.lg i{display:block;margin:1px 0 0}
 @media print{.ycrednt{display:none!important}}
+/* ===== 판 20261224a — 용차계산기·명세서묶기·수금확인·월별현황 네이버톤 (2026-12-24 강현아님 «가독성있게 네이버스타일로/ 명세서 묶기나 수금확인 탭 월별현황 탭도 모두 네이버스타일로 바꿔 안이뻐 지금은»)
+   화면에만(@media screen) — 인쇄 종이는 그대로. 탭 겉 상자에 .nvp(+ .nvyc 계산기 · .nvmsb 묶기 · .nvmn 수금 · .nvms 월별).
+   뜻 색은 그대로: 동선 색 · 업체 색 · 출고정지 딱지 · ERP수시 빨강 · 자동 파랑 · 오늘 줄 노랑 · 2차 빨간 숫자 · 검증 ✓/빠듯/넘침 · 광일 파랑/삼정 주황(단추 왼쪽 띠) */
+@media screen{
+.nvp{color:#1e1e23}
+.nvp .hd2{font-size:18px;font-weight:800;color:#1e1e23;margin:26px 2px 10px;letter-spacing:-.4px;gap:8px;flex-wrap:wrap}
+.nvp>.hd2:first-child{font-size:22px;margin-top:8px}
+.nvp .hd2>span[style]{font-size:14px!important;font-weight:500!important;color:#767678!important;letter-spacing:0}
+.nvp .dcard{cursor:default;border:0;box-shadow:0 0 0 1px #e3e5e8;border-radius:14px;padding:18px 20px}
+.nvnt{margin:6px 0 14px;background:#fff;border:1px solid #e3e5e8;border-radius:12px;padding:12px 16px;color:#4e4e54;font-size:14.5px;line-height:1.7}
+.nvnt>summary{list-style:none;cursor:pointer;color:#333338}
+.nvnt>summary::-webkit-details-marker{display:none}
+.nvnt>summary b{color:#1e1e23}
+.nvnt>summary u{text-decoration:none;color:#009f4a;font-weight:800;margin-left:10px;white-space:nowrap}
+.nvnt>summary u::before{content:'자세히 ▾'}
+.nvnt[open]>summary u::before{content:'접기 ▴'}
+.nvnt[open]>summary{margin-bottom:10px}
+.nvntb{border-top:1px dashed #d5d7db;padding-top:10px;font-size:14px;color:#4e4e54}
+.nvntb b{color:#1e1e23}
+.nvp .yctb:not(.wk){font-size:15px;color:#1e1e23}
+.nvp .yctb:not(.wk) th{background:#f7f8fa;color:#4e4e54;font-size:13.5px;font-weight:700;padding:10px 12px;border-top:1px solid #e3e5e8;border-bottom:1px solid #e3e5e8;vertical-align:bottom}
+.nvp .yctb:not(.wk) td{padding:11px 12px;border-bottom:1px solid #eceef1;vertical-align:middle}
+.nvp .yctb:not(.wk) tr:hover>td{background:#f6fbf8}
+.nvp .yctb .ychow{font-size:12px;color:#9a9aa0;margin-top:2px}
+.nvp .yctb tr.ycsum td{background:#f7f8fa;color:#1e1e23;font-size:15.5px}
+.nvp input[type=date]{font-size:16px!important;padding:7px 10px!important;border:1px solid #d5d7db;border-radius:8px;background:#fff;color:#1e1e23;font-family:inherit}
+.nvp .btn.nvb{background:#fff;color:#1e1e23;border:1px solid #d5d7db;box-shadow:inset 4px 0 0 var(--c,#d5d7db);padding:9px 14px 9px 17px;font-size:14.5px;font-weight:700;border-radius:10px}
+.nvp .btn.nvb:hover{background:#f5f6f7}
+.nvp .btn.nvb.pri{background:#03c75a;color:#fff;border-color:#03c75a;box-shadow:none;padding-left:15px}
+.nvp .btn.nvb.pri:hover{background:#00b74e}
+.nvp .nvrow{background:#fff;border:1px solid #e3e5e8;border-radius:14px;padding:14px 16px!important;margin:10px 0!important;gap:10px!important;font-size:14.5px!important;color:#1e1e23!important}
+.nvp .nvrow>b,.nvp .nvrow>.nvl{font-size:15px;font-weight:800;color:#1e1e23}
+
+/* 용차계산기 */
+.nvyc .yccalc>b{font-size:17px;margin-bottom:12px;letter-spacing:-.3px}
+.nvyc .yccalc>b>span.ycch{display:inline;font-size:13.5px;font-weight:500;color:#767678;margin:0 0 0 10px;letter-spacing:0}
+.nvyc .ycrow{gap:12px}
+.nvyc .ycrow>label:first-child{font-size:15px!important;min-width:64px!important;color:#4e4e54}
+.nvyc .ycrow input,.nvyc .ycrow select{font-size:17px!important;padding:10px 14px;border:1.5px solid #d5d7db;border-radius:10px}
+.nvyc .ycsub{font-size:14px;color:#4e4e54}
+.nvyc .nvhint{white-space:normal;color:#767678;margin-top:8px;font-size:14px;line-height:1.6}
+.nvyc .nvhint b{color:#1e1e23}
+.nvyc .ycout{background:#fff;border:1px solid #c9ecd7;box-shadow:inset 4px 0 0 #03c75a;border-radius:12px;padding:16px 18px 16px 22px}
+.nvyc .ycbig{font-size:28px;color:#1e1e23;letter-spacing:-.5px}
+.nvyc .ycout b[style*="1b4fa8"]{color:#009f4a!important;font-size:20px!important}
+.nvyc .ycout b[style*="0f5f37"]{color:#009f4a!important}
+.nvyc .ycout .yctb td{padding:7px 8px;font-size:14px}
+.nvyc .yctb.rate td,.nvyc .yctb.cap td{font-variant-numeric:tabular-nums}
+.nvyc .yctb.rate tr:nth-child(odd):not(:first-child)>td,.nvyc .yctb.cap tr:nth-child(odd):not(:first-child)>td{background:#fafbfc}
+.nvyc .yctb.rate tr:not(:first-child):hover>td,.nvyc .yctb.cap tr:not(:first-child):hover>td{background:#eef8f2}
+.nvyc .yctb.rate td:first-child,.nvyc .yctb.cap td:first-child{font-weight:800}
+.nvyc .ycruler{background:#f7f8fa;border-color:#e3e5e8}
+/* 새 카드 안 글자 — «.dcard b/span» 규칙(블록·15px / 11px 회색)이 줄을 쪼개지 않게 */
+#yccout b,#yccout span,#yccout em,#yccout i{display:inline}
+.nvyc #yccout b{font-size:inherit;letter-spacing:inherit}
+.nvyc .yccl{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.nvyc .yccl .ycci{display:grid;grid-template-columns:124px minmax(170px,1.25fr) minmax(130px,1.6fr) 118px 210px;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #e3e5e8;border-radius:10px;padding:10px 14px;margin:0;font-family:inherit;font-size:15px;color:#1e1e23;cursor:pointer}
+.nvyc .yccl .ycci:hover{background:#f6fbf8;border-color:#b8e6cb}
+.nvyc .yccl .ycci.on{border:2px solid #03c75a;background:#f3fbf6;padding:9px 13px}
+.nvyc .yccl .ycci.past{opacity:.7}
+/* 숨은 알림이 화면 아래에 띠처럼 비치던 것 — 안 보일 땐 아주 감춘다 */
+#toast:not(.on){opacity:0;visibility:hidden;pointer-events:none}
+.nvyc .dcard .yccl span{display:block;margin:0;font-size:inherit;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvyc .dcard .yccl span.d{font-weight:800;color:#009f4a}
+.nvyc .dcard .yccl span.n{font-weight:800;font-size:16px;letter-spacing:-.2px}
+.nvyc .dcard .yccl span.n small{font-size:12.5px;color:#767678;font-weight:600}
+.nvyc .dcard .yccl em.t,.nvyc .yccph em.t{font-style:normal;font-size:12px;font-weight:800;color:#8a4b00;background:#fff3e0;border-radius:5px;padding:1px 6px;margin-left:4px}
+.nvyc .dcard .yccl span.q{color:#4e4e54;font-size:14px}
+.nvyc .dcard .yccl span.l{color:#333338;font-size:14px;font-weight:700;text-align:right}
+.nvyc .dcard span.s{display:inline-block;justify-self:end;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:800;color:#fff;background:var(--sc,#a1a1aa);border-radius:6px;padding:2px 9px;margin:0;white-space:nowrap}
+.nvyc .yccp{margin-top:14px}
+.nvyc .yccph{font-size:18px;font-weight:800;color:#1e1e23;letter-spacing:-.3px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nvyc .yccph b{color:#009f4a}
+.nvyc .yccph small{font-size:13px;color:#767678;font-weight:600}
+.nvyc .yccmm{color:#333338}
+.nvyc .yccits{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.nvyc .yccits i{font-style:normal;background:#f7f8fa;border:1px solid #e3e5e8;border-radius:999px;padding:3px 11px;font-size:13.5px;color:#333338}
+.nvyc .yccits i b{color:#1e1e23;margin-left:5px}
+.nvyc .yccrec{margin:12px 0 4px;padding:14px 16px;background:#f3fbf6;border:1px solid #c9ecd7;border-radius:12px}
+.nvyc .yccrec .l{font-size:13px;font-weight:800;color:#009f4a;margin-bottom:2px}
+.nvyc .yccrec .ycbig span.f{font-size:24px;color:#009f4a;margin-left:12px;font-weight:800}
+.nvyc .ycrow.yccsel{margin:12px 0 0;flex-wrap:wrap}
+.nvyc .ycrow.yccsel select{flex:0 1 230px!important;font-size:16px!important}
+.nvyc .ycrow.yccsel input{flex:0 1 170px!important;font-size:17px!important;font-weight:800;text-align:right}
+.nvyc .ycrow.yccsel>label{font-size:15px;font-weight:700;color:#4e4e54;width:auto!important}
+.nvyc .yccsend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}
+.nvyc .yccsend button.yccsb{font-family:inherit;font-size:16px;font-weight:800;padding:10px 18px;border-radius:12px;border:2px solid var(--c);background:#fff;color:var(--c);cursor:pointer}
+.nvyc .yccsend button.yccsb:hover{background:var(--c);color:#fff}
+.nvyc .yccsend span.ycsub,.nvyc .yccin span.ycsub{display:inline;font-size:13.5px;color:#767678;margin:0}
+.nvyc .yccin{font-size:15px;color:#1e1e23;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nvyc .yccsh{margin-top:14px;font-weight:800;color:#1e1e23}
+.nvyc .yccpt span{font-size:13px}
+@media (max-width:720px){
+.nvyc .yccl .ycci{display:flex;flex-wrap:wrap;gap:4px 10px}
+.nvyc .dcard .yccl span.q{flex-basis:100%;white-space:normal}
+}
+
+/* 명세서묶기 */
+.nvmsb #msbarr{font-size:14px!important}
+.nvmsb .nvr2{color:#4e4e54!important}
+.nvmsb #msbdone{font-size:14px!important;margin:4px 4px 10px!important}
+.nvmsb #msbst{font-size:14.5px}
+.nvmsb .rlbtn{font-size:14.5px;padding:9px 14px;border-radius:10px}
+.nvmsb .yctb td:last-child{white-space:normal;line-height:1.6}
+
+/* 수금확인 */
+.nvmn .nvks{display:inline-flex;flex-wrap:wrap;gap:6px}
+.nvmn .nvk{display:inline-block;padding:4px 12px;border-radius:999px;background:#f2f3f5;color:#1e1e23;font-weight:800;font-size:14.5px}
+.nvmn .nvk.g{background:#e6f8ee;color:#00843d}
+.nvmn .nvk.g i{font-style:normal;color:#0b6bcb;font-weight:700}
+.nvmn .nvk.r{background:#fdecec;color:#c0392b}
+.nvmn .nvflt{background:#fff;border:1px solid #e3e5e8;border-radius:12px;padding:10px 14px;margin:6px 0 12px!important;font-size:14.5px!important;gap:8px!important}
+.nvmn .nvflt select,.nvmn .nvflt input{font-size:14.5px!important;padding:6px 10px!important;border:1px solid #d5d7db;border-radius:8px!important;background:#fff;color:#1e1e23;font-family:inherit}
+.nvmn .nvflt input{width:150px!important}
+.nvmn .btn.g{background:#fff!important;color:#1e1e23!important;border:1px solid #d5d7db!important}
+.nvmn .btn.g:hover{background:#f5f6f7!important}
+.nvmn .yctb{background:#fff;border:1px solid #e3e5e8;border-radius:12px;overflow:hidden;border-collapse:separate;border-spacing:0}
+.nvmn .yctb td:nth-child(2){font-size:16px;letter-spacing:-.2px}
+.nvmn .yctb td:nth-child(4){font-size:16px;font-variant-numeric:tabular-nums}
+.nvmn .yctb td:last-child{white-space:normal;min-width:240px;max-width:460px;font-size:13.5px!important;line-height:1.55;color:#333338}
+.nvmn .yctb td:nth-child(5) span[style*="border-radius:5px"]{padding:2px 8px!important;border-radius:6px!important;font-weight:800;font-size:13.5px}
+.nvmn .yctb td:first-child div{font-size:12.5px!important}
+.nvmn .yctb tr:nth-child(even)>td{background:#fafbfc}
+.nvmn .yctb input[type=checkbox]{width:18px;height:18px;accent-color:#03c75a;cursor:pointer}
+.nvmn .yctb tr:not(:first-child):hover>td{background:#f1f9f4}
+.nvmn details:not(.nvnt){margin-top:18px;background:#fff;border:1px solid #e3e5e8;border-radius:12px;padding:12px 16px}
+.nvmn details:not(.nvnt)>summary{font-size:15px}
+
+/* 월별현황 */
+.nvms .msbar select{font-size:15.5px;padding:8px 12px;border:1px solid #d5d7db;border-radius:10px;color:#1e1e23}
+.nvms .msbar span{font-size:13.5px!important;color:#767678!important}
+.nvms .mscards{gap:10px;margin-bottom:14px}
+.nvms .mscard{border:1px solid #e3e5e8;border-radius:14px;padding:16px 18px}
+.nvms .mscard span{font-size:13.5px;color:#767678}
+.nvms .mscard b{font-size:22px;color:#1e1e23;margin-top:6px;letter-spacing:-.5px;line-height:1.3}
+.nvms .mscard i{font-size:13px;color:#767678;display:block;margin-top:4px;line-height:1.45}
+.nvms .msscroll{border:1px solid #d5d7db;border-radius:14px}
+.nvms .mstb{font-size:14.5px;color:#1e1e23}
+.nvms .mstb th{background:#f7f8fa;color:#333338;border-color:#dcdfe3;font-size:13.5px;padding:9px 10px}
+.nvms .mstb th small{font-size:11.5px;color:#767678}
+.nvms .mstb th.gk{background:#e9f7ef;color:#00843d}
+.nvms .mstb th.gs{background:#fdeeed;color:#b3261e}
+.nvms .mstb th.gc{background:#eaf2fd;color:#1a56db}
+.nvms .mstb th.gy{background:#fdf4e5;color:#8a4f0e}
+.nvms .mstb td{border-color:#e3e5e8;padding:9px 12px}
+.nvms .mstb td.dt{background:#fafbfc;color:#1e1e23}
+.nvms .mstb .bk{border-left:2px solid #b9bcc2}
+.nvms .mstb tr.zb td{background:#f7f8fa}
+.nvms .mstb tr.zb td.dt{background:#f1f3f5}
+.nvms .mstb tr.we td{background:#f7f8fa;color:#b5b5bb}
+.nvms .mstb tr.sum td{background:#f1f3f5;border-top:2px solid #a7abb2}
+.nvms .mstb tr.sum td.dt{background:#e9ebee}
+.nvms .mstb tr:not(.sum):not(.we):hover td{background:#eef8f2}
+.nvms .mstb td.w{color:#00843d}
+.nvms .mstb td.ws{color:#b3261e}
+.nvms .nvnt{margin-top:14px}
+}
+/* 판 20261224a — 구글 로그인 창 */
+#glbox{position:fixed;inset:0;z-index:2147483000;background:#f5f6f7;display:flex;align-items:center;justify-content:center;padding:20px}
+#glbox .glc{background:#fff;border:1px solid #e3e5e8;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.08);padding:34px 28px 26px;max-width:400px;width:100%;text-align:center}
+#glbox .glt{font-size:24px;font-weight:800;color:#1e1e23;letter-spacing:-.5px;margin-bottom:8px}
+#glbox .glt::before{content:'';display:block;width:44px;height:6px;border-radius:3px;background:#03c75a;margin:0 auto 16px}
+#glbox .gls{font-size:15px;color:#4e4e54;line-height:1.6;margin-bottom:22px}
+#glbox #glbtn{display:flex;justify-content:center;min-height:44px}
+#glbox #glerr{color:#d32f2f;font-size:14px;margin-top:14px;min-height:20px;line-height:1.5;word-break:break-all}
+#glbox .glf{font-size:12.5px;color:#9a9aa0;margin-top:14px}
+@media print{#glbox{display:none!important}}
 </style><style id="uizst">@media screen and (min-width:1000px) and (pointer:fine){html{zoom:.85}}</style>
 </head><body>
 
@@ -1479,6 +1646,7 @@ html.yctkw .yctb.wk .yctkt{display:inline-block;width:var(--yctkw);overflow:hidd
 
 <div class="tabs">
  <button id="tb3" onclick="go(3)"><em>🛣️</em>동선별</button>
+ <button id="tb8" onclick="go(8)"><em>📞</em>사내연락처</button>
  <button id="tb9" onclick="go(9)"><em>🚛</em>운반비연락처</button>
  <button id="tb6" onclick="go(6)"><em>💰</em>용차계산기</button>
  <button id="tb7" onclick="go(7)"><em>🚚</em>용차내역서</button>
@@ -1491,7 +1659,6 @@ html.yctkw .yctb.wk .yctkt{display:inline-block;width:var(--yctkw);overflow:hidd
  <button id="tb2" onclick="go(2)" style="display:none"><em>🏁</em>현황</button>
  <button id="tb10" onclick="go(10)"><em>📊</em>월별현황</button>
  <button id="tb5" onclick="go(5)"><em>📢</em>공지·메모<span class="bdg" id="bd5" style="display:none"></span></button>
- <button id="tb8" onclick="go(8)"><em>📞</em>사내연락처</button>
 </div>
 
 <div id="noticewrap" style="display:none">
@@ -1506,6 +1673,7 @@ html.yctkw .yctb.wk .yctkt{display:inline-block;width:var(--yctkw);overflow:hidd
 <dialog id="menu"><div class="dh"><h3>메뉴</h3><button class="btn g" onclick="menu.close()">닫기</button></div><div class="db">
  <div class="tip">거래처 <b id="mA">0</b>곳의 주소·동선분류·전화번호가 <b>이미 들어 있습니다.</b> 거래처가 새로 늘면 아래에서 갱신하세요.</div>
  <div style="display:grid;gap:7px">
+  <div id="glmn" style="display:contents"></div>
   <button class="btn" onclick="f2.click()">📇 거래처정보 갱신하기 (.xlsm)</button>
   <input type="file" id="f2" accept=".xls,.xlsx,.xlsm,.csv" hidden onchange="onCust(this.files[0])">
   <button class="btn" onclick="menu.close();autoAssign()">🔄 자동배정 다시 하기</button>
@@ -1877,6 +2045,17 @@ let YCCD='',YCCALL=false;
 let YCMD=0,YCBW=60,YCBD=60,YCBH=90,YCBQ=0,YCBT=0;
 /* 운임·물량 검색 한 줄 (2026-11-13 강현아님 — «어떤 차를 불러야 하나» 창을 이 검색으로 바꿈) */
 let YCFQ='';
+/* 판 20261224a — 용차계산기 «거래처 전표로 용차 셈» (아래 ycCuDraw) */
+let YCCQ='',YCCK='',YCCT='',YCCF=null;
+const YCC_CO=['명진로지텍','나눔물류','대현물류'];   /* 고르는 차례 — 내역서 업체 탭(명진·나눔·대현)과 같게 */
+const YCC_TKRE=/1[14]\s*톤|5\s*톤|초장축|최장축|[23]\.5\s*(?:톤|탑)|1\.[45]\s*톤|1\s*톤|라보|다마스|\d+(?:\.\d+)?\s*m(?![a-z])/i;
+/* 판 20261224a — 구글 로그인 (아래 glTabs). GL_ON=false 동안은 주소 끝 ?glogin=1 일 때만 켜진다 */
+const GL_ON=false;
+const GL_CID='922696695263-4co65e1j658ejjbqh001fqktgkcd4mis.apps.googleusercontent.com';
+const GL_SALT='kic-baecha';
+const GL_ALLOW={'a86fda2a8883f92d':'a','7fd29d903e2dd76d':'a','fec33baf1af53639':'a','ff19799144d59553':'a','eb831f09ef380993':'b','1c44d3723fc0a753':'b','7db1e880d4701043':'a','d299f44c9816499a':'b','6908b3fe362c9546':'b','1c131f417bb6146d':'b','19de8628b3f6ed84':'a','d990a02edd2f543d':'b','722183c639a1a333':'b'};   /* SHA-256(GL_SALT|메일) 앞 16자리 → a 모든 탭 · b 명세서묶기·수금확인·월별현황 빼고 (2026-12-24 강현아님 — 이 세 탭은 정한 분만) */
+const GL_TABS={a:null,b:[3,8,9,6,7,15,5]};
+let GLU=null;try{GLU=JSON.parse(localStorage.getItem(KEY+'_gl')||'null')}catch(e){GLU=null}
 function ycMode(m){YCMD=+m||0;render()}
 function ycBox(k,v){const n=Math.max(0,+v||0);if(k==='w')YCBW=n;else if(k==='d')YCBD=n;else if(k==='h')YCBH=n;else if(k==='t')YCBT=n;else YCBQ=n;drawYcOne()}
 /* 용차 내역서 — {날짜:{업체:[줄]}} · 업체 이름 */
@@ -2724,7 +2903,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261222z';
+const APPVER='20261224a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -4403,7 +4582,7 @@ function act(i,to,msg){last={i:i,a:ASSIGN[i],s:ST[i],l:LEARN[ORDERS[i].n]};
  else if(to==='undone')setSt(i,null);
  else{setAsg(i,to);setSt(i,null)}
  toast(msg);save();render()}
-function undo(){if(!last)return;if(last.ycin){ycbInUndo(last.ycin);return}if(last.rtw){rtWantUndo(last);return}if(last.drv){drvUndo(last);return}if(last.trp){rpMergeUndo(last);return}if(last.yc)rtYcUndo(last.yc);setAsg(last.i,last.a);
+function undo(){if(!last)return;if(last.ycc){ycCuUndo(last.ycc);return}if(last.ycin){ycbInUndo(last.ycin);return}if(last.rtw){rtWantUndo(last);return}if(last.drv){drvUndo(last);return}if(last.trp){rpMergeUndo(last);return}if(last.yc)rtYcUndo(last.yc);setAsg(last.i,last.a);
  setSt(last.i,last.s||null);
  if(last.l)LEARN[ORDERS[last.i].n]=last.l;else delete LEARN[ORDERS[last.i].n];
  last=null;hideT();save();render()}
@@ -4415,7 +4594,56 @@ function confetti(){const C=['#03C75A','#2F7FE8','#e0a03a','#e04b45','#8e5aa8','
   d.style.left=(12+Math.random()*76)+'vw';d.style.top='-20px';
   d.style.background=C[i%C.length];d.style.animationDelay=(Math.random()*0.3)+'s';
   document.getElementById('fxl').appendChild(d);setTimeout(()=>d.remove(),1800)}}
-function go(t){TAB=t;save();render();window.scrollTo(0,0)}
+/* ===== 구글 로그인 (판 20261224a · 2026-12-24 강현아님 «배차도 구글이메일 인증 한 번만 하면 로그인되도록하려고해») =====
+   영업관리 사이트와 같은 구글 로그인 단추(GSI)·같은 클라이언트 ID. 한 번 들어오면 이 기기에 기억(KEY_gl) — 로그아웃은 ⋯ 메뉴.
+   허용 계정은 메일 대신 SHA-256(GL_SALT|메일) 앞 16자리만 둔다 — 배차 사이트는 공개 주소라 코드가 누구에게나 보인다.
+   단계: a = 모든 탭 · b = 명세서묶기·수금확인·월별현황 세 탭만 빼고 (2026-12-24 강현아님 «이 3가지탭은 … 만 보이게»)
+   ⚠️ 구글 클라우드 콘솔에서 이 클라이언트의 «승인된 자바스크립트 원본»에 https://kichair.github.io 를 넣어야 단추가 된다(안 넣으면 400 origin_mismatch).
+   그래서 GL_ON=false 동안은 잠그지 않고, 주소 끝에 ?glogin=1 을 붙여 열 때만 로그인 창이 뜬다(시험용). 되는 것을 본 뒤 GL_ON=true 로.
+   화면 문만 잠그는 것 — 저장소(/p/sb) 열쇠는 그대로다. */
+function glWant(){if(GL_ON)return true;try{return /[?&]glogin=1(?:&|$)/.test(location.search)}catch(e){return false}}
+function glOk(){return !!(GLU&&GLU.h&&GL_ALLOW[GLU.h])}
+function glLv(){return (glWant()&&glOk())?GL_ALLOW[GLU.h]:'a'}
+function glTabOk(t){const L=GL_TABS[glLv()];return !L||L.indexOf(+t)>=0}
+function glTabs(){
+ const m=document.getElementById('glmn');
+ if(!glWant()){if(m&&m.innerHTML)m.innerHTML='';return}
+ const L=GL_TABS[glLv()];
+ [3,8,9,6,7,15,12,13,10,5].forEach(function(i){const e=document.getElementById('tb'+i);if(e)e.style.display=(!L||L.indexOf(i)>=0)?'':'none'});
+ if(L&&L.indexOf(TAB)<0)TAB=L[0];
+ if(m)m.innerHTML=glOk()?'<button class="btn s" onclick="menu.close();glOut()">👤 '+esc(GLU.n||'로그인됨')+' — 구글 로그아웃</button>':'';
+ glGate()}
+function glGate(){
+ const b=document.getElementById('glbox');
+ if(!glWant()||glOk()){if(b)b.remove();return}
+ if(b)return;
+ const d=document.createElement('div');d.id='glbox';
+ d.innerHTML='<div class="glc"><div class="glt">광일체어 배차</div><div class="gls">구글 계정으로 로그인해 주세요<br>처음 한 번만 하면 이 기기에 기억됩니다</div><div id="glbtn"></div><div id="glerr"></div><div class="glf">영업관리 사이트에 들어가는 구글 계정입니다 · 등록은 강현아님께</div></div>';
+ document.body.appendChild(d);glLoad()}
+function glLoad(){
+ const go2=function(){try{google.accounts.id.initialize({client_id:GL_CID,callback:glCred,auto_select:false,cancel_on_tap_outside:false});google.accounts.id.renderButton(document.getElementById('glbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',width:280})}catch(e){glErr('구글 로그인 단추를 못 띄웠습니다 — '+(e&&e.message||e))}};
+ if(window.google&&google.accounts&&google.accounts.id){go2();return}
+ if(document.getElementById('glsc'))return;
+ const sc=document.createElement('script');sc.id='glsc';sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;sc.onload=go2;
+ sc.onerror=function(){glErr('구글 로그인 단추를 못 불러왔습니다 — 인터넷 연결을 확인해 주세요')};document.head.appendChild(sc)}
+function glErr(t){const e=document.getElementById('glerr');if(e)e.textContent=t}
+function glJwt(t){try{let b=String(t||'').split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const s=atob(b);
+ return JSON.parse(decodeURIComponent(s.split('').map(function(c){return '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)}).join('')))}catch(e){return null}}
+function glHash(e){const b=new TextEncoder().encode(GL_SALT+'|'+String(e||'').trim().toLowerCase());
+ return crypto.subtle.digest('SHA-256',b).then(function(d){return Array.prototype.map.call(new Uint8Array(d),function(x){return ('0'+x.toString(16)).slice(-2)}).join('').slice(0,16)})}
+function glCred(resp){
+ const p=glJwt(resp&&resp.credential);
+ if(!p||!p.email){glErr('로그인 오류 — 다시 눌러 주세요');return}
+ if(p.aud&&p.aud!==GL_CID){glErr('로그인 오류(다른 앱의 표) — 다시 눌러 주세요');return}
+ if(p.email_verified===false){glErr('구글에서 확인 안 된 메일입니다');return}
+ glHash(p.email).then(function(h){
+  if(!GL_ALLOW[h]){glErr('«'+p.email+'» 은(는) 배차에 등록되지 않은 계정입니다 — 강현아님께 등록을 부탁해 주세요');return}
+  GLU={h:h,n:String(p.name||p.given_name||'').slice(0,30),t:Date.now()};
+  try{localStorage.setItem(KEY+'_gl',JSON.stringify(GLU))}catch(e){}
+  render();toast('👤 '+(GLU.n||'로그인')+' — 이 기기에 기억했습니다')
+ }).catch(function(e){glErr('이 브라우저에서는 로그인을 확인할 수 없습니다 ('+(e&&e.message||e)+')')})}
+function glOut(){try{localStorage.removeItem(KEY+'_gl')}catch(e){}GLU=null;try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}
+function go(t){if(!glTabOk(t))return;TAB=t;save();render();window.scrollTo(0,0)}
 /* 2026-10-30 운임지출결의서는 맨 위 탭에서 빼고 용차내역서 안 «지출결의서» 옆으로 옮겼다 — 예전에 11번 탭을 보던 PC 도 그쪽으로 */
 if(TAB===11){TAB=7;YCSUB='uj'}
 function tg(k){OPEN[k]=!OPEN[k];save();render()}
@@ -4498,6 +4726,7 @@ function ring(pct,a,b){const R=38,C=2*Math.PI*R;
 function render(){
  /* 2026-10-21 배차·기사별·기사별 배송·현황 탭은 지웠다 — 예전에 열어 둔 화면이면 동선별로 */
  if(TAB===0||TAB===1||TAB===2||TAB===4)TAB=3;
+ glTabs();
  build();
  document.getElementById('mA').textContent=Object.keys(ADDR).length;
  const ds=document.getElementById('dsel');
@@ -4517,8 +4746,10 @@ function render(){
  const bd=document.getElementById('bd0');bd.style.display=un?'':'none';bd.textContent=un;
  const app=document.getElementById('app');
  if(!RAW.length&&!CUSTOM.length){app.innerHTML=setupHTML();return}
+ /* 계산기 입력칸에 치는 중에 다시 그려져도 칸·글자 자리를 지킨다 (판 20261224a) */
+ let _af='',_as=0;try{const _ae=document.activeElement;if(TAB===6&&_ae&&(_ae.id==='yccq'||_ae.id==='ycfq')){_af=_ae.id;_as=_ae.selectionStart||0}}catch(x){}
  app.innerHTML=TAB===0?tabBoard(today):TAB===1?tabMine(today):TAB===3?tabRoute(today):TAB===4?tabDrv(today):TAB===5?tabNote(NB.length):TAB===6?tabYc(today):TAB===7?tabYcb():TAB===8?tabCt():TAB===9?tabHl():TAB===10?tabMs():TAB===11?tabUj():TAB===12?tabMsb():TAB===13?tabMoney():TAB===15?tabJn():tabStat(today);
- bind();if(TAB===6)ycFindDraw();
+ bind();if(TAB===6){ycFindDraw();ycCuDraw();if(_af){const _e=document.getElementById(_af);if(_e){_e.focus();try{_e.setSelectionRange(_as,_as)}catch(x){}}}}
  const _q=document.getElementById('srchq');if(_q&&SQ)_q.value=SQ;
  applySrch(false);
  save();if(TAB===2)initMap()}
@@ -7219,6 +7450,184 @@ function ycFindDraw(){
  el.innerHTML=h;
 }
 /* 물량(1톤차 환산 대수) → 알맞은 차 한 대 */
+/* ===== 긴 설명 — 한 줄 요약 + «자세히 ▾» (판 20261224a 네이버톤 · 탭마다 펼침을 이 PC 에 기억) ===== */
+function nvNtOpen(k){try{return localStorage.getItem(KEY+'_nvnt_'+k)==='1'}catch(e){return false}}
+function nvNtT(e){try{localStorage.setItem(KEY+'_nvnt_'+e.getAttribute('data-k'),e.open?'1':'')}catch(x){}}
+function nvNtO(k,sum){return '<details class="nvnt" data-k="'+k+'" ontoggle="nvNtT(this)"'+(nvNtOpen(k)?' open':'')+'><summary>'+sum+'<u></u></summary><div class="nvntb">'}
+function nvNtC(){return '</div></details>'}
+/* ===== 📄 거래처 전표로 용차 셈 · 업체로 보내기 (판 20261224a · 2026-12-24 강현아님 «용차계산기는 거래처명으로 거래명세서를 불러오면 이전의 용차부른 내역들이 있잖아 그걸로 계산되게하고 명진 나눔 대현 중 보내기 할 수 있게해봐») =====
+   거래처 이름을 치면 그 거래처 전표(앞으로 나갈 것부터 · 지난 열흘)를 같은 날·같은 곳끼리 한 덩이로 보여 준다(이름만 다른 광일·삼정 짝도 같이).
+   한 덩이를 고르면 차는 ① 적요에 적힌 차 ② 이 거래처를 전에 부른 용차(물량이 비슷한 것 → 이번 짐이 들어가는 차) ③ 비슷한 짐을 부른 과거 기록 ④ 신부장님 기준 계산 차례로 고른다.
+   운임은 이 거래처를 그 차로 부른 실지급이 있으면 그 값, 없으면 운임 장부(ycFee). 차종·운임은 고칠 수 있다.
+   «🚐 명진·나눔·대현» 을 누르면 그 업체 용차내역에 한 줄이 생기고(동선별 🛣️ «🚐 명진» 과 같은 줄) 그 덩이 전표는 동선에서 빠진다(제외). 알림 «되돌리기» 로 줄과 동선이 같이 돌아온다. */
+function ycCuNorm(s){return String(s||'').replace(/\(주\)|㈜|주식회사|\(유\)|유한회사/g,'').replace(/[\s()\[\]·.*@,_\/-]/g,'').toLowerCase()}
+function ycCuDow(d){try{return '일월화수목금토'[new Date(d+'T00:00:00').getDay()]}catch(e){return ''}}
+function ycCuLd(o){return (o&&(o.loadY!=null?o.loadY:o.load))||0}
+function ycCuCard(){
+ return '<div class="dcard yccalc yccu"><b>📄 거래처 전표로 용차 셈<span class="ycch">거래처를 치면 전표를 불러와 지난 용차 기록으로 셈하고, 명진·나눔·대현 용차내역으로 바로 보냅니다</span></b>'
+  +'<div class="ycrow" style="margin-top:8px"><label>거래처</label><input id="yccq" value="'+esc(YCCQ||'')+'" placeholder="거래처 이름 — 예) 동양테크 · 대신퍼니처" autocomplete="off" oninput="YCCQ=this.value;YCCK=\'\';YCCT=\'\';YCCF=null;ycCuDraw()"></div>'
+  +'<div id="yccout"></div></div>'}
+function ycCuGroups(q){
+ const k=ycCuNorm(q);if(k.length<2)return [];
+ const td=mnToday(),lo=ycbAddD(td,-10),hi=ycbAddD(td,60);
+ const hit=ORDERS.filter(function(o){return o&&o.d&&o.d>=lo&&o.d<=hi&&ST[o.i]!=='del'&&ycCuNorm(o.n).indexOf(k)>=0});
+ if(!hit.length)return [];
+ hit.sort(function(a,b){return String(a.d).localeCompare(String(b.d))||(ycCuLd(b)-ycCuLd(a))});
+ const I=ycbItIdx(),seen={},G=[];
+ hit.forEach(function(o){if(seen[o.key])return;
+  const nk=nmSame(o.n);
+  let g=G.filter(function(x){return x.d===o.d&&x.nk===nk&&ycbSameCar(x.os[0],o)})[0];
+  if(!g){g={d:o.d,nk:nk,os:[]};G.push(g)}
+  g.os.push(o);seen[o.key]=1;
+  if(!NM_OFF&&I&&I.nm)(I.nm[o.d+'§'+nk]||[]).forEach(function(m){if(m&&!seen[m.key]&&ST[m.i]!=='del'&&nmMate(o,m)&&ycbSameCar(o,m)){g.os.push(m);seen[m.key]=1}});
+ });
+ G.forEach(function(g){g.os.sort(function(a,b){return ycCuLd(b)-ycCuLd(a)});
+  g.main=g.os[0];g.key=g.main.key;
+  g.L=g.os.reduce(function(s,o){return s+ycCuLd(o)},0);
+  g.jgL=Math.max.apply(null,g.os.map(function(o){return +o.jgL||0}).concat([0]));
+  g.up=g.d>=td});
+ G.sort(function(a,b){if(a.up!==b.up)return a.up?-1:1;return a.up?String(a.d).localeCompare(String(b.d)):String(b.d).localeCompare(String(a.d))});
+ return G}
+function ycCuSt(g){
+ let hc='';g.os.some(function(o){try{const h=rtYcHas(o);if(h){hc=h;return true}}catch(e){}return false});
+ if(hc)return {yc:hc,t:'🚐 '+(hc==='?'?'용차내역':ycShort(hc)+' 용차내역')+'에 있음',c:hc==='?'?'#767678':(YC_COLOR[hc]||'#767678')};
+ const a=ASSIGN[g.main.i];
+ if(a==='x')return {t:'동선에서 뺌',c:'#8e8e93'};
+ if(a==='jn')return {t:'직납',c:'#b45309'};
+ if(a&&a!=='_'&&RID[a])return {t:msbRL(a),c:RID[a].cl||'#767678'};
+ return {t:'미배차',c:'#a1a1aa'}}
+function ycCuItems(g){const m={};g.os.forEach(function(o){(o.items||[]).forEach(function(it){if(!it||it.x||feeIt(it,o.d)||partIt(it,o.d))return;const p=String(it.p||'').trim();if(p)m[p]=(m[p]||0)+(+it.q||0)})});
+ return Object.keys(m).map(function(p){return {p:p,q:m[p]}}).sort(function(a,b){return b.q-a.q})}
+/* 이 거래처를 부른 지난 용차 줄 — 그때 전표 물량(1톤 몇 대분)도 같이 */
+function ycCuPast(g){
+ const ks={};g.os.forEach(function(o){const k1=nmSame(o.n);if(k1)ks[k1]=1;ks['@'+ycCuNorm(o.n)]=1});
+ const own={};g.os.forEach(function(o){own[o.key]=1});
+ const raw=[],sigN={};
+ YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(x){
+  if(!x||!x.n||x.link)return;
+  const k1=nmSame(x.n);if(!((k1&&ks[k1])||ks['@'+ycCuNorm(x.n)]))return;
+  let os=[];try{os=(ycbOs(x).os||[]).filter(function(z){return z&&ycbDayN(z.d,x.ad||x.d)<=3})}catch(e){}
+  if(os.some(function(z){return own[z.key]}))return;   /* 이 덩이를 담은 줄 — 지난 용차가 아니다 */
+  const sig=os.map(function(z){return z.key}).sort().join('|');if(sig)sigN[sig]=(sigN[sig]||0)+1;
+  raw.push({d:String(x.d||''),co:c,n:String(x.n||''),reg:String(x.reg||''),tk:String(x.tk||''),fee:+x.fee||0,cb:x.co==='착불',est:!!x.est,sig:sig,
+   L:os.reduce(function(s,z){return s+ycCuLd(z)},0)})})});
+ /* 한 전표를 여러 대로 나눠 실은 줄(6대 중 1 …)은 그때 물량이 한 대 몫이 아니다 — 대수(nc)를 같이 · 똑같은 줄은 한 줄로 ×N */
+ const out=[],at={};
+ raw.forEach(function(x){x.nc=x.sig?(sigN[x.sig]||1):1;
+  const k=[x.d,x.co,x.reg,x.tk,x.fee,x.cb?1:0,x.sig].join('§');if(at[k]){at[k].k++;return}x.k=1;at[k]=x;out.push(x)});
+ out.sort(function(a,b){return a.d<b.d?1:(a.d>b.d?-1:0)});
+ return out}
+/* «5톤 초장축으로» «다마스로» — 끝 글자 받침 따라 */
+function ycCuRo(s){s=String(s||'');for(let i=s.length-1;i>=0;i--){const c=s.charCodeAt(i);if(c>=0xAC00&&c<=0xD7A3){const j=(c-0xAC00)%28;return s+((j===0||j===8)?'로':'으로')}}return s+'로'}
+function ycCuCap(t){const x=YC_TRUCK.filter(function(y){return y.t===t})[0];return x?(+x.c||0):0}
+function ycCuRegOk(a,b){const x=ycRegKey(a),y=ycRegKey(b);return !x||!y||x===y||x.indexOf(y)>=0||y.indexOf(x)>=0}
+function ycCuFeeFor(g,P,tk){
+ const s=P.filter(function(x){return x.tk===tk&&x.fee>0&&!x.cb&&ycCuRegOk(x.reg,g.reg)})[0];
+ if(s)return {v:s.fee,how:'이 거래처 '+md(s.d)+' '+ycShort(s.co)+' '+ycTkNm(tk)+' 실지급',est:0};
+ const f=ycFee(g.reg||null,tk);return {v:f.v,how:'운임 장부 '+f.how+(f.n?' '+f.n+'건':''),est:f.how==='실적'?0:1}}
+function ycCuRec(g,P){
+ const memo=g.os.map(function(o){return String(o.memo||'')}).join(' / ');
+ const fit=function(t){return ycCuCap(t)+0.05>=g.L};
+ let tk='',how='';g.cases=null;
+ /* ① 적요에 적힌 차 */
+ if(YCC_TKRE.test(memo)){const t=ycbTruckOf(memo,g.L,g.jgL);if(t){tk=t.t;how='적요에 적힌 차 — '+t.nm}}
+ /* ② 이 거래처를 같은 지역으로 부른 차 — 그때 물량이 이번과 비슷(±40%)하고 이번 짐이 들어가는 차 (여러 대로 나눈 줄은 빼고) */
+ if(!tk&&g.L>0){
+  const c=P.filter(function(x){return x.tk&&x.fee>0&&!x.cb&&x.nc===1&&x.L>0&&ycCuRegOk(x.reg,g.reg)&&Math.abs(x.L-g.L)/Math.max(x.L,g.L)<=0.4&&fit(x.tk)})[0];
+  if(c){tk=c.tk;how='이 거래처를 '+md(c.d)+' '+ycShort(c.co)+' '+ycCuRo(ycTkNm(c.tk))+' 부름 — 그때 1톤 '+c.L.toFixed(2)+'대분, 이번 '+g.L.toFixed(2)+'대분과 비슷'}}
+ /* ③ 신부장님 기준 계산 — 차만 여기서 고르고 운임은 아래 ycCuFeeFor(이 거래처 그 차 실지급 → 운임 장부)
+    «비슷한 짐을 부른 과거 기록»은 차를 고르는 데 쓰지 않는다: 부품 몇 개가 큰 합짐에 끼어 간 기록이 5톤·합바차를 추천했다(시험 12/29 흑로대 2개 → 합바 1.5m) */
+ if(!tk){const PL=ycPlan(Math.max(g.L||0,0.05),g.reg||null,g.jgL),f0=PL.plan&&PL.plan[0];if(f0){tk=f0.tk.t;how='이번 짐 1톤 '+(g.L||0).toFixed(2)+'대분 → 신부장님 기준'+((PL.plan.length>1||f0.q>1)?' '+PL.txt:'')+(P.length?' (이 거래처 지난 용차는 지역이나 짐 양이 달라 차는 기준대로)':'')}}
+ if(!tk){tk='1';how='기본'}
+ /* 이 거래처를 부른 기록이 없으면 — 같은 품목·비슷한 개수를 부른 과거 기록을 참고로 보여 준다 */
+ if(!P.length){const its=ycCuItems(g).slice(0,3).map(function(x){return {nm:String(x.p).split(/[\s(\/]/)[0],q:x.q}}).filter(function(x){return x.nm.length>=2&&x.q>0});
+  g.cases=its.length?ycPastCases(its).filter(function(x){return !(x.d===g.d&&nmSame(x.n)===g.nk)}):[]}
+ const F=ycCuFeeFor(g,P,tk);
+ return {tk:tk,how:how,fee:F.v,fhow:F.how,est:F.est}}
+function ycCuPick(k){const g=(window._YCCGS||[])[+k];if(!g)return;YCCK=g.key;YCCT='';YCCF=null;ycCuDraw()}
+function ycCuSetT(v){YCCT=String(v||'');YCCF=null;ycCuDraw()}
+function ycCuSetF(v){const n=+String(v||'').replace(/[^0-9]/g,'');YCCF=n>0?n:0;ycCuDraw()}
+function ycCuDraw(){
+ const el=document.getElementById('yccout');if(!el)return;
+ const q=String(YCCQ||'').trim();
+ if(!q){el.innerHTML='<div class="ycsub nvhint">예: <b>동양테크</b> → 그 거래처 전표(앞으로 나갈 것부터) · 이 거래처를 전에 부른 용차 · 추천 차와 운임 → <b>🚐 명진·나눔·대현</b>으로 보내기</div>';return}
+ const G=ycCuGroups(q);window._YCCGS=G;
+ if(!G.length){el.innerHTML='<div class="ycsub nvhint" style="color:#c9761a">'+(ycCuNorm(q).length<2?'두 글자 넘게 쳐 주세요.':'«'+ycEsc(q)+'» 이(가) 들어간 거래처 전표가 '+md(ycbAddD(mnToday(),-10))+' 부터 앞으로 사이에 없습니다.')+'</div>';return}
+ let gi=-1;G.forEach(function(x,i){if(gi<0&&x.key===YCCK)gi=i});
+ if(gi<0||gi>=12){gi=0;YCCK=G[0].key;YCCT='';YCCF=null}
+ const td=mnToday();
+ let h='<div class="yccl">';
+ G.slice(0,12).forEach(function(x,i){const st=ycCuSt(x),its=ycCuItems(x);
+  const sj=x.os.some(isSJ),kw=x.os.some(function(o){return !sjAll(o)});
+  h+='<button type="button" class="ycci'+(i===gi?' on':'')+(x.up?'':' past')+'" onclick="ycCuPick('+i+')">'
+   +'<span class="d">'+md(x.d)+' ('+ycCuDow(x.d)+')'+(x.d===td?' 오늘':'')+'</span>'
+   +'<span class="n">'+ycEsc(x.main.n)+(x.os.length>1?' <small>전표 '+x.os.length+'장</small>':'')+(sj?' <em class="t">'+(kw?'광일+삼정':'삼정')+'</em>':'')+'</span>'
+   +'<span class="q">'+ycEsc(its.map(function(t){return String(t.p).split(/[(\/]/)[0].trim()+' '+t.q}).join(' · '))+'</span>'
+   +'<span class="l">1톤 '+x.L.toFixed(2)+'대분</span>'
+   +'<span class="s" style="--sc:'+st.c+'">'+ycEsc(st.t)+'</span></button>'});
+ h+='</div>';
+ if(G.length>12)h+='<div class="ycsub nvhint">'+G.length+'덩이 가운데 가까운 12개만 보입니다 — 이름을 더 쳐 주세요.</div>';
+ h+=ycCuPanel(G[gi]);
+ el.innerHTML=h}
+function ycCuPanel(g){
+ const R0=ycbRowOf(g.main);g.reg=R0.reg||'';
+ const P=ycCuPast(g),rec=ycCuRec(g,P);
+ const tk=YCCT||rec.tk;
+ const F=(tk===rec.tk)?{v:rec.fee,how:rec.fhow,est:rec.est}:ycCuFeeFor(g,P,tk);
+ const fee=YCCF!=null?YCCF:F.v;
+ const st=ycCuSt(g),its=ycCuItems(g),len=ycLen(g.L);
+ const memo=g.os.map(function(o){return String(o.memo||'').trim()}).filter(Boolean).join(' / ');
+ window._YCCR={g:g,tk:tk,fee:fee,est:YCCF!=null?0:F.est,hw:(YCCT&&YCCT!==rec.tk?'계산기에서 고른 차':rec.how)+' · '+(YCCF!=null?'운임 직접 넣음':F.how)};
+ let h='<div class="ycout yccp">';
+ h+='<div class="yccph"><b>'+md(g.d)+' ('+ycCuDow(g.d)+')</b> '+ycEsc(g.main.n)+(g.os.length>1?' <small>외 전표 '+(g.os.length-1)+'장</small>':'')+'<span class="s" style="--sc:'+st.c+'">'+ycEsc(st.t)+'</span></div>';
+ h+='<div class="ycsub">📍 '+(g.reg?'<b>'+ycEsc(g.reg)+'</b>':'<b style="color:#d32f2f">지역 모름</b>')+' · 의자 환산 약 <b>'+Math.round(g.L*capBase(g.d))+'개</b> · <b>1톤 '+g.L.toFixed(2)+'대분</b> · 짐칸 <b>'+len.toFixed(2)+'m</b></div>';
+ if(memo)h+='<div class="ycsub yccmm">📝 '+ycEsc(memo.slice(0,200))+'</div>';
+ if(its.length)h+='<div class="yccits">'+its.map(function(t){return '<i>'+ycEsc(t.p)+'<b>'+t.q+'</b></i>'}).join('')+'</div>';
+ h+=ycRuler(len);
+ h+='<div class="yccrec"><div class="l">추천</div><div class="ycbig">'+ycEsc(ycTkNm(tk))+'<span class="f">'+won(fee)+'원</span></div>'
+  +'<div class="ycsub">'+ycEsc(YCCT&&YCCT!==rec.tk?'직접 고른 차 (추천은 '+ycTkNm(rec.tk)+' — '+rec.how+')':rec.how)+'</div>'
+  +'<div class="ycsub">운임: '+ycEsc(YCCF!=null?'직접 넣음':F.how)+' · 부가세 별도 (포함 '+won(Math.round(fee*1.1))+'원)'+((YCCF==null&&F.est)?' · <b style="color:#b45309">추정</b>':'')+'</div></div>';
+ h+='<div class="ycrow yccsel"><label>차종</label><select onchange="ycCuSetT(this.value)">'+YC_TRUCK.map(function(x){return '<option value="'+x.t+'"'+(x.t===tk?' selected':'')+'>'+ycEsc(x.nm)+'</option>'}).join('')+'</select>'
+  +'<label>운임</label><input inputmode="numeric" value="'+won(fee)+'" onchange="ycCuSetF(this.value)" title="원 · 부가세 별도"></div>';
+ if(st.yc){
+  h+='<div class="yccin">🚐 이미 <b>'+ycEsc(st.yc==='?'?'용차':st.yc)+'</b> 용차내역에 있어요'+(st.yc!=='?'&&YC_CO.indexOf(st.yc)>=0?' <button type="button" class="btn nvb" style="--c:'+(YC_COLOR[st.yc]||'#767678')+'" onclick="ycCuGo('+YC_CO.indexOf(st.yc)+')">🚚 용차내역서에서 보기</button>':'')+' <span class="ycsub">업체를 바꾸려면 내역서 그 줄 ⋯ → ⇄</span></div>';
+ }else{
+  h+='<div class="yccsend">'+YCC_CO.map(function(c,i){return '<button type="button" class="yccsb" style="--c:'+(YC_COLOR[c]||'#555')+'" onclick="ycCuSend('+i+')">🚐 '+c+'</button>'}).join('')
+   +'<span class="ycsub">누르면 그 업체 용차내역에 담기고, 이 전표'+(g.os.length>1?'들은':'는')+' 동선에서 빠집니다</span></div>';
+ }
+ if(P.length){const nTot=P.reduce(function(s,x){return s+(x.k||1)},0);
+  h+='<div class="ycsub yccsh">📜 이 거래처를 부른 용차 '+nTot+'대'+(P.length>8?' — 최근 8줄만':'')+'</div><table class="yctb yccpt"><tr><th>날짜</th><th>업체</th><th>지역</th><th>차종</th><th style="text-align:right">운임</th><th style="text-align:right">그때 물량</th></tr>';
+  P.slice(0,8).forEach(function(x){h+='<tr><td>'+ycEsc(x.d.slice(2).replace(/-/g,'.'))+'</td><td><b style="color:'+(YC_COLOR[x.co]||'#333338')+'">'+ycEsc(ycShort(x.co))+'</b></td><td>'+ycEsc(x.reg)+'</td><td>'+ycEsc(ycTkNm(x.tk))+(x.k>1?' <b style="color:#767678">×'+x.k+'</b>':'')+'</td>'
+   +'<td style="text-align:right"><b>'+(x.fee?won(x.fee):'—')+'</b>'+(x.cb?' <span style="color:#c9761a">착불</span>':'')+(x.est?' <span style="color:#b45309">추정</span>':'')+'</td><td style="text-align:right">'+(x.L>0?'1톤 '+x.L.toFixed(2)+'대분'+(x.nc>1?' <span style="color:#767678">('+x.nc+'대로 나눔)</span>':''):'—')+'</td></tr>'});
+  h+='</table>';
+ }else h+='<div class="ycsub yccsh" style="color:#767678">📜 이 거래처를 용차로 부른 기록은 내역서에 없습니다'+(g.cases&&g.cases.length?' — 아래는 비슷한 짐을 부른 과거 기록입니다':'')+'</div>';
+ const cs=(g.cases||[]).filter(function(x){return x.dist<=2}).slice(0,5);
+ if(cs.length){h+='<div class="ycsub yccsh">📜 비슷한 짐을 부른 과거 기록 '+cs.length+'건</div><table class="yctb yccpt">';
+  cs.forEach(function(x){h+='<tr><td>'+ycEsc(x.d.slice(2).replace(/-/g,'.'))+'</td><td>'+ycEsc(String(x.n).slice(0,16))+'</td><td style="color:#767678">'+ycEsc(x.parts)+(x.extra>0?' <span style="color:#c9761a">+다른 짐 '+x.extra+'개</span>':'')+'</td><td><b>'+ycEsc(ycTkNm(x.tk))+'</b></td><td style="text-align:right"><b>'+won(x.fee)+'</b></td></tr>'});
+  h+='</table>'}
+ return h+'</div>'}
+function ycCuGo(i){const co=YC_CO[+i];if(!co)return;const R=window._YCCR;
+ if(R&&R.g&&R.g.d){YCD=R.g.d;try{localStorage.setItem(KEY+'_ycd',YCD)}catch(e){}}
+ TAB=7;save();ycbSetCoTab(co);window.scrollTo(0,0)}
+function ycCuSend(i){
+ const co=YCC_CO[+i],R=window._YCCR;if(!co||!R||!R.g)return;
+ const g=R.g,main=g.main;if(!main||!ORDERS[main.i])return;
+ ycbFix();
+ if(g.os.some(function(o){try{return !!rtYcHas(o)}catch(e){return false}})){toast('이미 용차내역에 있어요 — 내역서에서 확인해 주세요');ycCuDraw();return}
+ ycbBackup();
+ const r=ycbRowOf(main);r.d=main.d;r.ad=main.d;
+ const t=YC_TRUCK.filter(function(x){return x.t===R.tk})[0];if(t){r.tk=t.t;r.tnm=t.nm}
+ r.fee=Math.max(0,Math.round(+R.fee||0));r.est=R.est?1:0;r.hw=String(R.hw||'').slice(0,120);
+ YCB[co]=(YCB[co]||[]).concat([r]);ASGV['yb:'+co]=Date.now();
+ const prev=g.os.map(function(o){return {i:o.i,a:ASSIGN[o.i],s:ST[o.i],n:o.n,l:LEARN[o.n]}});
+ g.os.forEach(function(o){setAsg(o.i,'x');setSt(o.i,null)});
+ last={ycc:{rows:prev,yc:{co:co,x:r}}};
+ save();render();
+ toast('🚐 '+co+' 용차내역에 담았습니다 — '+md(main.d)+' '+String(main.n).slice(0,14)+' · '+(r.tnm||'')+' '+won(r.fee)+'원')}
+function ycCuUndo(L){
+ try{if(L&&L.yc)rtYcUndo(L.yc)}catch(e){}
+ ((L&&L.rows)||[]).forEach(function(p){setAsg(p.i,p.a);setSt(p.i,p.s||null);if(p.l)LEARN[p.n]=p.l;else delete LEARN[p.n]});
+ last=null;hideT();save();render()}
 function ycPick(load,minL){   /* minL = 가장 긴 장의자(m) — 짐칸이 그보다 짧은 차는 건너뜀 (2026-12-11) */
  for(let i=0;i<YC_SOLO.length;i++)if(load<=YC_SOLO[i].c+0.02&&!((+minL||0)>YC_SOLO[i].L))return YC_SOLO[i];
  return YC_SOLO[YC_SOLO.length-1];
@@ -9394,7 +9803,7 @@ function msN(v,f){v=+v||0;return v?(f?v.toFixed(f):String(v)):'-'}
 function tabMs(){
  const ms=msMonths();if(!MSV||ms.indexOf(MSV)<0)MSV=ms.length?ms[ms.length-1]:msToday().slice(0,7);
  const D=msCalc(MSV),days=Object.keys(D).sort(),td=msToday();
- let h='<div class="ycwrap">';
+ let h='<div class="ycwrap nvp nvms">';
  h+='<div class="hd2">📊 월별 현황 <span style="font-weight:600;color:#9696a0;font-size:11.5px">날짜별 광일·삼정 명세서 건수·부피·매출 · 우리 차 운행 · 용차</span></div>';
  h+='<div class="msbar"><select onchange="msSet(this.value)">'+ms.map(function(m){return '<option value="'+m+'"'+(m===MSV?' selected':'')+'>'+m.slice(0,4)+'년 '+(+m.slice(5))+'월</option>'}).join('')+'</select>'
   +'<span style="font-size:11.5px;color:#9696a0">광일·삼정 매출은 자동으로 받아 오는 명세서의 공급가액으로 셉니다</span></div>';
@@ -9436,9 +9845,9 @@ function tabMs(){
   +'<td class="bk">'+av(A.sn)+'</td><td'+(A.c?msTip(A.sv/A.c):'')+'>'+(A.c?msDae(A.sv/A.c):'-')+'</td><td class="ws">'+(A.c&&A.sa?msMan(A.sa/A.c):'-')+'</td>'
   +'<td class="bk">'+av(A.tr1)+'</td><td>'+av(A.trH)+'</td><td>'+av(A.tr35)+'</td><td class="bk"></td><td>'+av(A.yc)+'</td><td>'+(A.c?msDae(A.ycv/A.c):'-')+'</td><td></td><td class="ck">'+(A.c?msFit((A.kv+A.sv)/A.c,A.tr1/A.c,A.trH/A.c,A.tr35/A.c,A.ycv/A.c,'',A.cH/A.c):'')+'</td></tr>';
  h+='</table></div>';
- h+='<div class="ycnote" style="margin-top:10px">건수 = 같은 날 같은 거래처 한 건 · <b>짐 = 그날 물량이 1톤 트럭 몇 대분인지</b> (1대 = 의자 60개 — 배차와 같은 셈, 그날 기준 · 삼정 가구는 의자로 환산한 배차 어림·삼정이 고쳐 준 개수 그대로 · 칸에 마우스를 대면 의자 개수) · 매출은 만원 단위 · 삼정 짐에서 광일체어 앞 자재는 뺌<br>'
+ h+=nvNtO('ms','📖 <b>표 읽는 법</b> — 짐 = 그날 물량이 1톤 트럭 몇 대분인지(의자 60개 = 1대) · 우리 차 운행 = 나간 횟수 · 검증 = 짐과 나간 차 견주기')+'건수 = 같은 날 같은 거래처 한 건 · <b>짐 = 그날 물량이 1톤 트럭 몇 대분인지</b> (1대 = 의자 60개 — 배차와 같은 셈, 그날 기준 · 삼정 가구는 의자로 환산한 배차 어림·삼정이 고쳐 준 개수 그대로 · 칸에 마우스를 대면 의자 개수) · 매출은 만원 단위 · 삼정 짐에서 광일체어 앞 자재는 뺌<br>'
   +'<b>우리 차 운행</b> = 나간 횟수 (2차로 한 번 더 돌면 2회 — 배차표의 회차 나누기 기준, 빨간 숫자 = 2차 돈 차가 있음) · 차종은 기사 차종표대로 — <b>1톤 호로</b> = 호로차(안정수·장세훈), <b>3.5톤</b> = 배진성 (의자 80개 = 1.33대)<br>'
-  +'<b>용차</b> = 용차내역서 기준. 착불이든 선불이든 차 한 대는 한 대로 셈(같은 차로 묶인 줄은 한 대). <b>짐칸</b> = 부른 차가 실을 수 있는 양을 1톤 몇 대분으로 (다마스 0.28 · 라보 0.45 · 1톤 1 · 1.4톤 1.35 · 2.5톤 1.75 · 3.5톤 2.15 · 5톤 3.2 · 합바는 실적 기준으로 합바 3m ≈ 0.4대) — 짐과 바로 비교. 운임은 우리가 내는 금액이라 착불은 뺌<br><b>검증</b> = 그날 <b>짐(광일+삼정)</b> / <b>나간 차 합</b>(우리 1톤·1톤 호로 1회 = 1대 · 3.5톤 1회 = 1.33대 · 용차 짐칸) — 차가 짐보다 크면 <b style="color:#1f8a4c">✓ 여유</b>, 1대 안쪽으로 모자라면 <b style="color:#b7791f">빠듯</b>, 그보다 모자라면 <b style="color:#d64541">넘침</b> · 오늘 이후(예정)는 차 배정 전이라 짐만 · 합계 줄 검증은 오늘까지 · 마우스를 대면 계산 내역 · 하루 평균은 오늘까지 명세서 20건 이상인 날만</div>';
+  +'<b>용차</b> = 용차내역서 기준. 착불이든 선불이든 차 한 대는 한 대로 셈(같은 차로 묶인 줄은 한 대). <b>짐칸</b> = 부른 차가 실을 수 있는 양을 1톤 몇 대분으로 (다마스 0.28 · 라보 0.45 · 1톤 1 · 1.4톤 1.35 · 2.5톤 1.75 · 3.5톤 2.15 · 5톤 3.2 · 합바는 실적 기준으로 합바 3m ≈ 0.4대) — 짐과 바로 비교. 운임은 우리가 내는 금액이라 착불은 뺌<br><b>검증</b> = 그날 <b>짐(광일+삼정)</b> / <b>나간 차 합</b>(우리 1톤·1톤 호로 1회 = 1대 · 3.5톤 1회 = 1.33대 · 용차 짐칸) — 차가 짐보다 크면 <b style="color:#1f8a4c">✓ 여유</b>, 1대 안쪽으로 모자라면 <b style="color:#b7791f">빠듯</b>, 그보다 모자라면 <b style="color:#d64541">넘침</b> · 오늘 이후(예정)는 차 배정 전이라 짐만 · 합계 줄 검증은 오늘까지 · 마우스를 대면 계산 내역 · 하루 평균은 오늘까지 명세서 20건 이상인 날만'+nvNtC();
  h+='</div>';
  return h}
 function msSjUp(f){if(!f)return;
@@ -11361,30 +11770,30 @@ async function msbByDate(force,onlyNew,coversOnly,pc){
 }
 function tabMsb(){
  let h='<div class="hd2">📄 명세서 묶기 <span style="font-weight:600;color:#9696a0;font-size:11.5px">sERP 거래명세표 PDF → 동선·기사 찍고 동선별로 다시 묶기</span></div>';
- h+='<div class="ycnote"><b>날짜를 고르고 「📥 자동실행컴에서 묶기」·「💻 이 PC에서 묶기」</b>를 누르면 그 컴의 sERP 일별영업현황에 들어가 그날 거래명세표를 <b>그 자리에서 새로 뽑아</b>(2~5분) 가져와 묶습니다. 평일 <b>14:25</b> 에 광일·삼정 명세서를 새로 받고 <b>14:29</b> 에 다음 영업일 것이 저절로 뽑힌 뒤 이 PC 가 <b>저절로 묶어</b> PDF 를 내려받습니다(12/1~ · 금요일은 토·일 도착분까지) · <b>삼정(이카운트) 거래명세서도</b> 그때 자동실행컴이 이카운트에서 뽑아 와 <b>삼정 먼저 → 광일</b> 차례로 저절로 묶습니다(12/3~ · 따로 뽑을 땐 <b>「📥 삼정 자동 뽑기」</b>)(일별영업현황 → 거래명세표 → 미발행·개별발행·통합발행을 모아 PDF, 수집이 돌고 있으면 끝난 뒤) — 원본은 공유폴더 <b>\\\\Kic-server2\\새공유문서\\거래명세표PDF\\&lt;날짜&gt;.pdf</b>. <b>16:20</b> 에는 14:35 뒤 들어온 전표만 다시 뽑아 같은 곳 <b>&lt;날짜&gt;_추가.pdf</b> (새 장 목록·빼야 할 옛 장은 <b>&lt;날짜&gt;_추가.txt</b>) — «➕ 광일 추가분만 도장찍기» 로 올리세요. 직납 전표는 맨 앞에 <b>직납 묶음</b>으로 따로 모입니다(도장은 원래 동선). sERP 에서 직접 받은 PDF 는 <b>「📄 광일 파일 도장찍기」</b>(전부) · <b>「➕ 광일 추가분만 도장찍기」</b> · 삼정(이카운트) 거래명세서 PDF 는 <b>「📄 삼정 파일 도장찍기」</b>(전표 주소로 동선을 잡고 직납은 보고서 바로 뒤, 삼정을 먼저 올린 뒤 광일을 묶으면 합친 적재로 찍힙니다). 장마다 그날 배차와 맞춰 <b>공급자 보관용 오른쪽 위에 동선(동선 색)·기사 이름</b>을 찍고 <b>1동선부터 차례로</b> 다시 묶어 내려줍니다(동선마다 표지 한 장). '
+ h+=nvNtO('msb','날짜를 고르고 <b>「📥 자동실행컴에서 묶기」</b> — 평일 <b>14:29</b> 에 다음 영업일 것이 저절로 묶입니다 · <b>배차를 다 마친 뒤</b> 올려야 동선·기사가 다 채워집니다')+'<b>날짜를 고르고 「📥 자동실행컴에서 묶기」·「💻 이 PC에서 묶기」</b>를 누르면 그 컴의 sERP 일별영업현황에 들어가 그날 거래명세표를 <b>그 자리에서 새로 뽑아</b>(2~5분) 가져와 묶습니다. 평일 <b>14:25</b> 에 광일·삼정 명세서를 새로 받고 <b>14:29</b> 에 다음 영업일 것이 저절로 뽑힌 뒤 이 PC 가 <b>저절로 묶어</b> PDF 를 내려받습니다(12/1~ · 금요일은 토·일 도착분까지) · <b>삼정(이카운트) 거래명세서도</b> 그때 자동실행컴이 이카운트에서 뽑아 와 <b>삼정 먼저 → 광일</b> 차례로 저절로 묶습니다(12/3~ · 따로 뽑을 땐 <b>「📥 삼정 자동 뽑기」</b>)(일별영업현황 → 거래명세표 → 미발행·개별발행·통합발행을 모아 PDF, 수집이 돌고 있으면 끝난 뒤) — 원본은 공유폴더 <b>\\\\Kic-server2\\새공유문서\\거래명세표PDF\\&lt;날짜&gt;.pdf</b>. <b>16:20</b> 에는 14:35 뒤 들어온 전표만 다시 뽑아 같은 곳 <b>&lt;날짜&gt;_추가.pdf</b> (새 장 목록·빼야 할 옛 장은 <b>&lt;날짜&gt;_추가.txt</b>) — «➕ 광일 추가분만 도장찍기» 로 올리세요. 직납 전표는 맨 앞에 <b>직납 묶음</b>으로 따로 모입니다(도장은 원래 동선). sERP 에서 직접 받은 PDF 는 <b>「📄 광일 파일 도장찍기」</b>(전부) · <b>「➕ 광일 추가분만 도장찍기」</b> · 삼정(이카운트) 거래명세서 PDF 는 <b>「📄 삼정 파일 도장찍기」</b>(전표 주소로 동선을 잡고 직납은 보고서 바로 뒤, 삼정을 먼저 올린 뒤 광일을 묶으면 합친 적재로 찍힙니다). 장마다 그날 배차와 맞춰 <b>공급자 보관용 오른쪽 위에 동선(동선 색)·기사 이름</b>을 찍고 <b>1동선부터 차례로</b> 다시 묶어 내려줍니다(동선마다 표지 한 장). '
   +'적요에 <b>택배·용차·상차·화물·퀵·맞교환·회수후차감</b>이 있는 장은 빼고(맨 뒤에 목록 — «차감» 없이 «회수» 만 적힌 장과 «납품» 이 같이 적힌 회수는 찍습니다), <b>찾으러옴·차량입고</b>는 따로 모읍니다. 적요에 <b>전표o</b>(전표ㅇ·전표0)가 있으면 무조건 찍고, <b>전표x</b> 면 안 찍습니다. 왼쪽 위 도장: <b>선입금</b> = 전미수잔액이 마이너스 · <b>ERP수시</b> = ERP수시 거래처(주소 끝 # 표시) · 적요에 <b>기사님 바로 전화·도착 전 연락·기사님 정보</b> 같은 부탁이 있으면 빨간 동그라미 <b>«기사님 전화»·«기사님 정보»</b>(공급자용에만). 공급받는자 보관용에는 적요와 동선 색 칸만 찍힙니다(동선·기사 글자와 선입금·ERP수시 도장은 공급자용에만). '
   +'적요에 <b>25일출고</b>·<b>11/27출고</b> 처럼 전표일자보다 뒤 날짜를 적으면 배차도 묶음도 <b>그 출고일</b> 것으로 갑니다(세금계산서를 먼저 끊은 건). '
   +'거래처 주소 칸에 <b>배송…</b> 이 적혀 있으면 그 글을 왼쪽 위에 노란 칠로 찍습니다(직납·찾으러옴이거나 적요에 갈 곳이 적혀 있으면 안 찍음). '
-  +'<b>배차를 다 마친 뒤</b> 올려야 동선·기사가 다 채워집니다.</div>';
+  +'<b>배차를 다 마친 뒤</b> 올려야 동선·기사가 다 채워집니다.'+nvNtC();
  const md0=MSBD||mnNextBiz();
  /* 이 날짜를 마지막으로 묶은 때 — 추가분이 «언제 뒤» 인지 보이게 (2026-11-02 사장님 «몇시에 올리는건지 알꺼아냐») */
  if(!MSB.doneAt||Date.now()-MSB.doneAt>30000){MSB.doneAt=Date.now();msbDoneAll().then(function(a){MSB.doneAll=a;const e=document.getElementById('msbdone');if(e)e.innerHTML=msbDoneTxt(md0)})}
- h+='<div style="margin:10px 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+ h+='<div class="nvrow" style="margin:10px 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
   +'<b>📅 날짜</b><input type="date" id="msbd" value="'+esc(md0)+'" onchange="msbSetD(this.value);sjmBtnUp(this.value);msbArrUp(this.value)" style="font-size:15px;padding:4px 6px">'
   +'<span id="msbarr" style="font-size:12.5px;color:#b45309;font-weight:800">'+msbArrTxt(md0)+'</span>'
-  +'<button class="btn" style="background:#2F7FE8;color:#fff" onclick="msbByDate(1)" title="자동실행컴 sERP 일별영업현황에서 그 자리에서 새로 뽑아 묶습니다 — 원장팩스 대기가 켜져 있어야 합니다">📥 자동실행컴에서 묶기</button>'
-  +'<button class="btn" style="background:#7c5cd6;color:#fff" onclick="msbMine()" title="이 PC의 sERP로 뽑아 묶습니다 — 누른 뒤 바탕화면 「거래명세표뽑기(이PC)」를 누르면 날짜가 자동으로 잡힙니다 (2026-11-17)">💻 이 PC에서 묶기</button>'
-  +'<button class="btn" style="background:#b45309;color:#fff" onclick="msbSjByDate()" title="삼정 — 자동실행컴이 이카운트 «거래명세서인쇄» 에서 그날 삼정 거래명세서를 뽑아 와(1~2분) 동선·기사 도장을 찍어 묶습니다. 평일 14:29 자동 묶기 때는 저절로 됩니다 (2026-12-03)">📥 삼정 자동 뽑기</button>'
+  +'<button class="btn nvb pri" onclick="msbByDate(1)" title="자동실행컴 sERP 일별영업현황에서 그 자리에서 새로 뽑아 묶습니다 — 원장팩스 대기가 켜져 있어야 합니다">📥 자동실행컴에서 묶기</button>'
+  +'<button class="btn nvb" style="--c:#7c5cd6" onclick="msbMine()" title="이 PC의 sERP로 뽑아 묶습니다 — 누른 뒤 바탕화면 「거래명세표뽑기(이PC)」를 누르면 날짜가 자동으로 잡힙니다 (2026-11-17)">💻 이 PC에서 묶기</button>'
+  +'<button class="btn nvb" style="--c:#b45309" onclick="msbSjByDate()" title="삼정 — 자동실행컴이 이카운트 «거래명세서인쇄» 에서 그날 삼정 거래명세서를 뽑아 와(1~2분) 동선·기사 도장을 찍어 묶습니다. 평일 14:29 자동 묶기 때는 저절로 됩니다 (2026-12-03)">📥 삼정 자동 뽑기</button>'
   +'<span id="msbsjm">'+sjmBtn(md0)+'</span></div>';   /* 추가분만·보고서만·새로 뽑기 단추는 뺐다 (2026-11-10 사장님 «ERP에서 묶기만 빼고 없애») */
- h+='<div style="margin:6px 2px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#787883;font-size:12.5px">또는 직접 받은 PDF 파일로: <input type="file" id="msbf" accept="application/pdf,.pdf,.xls,.xlsx" multiple onchange="msbPick(this)" style="display:none"><input type="file" id="msbfsj" accept="application/pdf,.pdf" onchange="msbPickSJ(this)" style="display:none"><input type="file" id="msbfec" accept="application/pdf,.pdf" onchange="ecPick(this)" style="display:none">'
-  +'<button class="btn" style="background:#2F7FE8;color:#fff" onclick="msbPickOpen(0)" title="광일 — sERP 에서 직접 받은 거래명세표 PDF 를 골라 전부 도장 찍습니다. sERP 일별영업현황 엑셀도 같이 고르면(Ctrl+클릭) 전표 아래에 작성자가 찍힙니다">📄 광일 파일 도장찍기</button>'
-  +'<button class="btn" style="background:#b45309;color:#fff" onclick="msbPickSJOpen()" title="삼정 — 이카운트에서 PDF 로 저장한 거래명세서에 동선·기사 도장을 찍어 동선 차례로 묶습니다">📄 삼정 파일 도장찍기</button>'
-  +'<button class="btn" style="background:#7c3aed;color:#fff" onclick="ecPickOpen()" title="이카운트에서 PDF 로 저장한 거래명세서를 지금 광일 거래명세표 양식으로 다시 그리고, 도장찍기와 똑같이 동선·기사 도장을 찍어 동선 차례로 묶습니다 — 공급자가 광일이면 «광일 파일 도장찍기», 삼정이면 «삼정 파일 도장찍기» 와 같은 방법으로 동선을 맞춥니다">🔁 이카운트 → 광일 양식 도장찍기</button>'
-  +(window.ECO&&ECO.out?'<button class="btn" style="background:#7c3aed;color:#fff" onclick="ecDown()" title="방금 만든 광일 양식 묶음을 다시 내려받습니다">⬇ 광일 양식 — '+esc(ECO.name)+'</button>':'')
-  +'<button class="btn" style="background:#0f8a5f;color:#fff" onclick="msbPickOpen(1)" title="직접 받은 PDF 에서 지난 묶기에 없던 전표(새 것·바뀐 것)만 도장 찍습니다">➕ 광일 추가분만 도장찍기</button>'
-  +'<button class="btn" style="background:#676770;color:#fff" onclick="msbPickOpen(0,1)" title="직접 받은 PDF 로 보고 장 + 동선별 표지만">📑 광일 보고서만</button>'
+ h+='<div class="nvrow nvr2" style="margin:6px 2px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#787883;font-size:12.5px"><b class="nvl">또는 직접 받은 PDF 파일로</b> <input type="file" id="msbf" accept="application/pdf,.pdf,.xls,.xlsx" multiple onchange="msbPick(this)" style="display:none"><input type="file" id="msbfsj" accept="application/pdf,.pdf" onchange="msbPickSJ(this)" style="display:none"><input type="file" id="msbfec" accept="application/pdf,.pdf" onchange="ecPick(this)" style="display:none">'
+  +'<button class="btn nvb" style="--c:#2F7FE8" onclick="msbPickOpen(0)" title="광일 — sERP 에서 직접 받은 거래명세표 PDF 를 골라 전부 도장 찍습니다. sERP 일별영업현황 엑셀도 같이 고르면(Ctrl+클릭) 전표 아래에 작성자가 찍힙니다">📄 광일 파일 도장찍기</button>'
+  +'<button class="btn nvb" style="--c:#b45309" onclick="msbPickSJOpen()" title="삼정 — 이카운트에서 PDF 로 저장한 거래명세서에 동선·기사 도장을 찍어 동선 차례로 묶습니다">📄 삼정 파일 도장찍기</button>'
+  +'<button class="btn nvb" style="--c:#7c3aed" onclick="ecPickOpen()" title="이카운트에서 PDF 로 저장한 거래명세서를 지금 광일 거래명세표 양식으로 다시 그리고, 도장찍기와 똑같이 동선·기사 도장을 찍어 동선 차례로 묶습니다 — 공급자가 광일이면 «광일 파일 도장찍기», 삼정이면 «삼정 파일 도장찍기» 와 같은 방법으로 동선을 맞춥니다">🔁 이카운트 → 광일 양식 도장찍기</button>'
+  +(window.ECO&&ECO.out?'<button class="btn nvb" style="--c:#7c3aed" onclick="ecDown()" title="방금 만든 광일 양식 묶음을 다시 내려받습니다">⬇ 광일 양식 — '+esc(ECO.name)+'</button>':'')
+  +'<button class="btn nvb" style="--c:#0f8a5f" onclick="msbPickOpen(1)" title="직접 받은 PDF 에서 지난 묶기에 없던 전표(새 것·바뀐 것)만 도장 찍습니다">➕ 광일 추가분만 도장찍기</button>'
+  +'<button class="btn nvb" style="--c:#676770" onclick="msbPickOpen(0,1)" title="직접 받은 PDF 로 보고 장 + 동선별 표지만">📑 광일 보고서만</button>'
   +(MSB.out?'<button class="btn" onclick="msbDown()">⬇ 다시 내려받기 — '+esc(MSB.outName)+'</button>':'')+msbWrBadge()
-  +(MSBSJ.out&&MSBSJ.out!==MSB.out?'<button class="btn" style="background:#b45309;color:#fff" onclick="msbDownSJ()" title="방금 묶은 삼정 묶음을 내려받습니다">⬇ 삼정 묶음 — '+esc(MSBSJ.outName)+'</button>':'')
+  +(MSBSJ.out&&MSBSJ.out!==MSB.out?'<button class="btn nvb" style="--c:#b45309" onclick="msbDownSJ()" title="방금 묶은 삼정 묶음을 내려받습니다">⬇ 삼정 묶음 — '+esc(MSBSJ.outName)+'</button>':'')
   +'<span id="msbst" style="font-weight:700;color:#2F7FE8">'+esc(MSB.st)+'</span></div>'
   +'<div id="msbdone" style="margin:0 2px 10px;font-size:12.5px;color:#0f8a5f">'+msbDoneTxt(md0)+'</div>'
   +(MSBSJN||(MSBSJ.out&&MSBSJ.out!==MSB.out)?'<div id="msbsjn" style="margin:-4px 2px 10px;font-size:12.5px;color:#b45309;font-weight:700">'+esc(MSBSJN||('🪑 '+String(MSBSJ.txt||'')))+'</div>':'');
@@ -11399,7 +11808,7 @@ function tabMsb(){
     return (c9?'<b style="color:#1e4f9c">카다로그 전표 '+c9+'건</b> <i style="color:#9696a0">카다로그만 있는 전표 — 안 찍음</i>'+(o9.length?' · ':''):'')+o9.map(function(u){return esc(u.n)+' <i style="color:#9696a0">'+esc(u.why)+'</i>'}).join(' · ')})()+'</td></tr>';
   h+='</table>';
  }
- return h;
+ return '<div class="nvp nvmsb">'+h+'</div>';
 }
 
 /* ===== 💰 수금확인 (2026-10-28 사장님) =====
@@ -11585,10 +11994,10 @@ function tabMoney(){
  const L=mnList(D);
  const nPaid=L.filter(function(e){return e.paid}).length,nStop=L.filter(function(e){return e.stop}).length,nAuto=L.filter(function(e){return e.paid&&e.paid.auto}).length;
  let h='<div class="hd2">💰 수금확인 <span style="font-weight:600;color:#9696a0;font-size:11.5px">내일 나갈 것 가운데 돈 받고 실어야 할 곳 · 4시 상차 전에 확인</span></div>';
- h+='<div class="ycnote"><b>ERP수시</b> 거래처(주소 끝 # 과 같음)와 <b>주의사항</b>에 「입금확인·선입금·송금확인」이 적힌 곳을 모읍니다. 판매명세서가 저절로 들어올 때마다 늘어납니다. '
-  +'입금을 확인하면 <b>「입금 확인」</b>을 체크하세요 — 전 직원 화면에 바로 보이고, 명세서 묶음에서 체크 안 된 곳은 <b>「입금 전」</b> 도장이 찍힙니다. 매출·수금 자료에 <b>받을 돈이 다 들어온 것으로 잡힌 곳은 저절로 체크</b>됩니다(파란 <b style="color:#0b6bcb">자동</b>) — 아니면 체크를 끄세요. <b style="color:#c0392b">출고정지</b> 곳은 빨갛게. 기본은 거래처 이름순 — 표 머리(입금 확인·거래처·까닭·금액·동선)를 누르면 그 순서로 정렬됩니다.</div>';
- h+='<div style="margin:10px 2px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>📅 나가는 날</b><input type="date" value="'+D+'" onchange="mnSetD(this.value)" style="font-size:15px;padding:4px 6px">'
-  +'<span style="font-weight:700">'+L.length+'곳 · 입금 확인 '+nPaid+(nAuto?' <span style="color:#0b6bcb;font-weight:600">(자동 '+nAuto+')</span>':'')+' · 남음 <span style="color:#c0392b">'+(L.length-nPaid)+'</span>'+(nStop?' · 출고정지 <span style="color:#c0392b">'+nStop+'</span>':'')+'</span></div>';
+ h+=nvNtO('mn','<b>ERP수시</b>·주의사항(입금확인) 거래처를 모읍니다 · 입금을 확인하면 <b>「입금 확인」</b> 체크 · 받을 돈이 다 들어온 곳은 <b style="color:#0b6bcb">자동</b> 체크 · 표 머리를 누르면 정렬')+'<b>ERP수시</b> 거래처(주소 끝 # 과 같음)와 <b>주의사항</b>에 「입금확인·선입금·송금확인」이 적힌 곳을 모읍니다. 판매명세서가 저절로 들어올 때마다 늘어납니다. '
+  +'입금을 확인하면 <b>「입금 확인」</b>을 체크하세요 — 전 직원 화면에 바로 보이고, 명세서 묶음에서 체크 안 된 곳은 <b>「입금 전」</b> 도장이 찍힙니다. 매출·수금 자료에 <b>받을 돈이 다 들어온 것으로 잡힌 곳은 저절로 체크</b>됩니다(파란 <b style="color:#0b6bcb">자동</b>) — 아니면 체크를 끄세요. <b style="color:#c0392b">출고정지</b> 곳은 빨갛게. 기본은 거래처 이름순 — 표 머리(입금 확인·거래처·까닭·금액·동선)를 누르면 그 순서로 정렬됩니다.'+nvNtC();
+ h+='<div class="nvrow" style="margin:10px 2px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>📅 나가는 날</b><input type="date" value="'+D+'" onchange="mnSetD(this.value)" style="font-size:15px;padding:4px 6px">'
+  +'<span class="nvks"><span class="nvk">'+L.length+'곳</span><span class="nvk g">입금 확인 '+nPaid+(nAuto?' <i>(자동 '+nAuto+')</i>':'')+'</span><span class="nvk r">남음 '+(L.length-nPaid)+'</span>'+(nStop?'<span class="nvk r">출고정지 '+nStop+'</span>':'')+'</span></div>';
  if(mnAutoUrl()){const c=MNA[D];
   h+='<div style="margin:-4px 2px 9px;font-size:12px;color:#61616a">🔄 <b>자동 확인</b> — '
    +(!c?'매출·수금 자료를 받아 오는 중…'
@@ -11602,7 +12011,7 @@ function tabMoney(){
  const rts=[];L.forEach(function(e){const k=mnRtK(e)===999?'_':e.rid;if(rts.indexOf(k)<0)rts.push(k)});
  rts.sort(function(a,b){return (a==='_'?999:ROUTES.findIndex(function(r){return r.id===a}))-(b==='_'?999:ROUTES.findIndex(function(r){return r.id===b}))});
  const anyF=MNF.why||MNF.rt||MNF.amt||MNF.pd||MNF.q;
- h+='<div style="margin:0 2px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><b>🔎 거르기</b>'
+ h+='<div class="nvflt" style="margin:0 2px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><b>🔎 거르기</b>'
   +sel('why',[['','까닭 전체'],['stop','출고정지'],['erp','ERP수시'],['pay','주의사항(입금확인)']])
   +sel('amt',[['','금액 전체'],['100','100만 이상'],['50','50만~100만'],['0','50만 미만']])
   +sel('rt',[['','동선 전체']].concat(rts.map(function(k){return [k,k==='_'?'미배차':msbRL(k)]})))
@@ -11639,7 +12048,7 @@ function tabMoney(){
   +'<button class="btn" onclick="mnPasteSave()">바꾸기</button>'
   +'<table class="yctb" style="margin-top:8px"><tr><th>거래처</th><th>주의사항</th><th>작성자</th><th>적은 때</th></tr>'
   +(SJN.notes||[]).map(function(x){return '<tr><td>'+esc(x.n)+'</td><td>'+esc(x.note)+'</td><td>'+esc(x.who||'')+'</td><td>'+esc(x.at||'')+'</td></tr>'}).join('')+'</table></details>';
- return h}
+ return '<div class="nvp nvmn">'+h+'</div>'}
 
 /* ===== 운임지출결의서 (2026-10-21) =====
    사무실 엑셀 「운임지출결의서」 시트 그대로 — A4 가로 한 장에 두 건(왼쪽·오른쪽).
@@ -12157,13 +12566,15 @@ function tabYc(today){
  over.sort(function(a,b){return b.load-a.load});
  /* ② 직납 중 우리 차에 안 실리는 것 — 용차 우선 */
  const jn=today.filter(function(o){return ASSIGN[o.i]==='jn'&&(o.load||0)>0.5});
- let h='<div class="ycwrap">';
+ let h='<div class="ycwrap nvp nvyc">';
  h+='<div class="hd2">💰 용차 계산기 <span style="font-weight:600;color:#9696a0;font-size:11.5px">— 2024~2026 운임비 장부 1,538건 실지급액 기준 · 부가세 별도</span></div>';
- h+='<div class="ycnote"><b>검색 한 줄</b>로 물어보세요 — <b>부산 5톤초장축</b> 은 그 지역 운임, <b>무지개 30개</b> 는 물량·어떤 차, <b>부산 무지개 30개</b> 는 둘 다 나옵니다.<br>'
+ h+=nvNtO('yc','<b>거래처</b>를 치면 그 전표를 <b>지난 용차 기록</b>으로 셈해 명진·나눔·대현으로 보내고, <b>검색 한 줄</b>은 운임·물량을 알려 줍니다 · 의자 60개 = 1톤 1대(신부장님 기준)')+'<b>검색 한 줄</b>로 물어보세요 — <b>부산 5톤초장축</b> 은 그 지역 운임, <b>무지개 30개</b> 는 물량·어떤 차, <b>부산 무지개 30개</b> 는 둘 다 나옵니다.<br>'
   +'용차 계산의 의자 적재 기준은 <b>신부장님 기준 그대로</b>(의자 60개 = 1톤 1대 · 3.5톤 대형은 1톤의 1.2배)입니다. 우리 차 배차는 11/27 전표부터 <b>의자 종류와 상관없이 '+capBase()+'개 = 한 차</b>로 셉니다.<br>'
    +'<b>장의자</b>는 의자 한 개로 세지 않고 <b>짐칸 길이</b>로 셉니다 — 3인(1.8m) 1개 = 짐칸 0.2m (폭 2.3m 짐칸에 가로로 3단 · 12/11 유성가구 누비장의자 33개 = 5톤초장축). 우리 차 배차도 12/14 전표부터 같은 셈(한 차에 3인 약 10개).<br>'
-  +'합바차는 실은 <b>적재길이(m)</b>로 값을 매깁니다 — <b>부산 3m</b> 처럼 물어보세요.</div>';
+  +'합바차는 실은 <b>적재길이(m)</b>로 값을 매깁니다 — <b>부산 3m</b> 처럼 물어보세요.'+nvNtC();
 
+ /* ---- 거래처 전표로 용차 셈 (판 20261224a) ---- */
+ h+=ycCuCard();
  /* ---- 운임·물량 검색 — 2026-11-13 강현아님: «어떤 차를 불러야 하나» 창(지역·날짜·거래처·개수·직접재기)을 검색 한 줄로 바꿈 ---- */
  h+='<div class="dcard yccalc"><b>🔍 운임·물량 검색</b>'
   +'<div class="ycrow" style="margin-top:8px"><label>검색</label><input id="ycfq" value="'+String(YCFQ||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'" placeholder="부산 5톤초장축 · 무지개 30개 · 부산 무지개 30개 · 부산 3m" oninput="YCFQ=this.value;ycFindDraw()"></div>'
