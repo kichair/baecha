@@ -2429,7 +2429,8 @@ function tagRt(n){const r=TAGRT[String(n||'').replace(/\s+/g,'')];if(!r||!RID[r]
  return r}
 let YCV=localStorage.getItem(KEY+'_ycv')||'대현물류';
 let YCVW=localStorage.getItem(KEY+'_ycvw')||'all';   /* 용차 내역서 보기 — all(전체)·red(아직 안 부른 것)·co(업체 하나) · 이 PC 기억 (2026-12-24 판 y) */
-let YCD='';   /* 2026-11-02 용차내역서도 열 때마다 내일로 — 전에 고른 날짜는 기억하지 않는다 */
+let YCD='',YCDAY='';   /* 2026-11-02 용차내역서도 열 때마다 내일로 — 전에 고른 날짜는 기억하지 않는다.
+   YCDAY = 그 날짜를 정한 날. 화면을 열어 둔 채 날이 바뀌면 다시 내일로 (2026-12-28 강현아님 «직납내역서 내일이 기본으로 나오게» — 12/24 에 열어 둔 화면이 12/28 에도 그때의 내일 12/28 을 보였다) */
 let YCBALL=false;
 /* 지난 내역 보기 — 결재완료로 감춘 주까지 월 단위로 다시 꺼내 본다 (2026-09-10) */
 /* 2026-09-30: 지난 내역·결재완료 보기는 이 PC 에도 저장하지 않는다.
@@ -2904,7 +2905,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261224b';
+const APPVER='20261228a';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -4015,7 +4016,8 @@ function ilsiTail(n){return String(n||'').replace(/^[^·]*·\s*/,'').trim()}
 /* 잠깐 오는 기사 — 👤 기사 명단에 안 넣고 그 날짜에만 (2026-12-24 강현아님 «12/28 한광만 변왕섭 기사 2명 올지안올지 모르지만 동선 일단 2차 가는걸로 잡을꺼니까 이름만 추가해봐»).
    그 날짜(from~to)에만 기사 고르기(🚚·동선 기사 ▾)·기사 전체 표·전표 기사 칸에 이름이 나온다. 자동 배정(순환·남는 기사·넘친 짐 받을 기사)은 안 받는다 — 사람이 고른다.
    차종은 못 들어 «카고»(1톤)로 둔다. 연락처는 공개 코드에 안 넣는다. 계속 다니게 되면 명단에 넣고 여기서 지운다 */
-var DRV_TEMP={'한광만':{from:'2026-12-28',to:'2026-12-28',veh:'카고'},'변왕섭':{from:'2026-12-28',to:'2026-12-28',veh:'카고'}};
+/* 2026-12-28 강현아님 «12/29 조항복도 나오고 한광만 변왕섭도 나옴» → 두 분 다 12/29 까지 (판 20261228a) */
+var DRV_TEMP={'한광만':{from:'2026-12-28',to:'2026-12-29',veh:'카고'},'변왕섭':{from:'2026-12-28',to:'2026-12-29',veh:'카고'}};
 function drvTemp(n,d){const t=(DRV_TEMP||{})[String(n||'')];return !!t&&!!d&&String(d)>=t.from&&String(d)<=t.to}
 const NO_AUTO=['배진성','김석호','신윤철'];
 function autoOK(n){return !NO_AUTO.some(function(x){return String(n).indexOf(x)===0})&&String(n).indexOf('용차')!==0&&!(DRV_TEMP||{})[String(n||'')]}
@@ -4035,7 +4037,8 @@ const DRV_GONE={'박남호':{to:'2026-12-20',veh:'카고',af:'안정수'}};
    불러올 때·서버 자료를 받을 때·저장할 때마다 비운다 — 손으로 동선에 넣어도 알림과 함께 다시 빈칸. A/S 출동(as) 칸은 그대로.
    전표 하나하나를 손으로 고르는 것은 된다(고르는 목록에 «~12/28 삼정 A/S» 로 보인다). 오늘(12/23)·지난 날짜는 안 건드린다 — 이미 나간 배차.
    다시 빠지는 일이 생기면 여기에 {from,to,why} 를 더한다 */
-const DRV_AWAY={'안정수':[{from:'2026-12-24',to:'2026-12-28',why:'삼정퍼니처 A/S'}]};
+/* 2026-12-28 강현아님 «김석호 기사님 이름대신 한광만을 넣어» — 12/29 기사 전체 표의 «김석호 · 남는 기사(수장)» 자리에 한광만 → 12/29 김석호는 빠진 기사 (판 20261228a) */
+const DRV_AWAY={'안정수':[{from:'2026-12-24',to:'2026-12-28',why:'삼정퍼니처 A/S'}],'김석호':[{from:'2026-12-29',to:'2026-12-29',why:'한광만 기사가 대신'}]};
 var AWAY_READY=true;
 function drvAway(n,d){if(!AWAY_READY)return null;const L=DRV_AWAY[String(n||'')];if(!L||!d)return null;d=String(d);for(let i=0;i<L.length;i++){if(d>=L[i].from&&d<=L[i].to)return L[i]}return null}
 function drvOn(n,d){n=String(n||'');const f=DRV_FROM[n],g=DRV_GONE[n];return (!f||!d||String(d)>=f)&&(!g||!d||String(d)<=g.to)&&!drvAway(n,d)&&(!(DRV_TEMP||{})[n]||!d||drvTemp(n,d))}
@@ -4044,10 +4047,10 @@ function awayMig(){const hit={};if(!AWAY_READY)return [];
  try{if(!CARD||typeof CARD!=='object')return [];
   Object.keys(CARD).forEach(function(d){const c=CARD[d];if(!c||typeof c!=='object')return;
    Object.keys(c).forEach(function(r){if(/^r(\d+|w)$/.test(r)&&c[r]){const a=drvAway(c[r],d);if(a){hit[c[r]]=a;c[r]=''}}})})}catch(e){console.warn('빠진 기사 칸 비우기',e)}
- return Object.keys(hit).map(function(n){return n+' 기사는 '+md(hit[n].to)+'까지 '+(hit[n].why||'없음')})}
+ return Object.keys(hit).map(function(n){return n+' 기사는 '+md(hit[n].to)+(hit[n].from===hit[n].to?' ':'까지 ')+(hit[n].why||'없음')})}
 awayMig();
-function drvAwayLbl(n,d){const a=drvAway(n,d);return a?' (~'+md(a.to)+' '+String(a.why||'없음').replace(/^삼정퍼니처\s*/,'삼정 ')+')':''}
-function awayNote(D){const L=Object.keys(DRV_AWAY).map(function(n){const a=drvAway(n,D);return a?esc(n)+'('+md(a.from)+'~'+md(a.to)+' '+esc(a.why||'')+')':''}).filter(Boolean);
+function drvAwayLbl(n,d){const a=drvAway(n,d);return a?' ('+(a.from===a.to?'':'~')+md(a.to)+' '+String(a.why||'없음').replace(/^삼정퍼니처\s*/,'삼정 ')+')':''}
+function awayNote(D){const L=Object.keys(DRV_AWAY).map(function(n){const a=drvAway(n,D);return a?esc(n)+'('+(a.from===a.to?md(a.to):md(a.from)+'~'+md(a.to))+' '+esc(a.why||'')+')':''}).filter(Boolean);
  return L.length?' · <b>빠진 기사</b> '+L.join(', ')+' — 동선에 안 넣음':''}
 /* 그날의 기사 명단 = 명단(DRVS) + 그날까지 다니던 그만둔 기사 */
 function drvAll(d){const L=DRVS.slice();if(!d)return L;
@@ -4542,7 +4545,7 @@ function rtDrvSwap(rid,name,ids,cur){
 }
 /* 말풍선 기사 칸 밑글 — 차 · 그날 맡은 번호 동선 (2026-12-09 맞바꾸면 누가 어디로 가는지 고르기 전에 보이게) */
 function drvWhere(n,veh){let r=[];try{r=Object.keys(CAR||{}).filter(function(k){return swapRt(k)&&CAR[k]===n}).map(msbRL)}catch(e){}
- const aw=drvAway(n,SEL);if(aw)return (veh?veh+' · ':'')+'~'+md(aw.to)+' '+String(aw.why||'없음').replace(/^삼정퍼니처\s*/,'삼정 ');   /* 짧게 — 길면 옆 기사(정석윤) 이름을 가렸다 (판 y) */   /* 빠진 기사 (2026-12-23) */
+ const aw=drvAway(n,SEL);if(aw)return (veh?veh+' · ':'')+(aw.from===aw.to?'':'~')+md(aw.to)+' '+String(aw.why||'없음').replace(/^삼정퍼니처\s*/,'삼정 ');   /* 짧게 — 길면 옆 기사(정석윤) 이름을 가렸다 (판 y) */   /* 빠진 기사 (2026-12-23) */
  return (veh?veh+' · ':'')+(r.length?r.join('·'):'동선 없음')}
 /* 동선별(보고서처럼) 화면 — 회차 띠·«동선별 한눈에» 표의 기사 이름을 눌러 바꾸기 (2026-12-09). 카드 화면의 «기사 ▾» 단추와 같은 말풍선(openBubG) */
 function rpDvTag(rid,g,inner){if(!g||(g.ov&&!g.nxk)||!g.items||!g.items.length||offRoute(rid)||rid==='jn')return inner;
@@ -4733,6 +4736,7 @@ function render(){
  /* 2026-10-21 배차·기사별·기사별 배송·현황 탭은 지웠다 — 예전에 열어 둔 화면이면 동선별로 */
  if(TAB===0||TAB===1||TAB===2||TAB===4)TAB=3;
  glTabs();
+ ycbRoll();
  build();
  document.getElementById('mA').textContent=Object.keys(ADDR).length;
  const ds=document.getElementById('dsel');
@@ -7613,7 +7617,7 @@ function ycCuPanel(g){
   h+='</table>'}
  return h+'</div>'}
 function ycCuGo(i){const co=YC_CO[+i];if(!co)return;const R=window._YCCR;
- if(R&&R.g&&R.g.d){YCD=R.g.d;try{localStorage.setItem(KEY+'_ycd',YCD)}catch(e){}}
+ if(R&&R.g&&R.g.d){YCD=R.g.d;YCDAY=ycbToday();try{localStorage.setItem(KEY+'_ycd',YCD)}catch(e){}}
  TAB=7;save();ycbSetCoTab(co);window.scrollTo(0,0)}
 function ycCuSend(i){
  const co=YCC_CO[+i],R=window._YCCR;if(!co||!R||!R.g)return;
@@ -7682,8 +7686,10 @@ function ycbFix(){
 function ycbTmr(){const t=new Date();t.setDate(t.getDate()+1);
  while(t.getDay()===0||t.getDay()===6||(typeof MN_HOLI!=='undefined'&&MN_HOLI[ymdOf(t)]))t.setDate(t.getDate()+1);
  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
-function ycbDate(){return YCD||(YCD=ycbTmr())}
-function ycbSetDate(v){YCD=v||ycbTmr();localStorage.setItem(KEY+'_ycd',YCD);render()}
+function ycbDate(){if(!YCD){YCD=ycbTmr();YCDAY=ycbToday()}return YCD}
+function ycbSetDate(v){YCD=v||ycbTmr();YCDAY=ycbToday();localStorage.setItem(KEY+'_ycd',YCD);render()}
+/* 날이 바뀌었으면 고른 날짜를 버리고 다시 내일로 — render 맨 앞에서 (판 20261228a) */
+function ycbRoll(){if(YCD&&YCDAY&&YCDAY!==ycbToday()){YCD='';YCDAY=''}}
 /* 그 주의 월요일 · 결재일(다음 월요일) */
 function ycbMon(d){const t=new Date(d+'T00:00:00');const g=(t.getDay()+6)%7;t.setDate(t.getDate()-g);
  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
@@ -12383,10 +12389,14 @@ function jnPrintList(){const D=ycbDate(),G=jnGroups(D);
  h+='</tbody></table></div>';
  let el=document.getElementById('ycbprt');if(!el){el=document.createElement('div');el.id='ycbprt';document.body.appendChild(el)}
  /* 한 장(가로 A4 높이 194mm ≈ 733px)에 들어갈 때까지 글자를 줄인다 — 인쇄 전엔 숨겨져 있어 화면 밖에 그려서 잰다. 글씨는 11.5px 아래로는 안 줄이고(적요는 두 줄까지), 그래도 넘치면 두 장 */
+ /* 판 20261228a — 한 장에 들어가는데 «용지 2장»(빈 둘째 장)이 나왔다 (2026-12-28 강현아님 «인쇄시 1장인데 2장으로 되어있어»).
+    그날 표는 화면에서 727px — 한 장(733px)에 6px 만 남게 골라서, 종이에서 몇 px 만 달라져도 둘째 장으로 넘쳤다
+    → 한 장 높이에서 20px 여유를 두고(그날 표는 12.5px→12px), 재는 동안엔 🔍 확대도 끈다(종이처럼 — 재 보니 1px 차이뿐) */
+ const zs=document.getElementById('uizst'),zt=zs?zs.textContent:'';if(zs)zs.textContent='';
  const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-20000px;top:0;visibility:hidden';tmp.innerHTML=h;document.body.appendChild(tmp);
  const tb=tmp.querySelector('.jnp');let fz=14;
- for(;fz>11.5;fz-=0.5){tb.style.fontSize=fz+'px';if(tb.scrollHeight<=733)break}
- document.body.removeChild(tmp);
+ for(;fz>11.5;fz-=0.5){tb.style.fontSize=fz+'px';if(tb.scrollHeight<=713)break}
+ document.body.removeChild(tmp);if(zs)zs.textContent=zt;
  el.innerHTML=h;el.querySelector('.jnp').style.fontSize=fz+'px';document.body.classList.add('ycbprint');
  const off=function(){document.body.classList.remove('ycbprint');window.removeEventListener('afterprint',off)};window.addEventListener('afterprint',off);
  setTimeout(function(){window.print();setTimeout(off,400)},120)}
@@ -12441,7 +12451,7 @@ function tabJn(){
  let h='<div class="ycwrap">';
  h+='<div class="hd2">🏭 직납 내역 <span style="font-weight:600;color:#9696a0;font-size:11.5px">거래처 주소가 아닌 곳으로 가는 건 · 거래명세표에 금액 없이 나갑니다</span></div>';
  h+='<div class="ycnote"><b>수기전표는 쓰지 않습니다.</b> 직납 전표는 도장 찍을 때 금액이 지워지고 적요가 왼쪽 위에 노랗게 찍힙니다. 적요에 <b>직납 · 주소 전체 · 전화번호</b>를 적어 주세요 (빠진 건 빨간 표시). 직납이 많으면 줄마다 단추로 <b>용차로 돌리면</b> 용차내역서에 들어가고 묶음에서 빠집니다.</div>';
- h+='<div class="dcard"><div class="ycrow"><label>날짜</label><input type="date" value="'+D+'" onchange="ycbSetDate(this.value)"><span style="font-size:12px;color:#9696a0;white-space:nowrap;margin-left:6px">기본 = 다음 평일 (용차내역서와 같은 날짜)</span></div>'
+ h+='<div class="dcard"><div class="ycrow"><label>날짜</label><input type="date" value="'+D+'" onchange="ycbSetDate(this.value)"><span style="font-size:12px;color:#9696a0;white-space:nowrap;margin-left:6px">기본 = 내일 (토·일·공휴일은 건너뜀 · 용차내역서와 같은 날짜)</span></div>'
   +'<div style="margin-top:6px;font-weight:800">직납 '+live.length+'건 · '+qty+'개'+(G.all.length>live.length?' <span style="color:#9696a0;font-weight:600">· 용차로 돌린 '+(G.all.length-live.length)+'건</span>':'')
   +' <button class="btn g" style="margin-left:8px" onclick="jnPrintList()">🖨️ 목록 인쇄</button></div></div>';
  if(!G.all.length)h+='<div class="dcard" style="color:#9696a0">'+md(D)+' 직납이 없습니다.</div>';
