@@ -2931,7 +2931,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261228g';
+const APPVER='20261228h';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -12594,7 +12594,8 @@ function ycbOtherDaysRow(){const L=ycbOtherDays();if(!L.length)return '';
      (결의서 공가 ujGong 도 판 20261228f 부터 같은 전표로 센다 — 전엔 12월 줄이 0 이 많았다)
    · 부담 = 삼정 → 삼정부담 · 내역서에서 «장부» 고른 줄 → 장부올림 ·
      그 밖은 결의서 규칙대로 공가 250만원 이상 광일부담, 그 아래 장부올림(2026-11-05). 공가 = 결의서와 같은 ujGong(그 차 몫).
-     결의서 «장부» 칸에 손으로 다른 말을 적었으면(ujo.bk) 그 아래 주황 글씨 «결의서: ○○» 로 같이.
+     결의서 «장부» 칸에 손으로 적은 말(ujo.bk)은 이 칸에 안 보인다(판 20261228h, 2026-12-28 강현아님 «결의서: 장부올림 이거 안나오게해» —
+     전엔 부담 아래 주황 «결의서: ○○»). yrForm·L.fx 는 셈만 남김.
    · 운임비 = 내역서 운임(부가세 별도).
    · 착불 차는 이 칸에 아예 안 나온다(판 20261228g, 2026-12-28 강현아님 «운임비율에서 착불은 없애자» — 전엔 회색 줄·부담별 «착불» 줄로 보였다).
      한 전표를 나눠 실은 차에 착불 차가 섞이면 공급가는 착불 아닌 차 몫(대수 비율)만 — 업체 고르기와 같은 셈.
@@ -12668,7 +12669,7 @@ function tabYr(){
  const pre=function(k,t){const r=yrPre(k),on=r[0]===F&&r[1]===T;return '<button class="btn'+(on?' on':' g')+'" onclick="yrSet(\'p\',\''+k+'\')">'+t+'</button>'};
  let h='<div class="hd2">📊 운임 비율 <span style="font-weight:600;color:#9696a0;font-size:11.5px">용차 한 대마다 공급가액 · 부담 · 운임비 · 운임 비율 — 부가세 별도</span></div>';
  h+='<div class="ycnote"><b>공급가액</b>은 그 차에 실린 전표(내역서 «의자·개수» 칸과 같은 전표)의 금액 합입니다. 같은 차로 묶인 거래처는 한 줄에 같이, 한 전표를 여러 대로 나눠 실은 차는 한 줄로 합쳐 «N대»로 보입니다.<br>'
-  +'<b>부담</b>은 운임지출결의서 규칙 그대로 — 공가 <b>250만원 이상 광일부담</b>, 그 아래 <b>장부올림</b>. 내역서에서 «장부»를 고른 줄은 그대로 따르고, 결의서 «장부» 칸에 손으로 다른 말을 적은 차는 그 아래에 <span style="color:#c9761a;font-weight:700">결의서: ○○</span> 로 같이 보입니다. <b>착불</b>(받는 곳에서 운임을 내는 차)은 이 칸에 안 나옵니다. 제목(일자·공급가액·운임비·운임 비율)을 누르면 그 순서로 줄을 세웁니다.</div>';
+  +'<b>부담</b>은 운임지출결의서 규칙 그대로 — 공가 <b>250만원 이상 광일부담</b>, 그 아래 <b>장부올림</b>. 내역서에서 «장부»를 고른 줄은 그대로 따릅니다. <b>착불</b>(받는 곳에서 운임을 내는 차)은 이 칸에 안 나옵니다. 제목(일자·공급가액·운임비·운임 비율)을 누르면 그 순서로 줄을 세웁니다.</div>';
  h+='<div class="dcard" style="cursor:default"><div class="ycrow yrbar">'
   +'<label style="white-space:nowrap">기간</label><input type="date" value="'+F+'" onchange="yrSet(\'f\',this.value)"><span class="yrti">~</span><input type="date" value="'+T+'" onchange="yrSet(\'t\',this.value)">'
   +pre('m0','이번 달')+pre('m1','지난달')+pre('w0','이번 주')+pre('w1','지난주')
@@ -12695,7 +12696,7 @@ function tabYr(){
   h+='<tr'+(i%2?' class="zb"':'')+'><td class="dt">'+dt+' <small>('+wd+')</small></td><td style="text-align:center">'+co+'</td>'
    +'<td class="yrnm">'+esc(x.names.join(' · ')||'(거래처 이름 없음)')+(sub?'<small class="yrsub">'+esc(sub)+'</small>':'')+'</td>'
    +'<td>'+(x.g?won(x.g):'<span class="yrz0" style="font-size:12px">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</td>'
-   +'<td style="text-align:center">'+yrBkTag(x.bk)+(x.fx.length?'<small class="yrfx">결의서: '+esc(x.fx.join('·'))+'</small>':'')+'</td><td>'+fee+'</td>'
+   +'<td style="text-align:center">'+yrBkTag(x.bk)+'</td><td>'+fee+'</td>'
    +'<td class="'+yrPc(x.p)+'">'+yrPct(x.p)+'</td></tr>'});
  if(L.length)h+='<tr class="sum"><td class="dt">합계</td><td></td><td class="yrnm">'+Z.n+'대 · '+Z.L+'줄</td><td>'+won(Z.g)+'</td><td></td><td>'+won(Z.f)+'</td><td class="'+yrPc(zp)+'">'+yrPct(zp)+'</td></tr>';
  return h+'</table></div>'}
