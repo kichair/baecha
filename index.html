@@ -2931,7 +2931,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261228f';
+const APPVER='20261228g';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -12592,10 +12592,12 @@ function ycbOtherDaysRow(){const L=ycbOtherDays();if(!L.length)return '';
      한 전표를 여러 대로 나눠 실은 차(12/27 동양테크 6대·12/24 삼신양 2대 등)는 공급가가 겹치지 않게 한 줄로 «N대».
    · 공급가액 = 그 차 줄들의 전표(내역서 «의자·개수» 칸과 같은 ycbOs) 품목 금액 합 · 부가세 별도.
      (결의서 공가 ujGong 도 판 20261228f 부터 같은 전표로 센다 — 전엔 12월 줄이 0 이 많았다)
-   · 부담 = 착불 → 착불 · 삼정 → 삼정부담 · 내역서에서 «장부» 고른 줄 → 장부올림 ·
+   · 부담 = 삼정 → 삼정부담 · 내역서에서 «장부» 고른 줄 → 장부올림 ·
      그 밖은 결의서 규칙대로 공가 250만원 이상 광일부담, 그 아래 장부올림(2026-11-05). 공가 = 결의서와 같은 ujGong(그 차 몫).
      결의서 «장부» 칸에 손으로 다른 말을 적었으면(ujo.bk) 그 아래 주황 글씨 «결의서: ○○» 로 같이.
-   · 운임비 = 내역서 운임(부가세 별도). 착불은 받는 곳에서 내므로 합계·비율에서 뺀다.
+   · 운임비 = 내역서 운임(부가세 별도).
+   · 착불 차는 이 칸에 아예 안 나온다(판 20261228g, 2026-12-28 강현아님 «운임비율에서 착불은 없애자» — 전엔 회색 줄·부담별 «착불» 줄로 보였다).
+     한 전표를 나눠 실은 차에 착불 차가 섞이면 공급가는 착불 아닌 차 몫(대수 비율)만 — 업체 고르기와 같은 셈.
    · 기간 = 줄 날짜(내역서 «일자», 결재·지출결의서와 같은 날짜). 나눠 실은 차는 첫 차 날짜로 센다(앞뒤 열흘을 같이 읽음).
    · 공급가가 보이는 칸이라 구글 로그인을 켜면 a 등급만 보인다(명세서묶기·수금확인·월별현황과 같은 분들). */
 let YRF='',YRT='',YRC='',YRS='d';
@@ -12631,27 +12633,26 @@ function yrData(F,T,C){
  Object.keys(G).forEach(function(r){
   const cs=G[r].sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.p-b.p});
   if(cs[0].d<F||cs[0].d>T)return;
-  const sh=C?cs.filter(function(c){return c.e.co===C}):cs;if(!sh.length)return;
+  const sh=cs.filter(function(c){return (!C||c.e.co===C)&&c.e.y.co!=='착불'});if(!sh.length)return;   /* 착불 차는 안 보인다 (판 20261228g) */
   const os=[],seen={};cs.forEach(function(c){c.os.forEach(function(o){if(seen[o.i])return;seen[o.i]=1;os.push(o)})});
   const g0=Math.round(os.reduce(function(s,o){return s+yrAmt(o)},0));
   const L={d0:sh[0].d,d1:sh[sh.length-1].d,n:sh.length,nAll:cs.length,cos:[],names:[],regs:[],tks:[],
-   g:Math.round(g0*sh.length/cs.length),gAll:g0,nos:os.length,fee:0,cb:0,cbn:0,est:0,z0:0,bks:[],fx:[]};
+   g:Math.round(g0*sh.length/cs.length),gAll:g0,nos:os.length,fee:0,est:0,z0:0,bks:[],fx:[]};
   sh.forEach(function(c){const e=c.e,y=e.y,f=Math.round(+y.fee||0),tn=ycTnm(y),gc=ujGong(e);
    if(L.cos.indexOf(e.co)<0)L.cos.push(e.co);
    e.names.forEach(function(nm){nm=String(nm||'').trim();if(nm&&L.names.indexOf(nm)<0)L.names.push(nm)});
    e.regs.forEach(function(x){if(x&&L.regs.indexOf(x)<0)L.regs.push(x)});
    if(tn&&L.tks.indexOf(tn)<0)L.tks.push(tn);
-   if(y.co==='착불'){L.cb+=f;L.cbn++}else{L.fee+=f;if(!f)L.z0++;else if(y.est)L.est++}
-   const b=yrRule(y,gc);if(b&&b!=='착불'&&L.bks.indexOf(b)<0)L.bks.push(b);
-   const fb=y.co==='착불'?'':yrForm(y);if(fb&&fb!==b&&L.fx.indexOf(fb)<0)L.fx.push(fb)});
-  L.cbOnly=L.cbn===L.n;
-  L.bk=L.cbOnly?'착불':L.bks.join('·');
-  L.p=(!L.cbOnly&&L.g>0&&L.fee>0)?L.fee/L.g:null;
+   L.fee+=f;if(!f)L.z0++;else if(y.est)L.est++;
+   const b=yrRule(y,gc);if(b&&L.bks.indexOf(b)<0)L.bks.push(b);
+   const fb=yrForm(y);if(fb&&fb!==b&&L.fx.indexOf(fb)<0)L.fx.push(fb)});
+  L.bk=L.bks.join('·');
+  L.p=(L.g>0&&L.fee>0)?L.fee/L.g:null;
   out.push(L)});
  out.sort(function(a,b){
   if(YRS==='p'){const x=a.p==null?-1:a.p,y=b.p==null?-1:b.p;if(x!==y)return y-x}
   else if(YRS==='g'){if(a.g!==b.g)return b.g-a.g}
-  else if(YRS==='f'){const x=a.fee+a.cb,y=b.fee+b.cb;if(x!==y)return y-x}
+  else if(YRS==='f'){if(a.fee!==b.fee)return b.fee-a.fee}
   return a.d0<b.d0?-1:a.d0>b.d0?1:0});
  return out}
 function yrPct(p){return p==null?'':(Math.round(p*1000)/10).toFixed(1)+'%'}
@@ -12660,30 +12661,29 @@ function yrBkTag(b){if(!b)return '<span class="yrbk yrbk0">—</span>';
  return b.split('·').map(function(x){const c=x==='광일부담'?'k':x==='장부올림'?'j':x==='삼정부담'?'s':x==='착불'?'c':'0';return '<span class="yrbk yrbk'+c+'">'+esc(x)+'</span>'}).join(' ')}
 function tabYr(){
  const R=yrRange(),F=R[0],T=R[1],L=yrData(F,T,YRC);
- const Z={n:0,L:L.length,g:0,f:0,cbn:0,cb:0,est:0,z0:0,ng:0},B={};
- L.forEach(function(x){Z.n+=x.n;Z.cbn+=x.cbn;Z.cb+=x.cb;Z.est+=x.est;Z.z0+=x.z0;
-  if(!x.cbOnly){Z.g+=x.g;Z.f+=x.fee;if(!x.g)Z.ng++}
-  const k=x.bk||'—',b=B[k]||(B[k]={L:0,n:0,g:0,f:0});b.L++;b.n+=x.n;b.g+=x.g;b.f+=x.cbOnly?x.cb:x.fee});
+ const Z={n:0,L:L.length,g:0,f:0,est:0,z0:0,ng:0},B={};
+ L.forEach(function(x){Z.n+=x.n;Z.est+=x.est;Z.z0+=x.z0;Z.g+=x.g;Z.f+=x.fee;if(!x.g)Z.ng++;
+  const k=x.bk||'—',b=B[k]||(B[k]={L:0,n:0,g:0,f:0});b.L++;b.n+=x.n;b.g+=x.g;b.f+=x.fee});
  const zp=Z.g>0&&Z.f>0?Z.f/Z.g:null;
  const pre=function(k,t){const r=yrPre(k),on=r[0]===F&&r[1]===T;return '<button class="btn'+(on?' on':' g')+'" onclick="yrSet(\'p\',\''+k+'\')">'+t+'</button>'};
  let h='<div class="hd2">📊 운임 비율 <span style="font-weight:600;color:#9696a0;font-size:11.5px">용차 한 대마다 공급가액 · 부담 · 운임비 · 운임 비율 — 부가세 별도</span></div>';
  h+='<div class="ycnote"><b>공급가액</b>은 그 차에 실린 전표(내역서 «의자·개수» 칸과 같은 전표)의 금액 합입니다. 같은 차로 묶인 거래처는 한 줄에 같이, 한 전표를 여러 대로 나눠 실은 차는 한 줄로 합쳐 «N대»로 보입니다.<br>'
-  +'<b>부담</b>은 운임지출결의서 규칙 그대로 — 공가 <b>250만원 이상 광일부담</b>, 그 아래 <b>장부올림</b>. 내역서에서 «장부»·«착불»을 고른 줄은 그대로 따르고, 결의서 «장부» 칸에 손으로 다른 말을 적은 차는 그 아래에 <span style="color:#c9761a;font-weight:700">결의서: ○○</span> 로 같이 보입니다. <b>착불</b>은 받는 곳에서 내므로 합계·비율에서 뺍니다. 제목(일자·공급가액·운임비·운임 비율)을 누르면 그 순서로 줄을 세웁니다.</div>';
+  +'<b>부담</b>은 운임지출결의서 규칙 그대로 — 공가 <b>250만원 이상 광일부담</b>, 그 아래 <b>장부올림</b>. 내역서에서 «장부»를 고른 줄은 그대로 따르고, 결의서 «장부» 칸에 손으로 다른 말을 적은 차는 그 아래에 <span style="color:#c9761a;font-weight:700">결의서: ○○</span> 로 같이 보입니다. <b>착불</b>(받는 곳에서 운임을 내는 차)은 이 칸에 안 나옵니다. 제목(일자·공급가액·운임비·운임 비율)을 누르면 그 순서로 줄을 세웁니다.</div>';
  h+='<div class="dcard" style="cursor:default"><div class="ycrow yrbar">'
   +'<label style="white-space:nowrap">기간</label><input type="date" value="'+F+'" onchange="yrSet(\'f\',this.value)"><span class="yrti">~</span><input type="date" value="'+T+'" onchange="yrSet(\'t\',this.value)">'
   +pre('m0','이번 달')+pre('m1','지난달')+pre('w0','이번 주')+pre('w1','지난주')
   +'<label style="white-space:nowrap;margin-left:10px">업체</label><select onchange="yrSet(\'c\',this.value)"><option value="">전체</option>'
   +['명진로지텍','나눔물류','대현물류'].map(function(c){return '<option value="'+c+'"'+(YRC===c?' selected':'')+'>'+c+'</option>'}).join('')+'</select></div></div>';
  h+='<div class="mscards">'
-  +'<div class="mscard"><span>용차</span><b>'+Z.n+'대</b><i>'+md(F)+' ~ '+md(T)+' · '+Z.L+'줄'+(Z.cbn?' · 착불 '+Z.cbn+'대':'')+'</i></div>'
-  +'<div class="mscard"><span>공급가액 (착불 빼고)</span><b>'+won(Z.g)+'원</b><i>'+(Z.ng?'공급가 없는 줄 '+Z.ng+' · ':'')+'부가세 별도</i></div>'
-  +'<div class="mscard"><span>운임비 (우리가 냄)</span><b>'+won(Z.f)+'원</b><i>'+(Z.est?'어림 '+Z.est+'대 · ':'')+(Z.z0?'<em class="yrz0">운임 안 적은 차 '+Z.z0+'대</em>':'착불 빼고')+'</i></div>'
+  +'<div class="mscard"><span>용차</span><b>'+Z.n+'대</b><i>'+md(F)+' ~ '+md(T)+' · '+Z.L+'줄</i></div>'
+  +'<div class="mscard"><span>공급가액</span><b>'+won(Z.g)+'원</b><i>'+(Z.ng?'공급가 없는 줄 '+Z.ng+' · ':'')+'부가세 별도</i></div>'
+  +'<div class="mscard"><span>운임비 (우리가 냄)</span><b>'+won(Z.f)+'원</b><i>'+(Z.est?'어림 '+Z.est+'대 · ':'')+(Z.z0?'<em class="yrz0">운임 안 적은 차 '+Z.z0+'대</em>':'부가세 별도')+'</i></div>'
   +'<div class="mscard"><span>운임 비율</span><b class="'+yrPc(zp)+'">'+(zp==null?'-':yrPct(zp))+'</b><i>운임비 ÷ 공급가액</i></div></div>';
- const ord=['광일부담','장부올림','삼정부담','착불','—'],ks=Object.keys(B).sort(function(a,b){const x=ord.indexOf(a.split('·')[0]),y=ord.indexOf(b.split('·')[0]);return (x<0?9:x)-(y<0?9:y)});
+ const ord=['광일부담','장부올림','삼정부담','—'],ks=Object.keys(B).sort(function(a,b){const x=ord.indexOf(a.split('·')[0]),y=ord.indexOf(b.split('·')[0]);return (x<0?9:x)-(y<0?9:y)});
  if(ks.length)h+='<div class="msscroll yrsumw"><table class="mstb yrsum"><tr><th>부담</th><th>줄</th><th>대수</th><th>공급가액</th><th>운임비</th><th>운임 비율</th></tr>'
-  +ks.map(function(k){const b=B[k],cb=k==='착불',p=(!cb&&b.g>0&&b.f>0)?b.f/b.g:null;
+  +ks.map(function(k){const b=B[k],p=(b.g>0&&b.f>0)?b.f/b.g:null;
    return '<tr><td class="dt">'+yrBkTag(k==='—'?'':k)+(k==='—'?' <small style="color:#9696a0;font-weight:600">공급가 없음</small>':'')+'</td><td>'+b.L+'</td><td>'+b.n+'</td><td>'+won(b.g)+'</td>'
-    +'<td>'+(cb?'<span style="color:#9696a0">'+won(b.f)+' (받는 곳에서 냄)</span>':won(b.f))+'</td><td class="'+yrPc(p)+'">'+yrPct(p)+'</td></tr>'}).join('')+'</table></div>';
+    +'<td>'+won(b.f)+'</td><td class="'+yrPc(p)+'">'+yrPct(p)+'</td></tr>'}).join('')+'</table></div>';
  const th=function(k,t){const on=YRS===k;return '<th class="yrs'+(on?' on':'')+'" onclick="yrSet(\'s\',\''+k+'\')" title="눌러서 이 순서로">'+t+(on?(k==='d'?' ▲':' ▼'):'')+'</th>'};
  h+='<div class="msscroll" style="margin-top:10px"><table class="mstb yrtb"><tr>'+th('d','일자')+'<th>업체</th><th>거래처명</th>'+th('g','공급가액')+'<th>부담</th>'+th('f','운임비')+th('p','운임 비율')+'</tr>';
  if(!L.length)h+='<tr><td colspan="7" style="text-align:center;color:#9696a0;padding:18px">이 기간에 담은 용차가 없습니다.</td></tr>';
@@ -12691,14 +12691,13 @@ function tabYr(){
   const wd='일월화수목금토'[new Date(x.d0+'T00:00:00').getDay()],dt=md(x.d0)+(x.d1!==x.d0?'~'+md(x.d1):'');
   const co=x.cos.map(function(c){return '<b style="color:'+(YC_COLOR[c]||'#555')+'">'+esc(ycShort(c))+'</b>'}).join('·');
   const sub=[x.regs.join('·'),x.tks.join('·'),x.n>1?x.n+'대'+(x.nAll>x.n?' (모두 '+x.nAll+'대)':''):''].filter(Boolean).join(' · ');
-  const fee=x.cbOnly?'<span style="color:#9696a0">착불 '+won(x.cb)+'</span>'
-   :won(x.fee)+(x.est?' <small class="yrest">어림</small>':'')+(x.z0?' <small class="yrz0">'+(x.z0===x.n?'안 적음':x.z0+'대 안 적음')+'</small>':'')+(x.cbn?'<small class="yrsub">+ 착불 '+won(x.cb)+'</small>':'');
+  const fee=won(x.fee)+(x.est?' <small class="yrest">어림</small>':'')+(x.z0?' <small class="yrz0">'+(x.z0===x.n?'안 적음':x.z0+'대 안 적음')+'</small>':'');
   h+='<tr'+(i%2?' class="zb"':'')+'><td class="dt">'+dt+' <small>('+wd+')</small></td><td style="text-align:center">'+co+'</td>'
    +'<td class="yrnm">'+esc(x.names.join(' · ')||'(거래처 이름 없음)')+(sub?'<small class="yrsub">'+esc(sub)+'</small>':'')+'</td>'
    +'<td>'+(x.g?won(x.g):'<span class="yrz0" style="font-size:12px">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</td>'
    +'<td style="text-align:center">'+yrBkTag(x.bk)+(x.fx.length?'<small class="yrfx">결의서: '+esc(x.fx.join('·'))+'</small>':'')+'</td><td>'+fee+'</td>'
-   +(x.cbOnly?'<td style="color:#9696a0">'+yrPct(x.g>0&&x.cb>0?x.cb/x.g:null)+'</td>':'<td class="'+yrPc(x.p)+'">'+yrPct(x.p)+'</td>')+'</tr>'});
- if(L.length)h+='<tr class="sum"><td class="dt">합계</td><td></td><td class="yrnm">'+Z.n+'대 · '+Z.L+'줄'+(Z.cbn?' <small class="yrsub">착불 '+Z.cbn+'대는 합계·비율에서 뺌</small>':'')+'</td><td>'+won(Z.g)+'</td><td></td><td>'+won(Z.f)+'</td><td class="'+yrPc(zp)+'">'+yrPct(zp)+'</td></tr>';
+   +'<td class="'+yrPc(x.p)+'">'+yrPct(x.p)+'</td></tr>'});
+ if(L.length)h+='<tr class="sum"><td class="dt">합계</td><td></td><td class="yrnm">'+Z.n+'대 · '+Z.L+'줄</td><td>'+won(Z.g)+'</td><td></td><td>'+won(Z.f)+'</td><td class="'+yrPc(zp)+'">'+yrPct(zp)+'</td></tr>';
  return h+'</table></div>'}
 function tabYcb(){
  ycbFix();
