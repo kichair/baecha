@@ -2905,7 +2905,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261228b';
+const APPVER='20261228c';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -8171,6 +8171,8 @@ function ycbInUndo(L){const now=Date.now();
  (L||[]).forEach(function(p){const x=(YCB[p.c]||[])[p.k];if(!x||x.link||x.d!==p.d||String(x.n||'')!==p.n)return;
   if(p.inh)x.inh=p.inh;else delete x.inh;ASGV['yb:'+p.c]=now});
  last=null;hideT();save();render()}
+/* «같은 차» 로 묶인 줄이면 그 차의 맨 위 줄 (차종·운임은 맨 위 줄에) — 아니면 그 줄 (2026-12-28) */
+function ycbCarOf(c,k,y){const a=YCB[c]||[];let j=(a[k]===y)?k:a.indexOf(y);if(j<0)return y;while(j>0&&a[j]&&a[j].link)j--;return a[j]||y}
 function ycbDayBox(D,pr){if(!/^\d{4}-\d\d-\d\d$/.test(String(D||'')))return '';
  const a0=String(D)>=ARR_D?arrStartOf(D):D,L=[];
  YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(x,k){if(!x||!(x.n||x.reg||+x.fee))return;const sa=ycbSA(x);if(!sa)return;
@@ -8190,7 +8192,7 @@ function ycbDayBox(D,pr){if(!/^\d{4}-\d\d-\d\d$/.test(String(D||'')))return '';
    h+='<tr><td style="padding:3px 4px;white-space:nowrap;width:1%">'+(YC_EMO[r.c]||'')+' '+esc(ycShort(r.c))+'</td>'
     +'<td style="padding:3px 6px;white-space:nowrap">'+(x.link?'<span style="color:#9696a0">└ 같은 차 · </span>':'')+esc(String(x.n||'(거래처 빈칸)'))+(function(){const b=ycbHoldBub(x);return b?' '+b:''})()+'</td>'
     +'<td style="padding:4px 6px;white-space:nowrap;font-size:19px;font-weight:900;color:#232327">'+esc(String(x.reg||''))+'</td>'+ycbInCell(r,ri,ra,s0,a1,pr)   /* 지역 크게 (2026-12-16) · 옆에 광일 입차 예상 (2026-12-24 판 y) */
-    +'<td style="padding:4px 6px;white-space:nowrap;font-weight:700">'+esc(ycTnm(x))+(x.co==='착불'?' <span style="font-weight:600;color:#9696a0;font-size:13px">착불</span>':'')+'</td>'
+    +'<td style="padding:4px 6px;white-space:nowrap;font-weight:700">'+(x.link?'<span style="font-weight:600;color:#9696a0">↳ 같은 차</span>':esc(ycTnm(x))+(x.co==='착불'?' <span style="font-weight:600;color:#9696a0;font-size:13px">착불</span>':''))+'</td>'   /* 묶인 줄은 제 차종(담을 때 어림한 다마스 등) 대신 «↳ 같은 차» (2026-12-28 강현아님 «왜 1톤 다마스 이렇게표시됨?» — 부산가구1번지 1톤 + 다마스 둘) */
     +'<td class="ycdit" style="padding:4px 6px;font-size:14.5px;line-height:1.45;color:#414147">'+(function(){try{return ycbItems(x,true)}catch(e){return ''}})()+'</td>'   /* 차종 옆 품목·개수 (2026-12-16 강현아님 «차종 옆에 의자 뭐뭐 몇개») */
     +'</tr>'})});
  return h+'</table></div>'}
@@ -12397,7 +12399,7 @@ function jnPrintList(){const D=ycbDate(),G=jnGroups(D);
   /* 동선 사이를 띄운다 — 붙어 있으니 분간이 안 됐다 (2026-11-09 사장님) */
   if(gi)h+='<tr style="break-after:avoid;page-break-after:avoid"><td colspan="8" style="border:none;border-top:1px solid #888;height:7px;padding:0"></td></tr>';
   h+='<tr><td colspan="8" style="'+td+'background:'+cl+';color:#fff;font-weight:900;font-size:1.05em;padding:1px 8px">'+esc(jnGName(g))+' <span style="font-weight:700;opacity:.95">· '+G.by[g].length+'건 · '+q+'개</span></td></tr>';
-  G.by[g].forEach(function(z,i){const dv=z.mv?ycShort(z.mv.c)+' '+ycTnm(z.mv.y).replace(/\s*\(합바차\)/,''):(effDrv(z.o)||''),tm=jnTime(z.o);
+  G.by[g].forEach(function(z,i){const dv=z.mv?ycShort(z.mv.c)+' '+ycTnm(ycbCarOf(z.mv.c,z.mv.k,z.mv.y)).replace(/\s*\(합바차\)/,''):(effDrv(z.o)||''),tm=jnTime(z.o);
    h+='<tr><td style="'+td+'text-align:center">'+(i+1)+'</td><td style="'+td+'font-weight:800">'+(jnSj(z.o)?JN_SJB:'')+esc(z.o.n)+'</td><td style="'+td+'text-align:center">'+esc(z.reg)+'</td>'
     +'<td style="'+td+'font-weight:900;text-align:center">'+esc(tm.t)+'</td><td style="'+td+'text-align:center;white-space:nowrap">'+esc(tm.p)+'</td><td style="'+td+'text-align:center">'+esc(dv)+'</td>'
     +'<td style="'+td+'"><div class="mm">'+drvHL(tm.rest)+'</div></td><td style="'+td+'text-align:right;font-weight:900">'+z.o.qty+'</td></tr>'})});
@@ -12478,7 +12480,7 @@ function tabJn(){
    h+='<tr><td style="text-align:center">'+(i+1)+'</td><td style="font-weight:700;cursor:pointer" title="눌러서 거래처 이름 복사" onclick="jnCopyNm('+z.idx+')">'+(jnSj(o)?JN_SJB:'')+esc(o.n)+'</td><td>'+esc(z.reg)+'</td>'
     +'<td><input value="'+esc(tm.t)+'" placeholder="시간 입력" title="적요에서 가져온 시간 — 없으면 적어 주세요 (저장됩니다)" onchange="jnTimeSet('+z.idx+',this.value)" style="width:150px;padding:3px 5px;font-size:12.5px;border:1px solid '+(tm.t?'#d3d3d6':'#e8a7a2')+';border-radius:6px;'+(tm.hand?'font-weight:800;color:#1b4fa8':'')+'"></td>'
     +'<td><input value="'+esc(tm.p)+'" placeholder="전번 입력" title="적요의 전화번호 — 없으면 거래처 전화번호(회색). 고쳐 적으면 저장됩니다" onchange="jnTelSet('+z.idx+',this.value)" inputmode="tel" style="width:130px;padding:3px 5px;font-size:12.5px;border:1px solid '+(tm.p?'#d3d3d6':'#e8a7a2')+';border-radius:6px;'+(tm.pHand?'font-weight:800;color:#1b4fa8':tm.pCust?'color:#9696a0':'')+'"></td>'
-    +'<td style="white-space:nowrap">'+esc(z.mv?z.mv.c:(effDrv(o)||''))+' '+esc(z.mv?ycTnm(z.mv.y):jnGName(g))+'</td>'
+    +'<td style="white-space:nowrap">'+esc(z.mv?z.mv.c:(effDrv(o)||''))+' '+esc(z.mv?ycTnm(ycbCarOf(z.mv.c,z.mv.k,z.mv.y)):jnGName(g))+'</td>'
     +'<td><input value="'+esc(tm.rest)+'" placeholder="적요 입력 (주소·전화)" title="명세서 적요 — 고쳐 적으면 저장됩니다. 판매명세서에 같은 내용이 들어오면 저절로 명세서를 따라갑니다. 지우면 명세서대로" onchange="jnMemoSet('+z.idx+',this.value)" style="width:98%;min-width:260px;box-sizing:border-box;padding:3px 5px;font-size:12.5px;border:1px solid '+(z.hasA||z.mv?'#d3d3d6':'#e8a7a2')+';border-radius:6px;'+(tm.mHand?'font-weight:800;color:#1b4fa8':'')+'">'+warn+'</td><td style="text-align:right">'+o.qty+'</td>'
     +'<td style="white-space:nowrap">'+(z.mv?'':'<input type="date" value="'+esc(o.d)+'" onchange="jnMoveDate('+z.idx+',this.value)" title="판매명세서에서 날짜를 옮겼는데 아직 반영이 안 됐으면 여기서 옮깁니다" style="font-size:12px;padding:2px 3px;border:1px solid #d3d3d6;border-radius:6px">'
      +' <button class="btn g" onclick="jnDel('+z.idx+')" title="이 전표를 직납내역·배차에서 뺍니다 (배차 화면 «삭제» 와 같음)" style="color:#c0392b">✕ 빼기</button>')+'</td>'
