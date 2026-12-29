@@ -113,25 +113,45 @@ button,select,input{font-family:inherit}
 .mstb.yrtb input.yrgs.h{border-color:#b9d0f0;background:#eaf2ff;color:#1e5bb8}
 .mstb.yrtb input.yrgs:focus{outline:none;border-color:#0f5f37;background:#fff}
 .mstb.yrtb input.yrgs::placeholder{color:#b08a3c;font-weight:700}
+/* 운임 비율 인쇄 — 화면과 같은 색 (판 20261229h). 칸 이름 yp… (전역 .c 와 겹치지 않게) */
 @media print{
- #ycbprt .yrpw{-webkit-print-color-adjust:exact;print-color-adjust:exact}
- #ycbprt .pwrap.yrpw{padding:0}
- #ycbprt .yrpw .pttl{font-size:21px;margin-bottom:4px}
- #ycbprt .yrpsub{text-align:center;font-size:11px;margin:0 0 8px}
- #ycbprt .yrpsum{font-size:11.5px;margin:0 0 6px}
- #ycbprt .yrpsum b{font-size:12.5px}
- #ycbprt .yrpsum span{color:#555;font-size:10px}
- #ycbprt table.pw.yrps{width:auto;margin:0 0 8px;font-size:10.5px}
- #ycbprt table.pw.yrps th,#ycbprt table.pw.yrps td{padding:2px 9px}
- #ycbprt table.pw.yrpt{table-layout:fixed;font-size:10.5px}
- #ycbprt table.pw.yrpt th,#ycbprt table.pw.yrpt td{padding:3px 4px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3}
- #ycbprt table.pw.yrpt td.c{text-align:center}
- #ycbprt table.pw.yrpt td small{display:block;font-size:9px;color:#444}
- #ycbprt table.pw.yrpt td.hi{font-weight:800}
- #ycbprt table.pw.yrpt tr{break-inside:avoid;page-break-inside:avoid}
- #ycbprt table.pw.yrpt thead{display:table-header-group}
- #ycbprt table.pw.yrpt tr.d1 td{border-top:2px solid #000}
- #ycbprt table.pw.yrpt tr.gh td{background:#e4e4e4;font-weight:800;font-size:11.5px;border-top:2px solid #000}
+ #ycbprt .yrpw,#ycbprt .yrpw *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ #ycbprt .pwrap.yrpw{padding:0;color:#242428}
+ #ycbprt .yrpw .pttl{font-size:21px;margin-bottom:4px;color:#242428}
+ #ycbprt .yrpsub{text-align:center;font-size:11px;margin:0 0 8px;color:#55555e}
+ #ycbprt .yrpcards{display:flex;gap:6px;margin:0 0 8px}
+ #ycbprt .yrpcards>div{flex:1;border:1px solid #d8dade;border-radius:8px;padding:5px 9px;background:#fff}
+ #ycbprt .yrpcards span{display:block;font-size:9.5px;color:#8a8a94;font-weight:700}
+ #ycbprt .yrpcards b{display:block;font-size:14.5px;font-weight:800;color:#242428;margin-top:1px}
+ #ycbprt .yrpcards i{display:block;font-style:normal;font-size:9px;color:#787883;font-weight:600}
+ #ycbprt .yrpcards b.yphi{color:#c62828}
+ #ycbprt .yrpcards b.ypmid{color:#c9761a}
+ #ycbprt table.yrps,#ycbprt table.yrpt{border-collapse:collapse;font-variant-numeric:tabular-nums;color:#242428}
+ #ycbprt table.yrps{width:auto;margin:0 0 8px;font-size:10.5px}
+ #ycbprt table.yrpt{width:100%;table-layout:fixed;font-size:10.5px}
+ #ycbprt table.yrps th,#ycbprt table.yrpt th{background:#f1f2f3;color:#38383e;font-weight:800;border:1px solid #a5a5ad;padding:4px;white-space:nowrap;text-align:center}
+ #ycbprt table.yrps td,#ycbprt table.yrpt td{border:1px solid #c2c2c7;padding:3px 5px;vertical-align:middle;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;background:#fff}
+ #ycbprt table.yrps td{padding:3px 9px}
+ #ycbprt .yrpw td.ypc{text-align:center}
+ #ycbprt .yrpw td.ypr{text-align:right;white-space:nowrap}
+ #ycbprt .yrpw td.ypno{color:#55555e;font-weight:800}
+ #ycbprt .yrpw td.ypdt{font-weight:800;white-space:nowrap;background:#f8f8f8}
+ #ycbprt .yrpw tr.ypz td{background:#f9fbfd}
+ #ycbprt .yrpw tr.ypz td.ypdt{background:#f1f2f3}
+ #ycbprt .yrpw td.ypnm{font-weight:700}
+ #ycbprt .yrpw td small{display:block;font-size:8.5px;color:#8a8a94;font-weight:600;margin-top:1px}
+ #ycbprt .yrpw .ypwd{font-size:9px;color:#787883;font-weight:600}
+ #ycbprt .yrpw small.yph{color:#1e5bb8;font-weight:800}
+ #ycbprt .yrpw .ypz0{color:#c62828;font-weight:700}
+ #ycbprt .yrpw td.yphi{color:#c62828;font-weight:800}
+ #ycbprt .yrpw td.ypmid{color:#c9761a;font-weight:800}
+ #ycbprt .yrpw .yrbk{font-size:9.5px;padding:1px 6px}
+ #ycbprt table.yrpt tr{break-inside:avoid;page-break-inside:avoid}
+ #ycbprt table.yrpt thead{display:table-header-group}
+ #ycbprt .yrpw tr.ypd1 td{border-top:2px solid #6d6d78}
+ #ycbprt .yrpw tr.ypgh td{background:#eef0f2;font-weight:800;font-size:11px;border-top:2px solid #6d6d78;padding:5px 8px;text-align:left}
+ #ycbprt .yrpw tr.ypgh td b{margin-left:4px;color:#38383e}
+ #ycbprt .yrpw tr.ypsum td{background:#e8e9eb;font-weight:800;border-top:2px solid #787883}
  #ycbprt .yrpw .psig{margin-top:8px}
 }
 .mstb small.yrfx{display:block;font-size:11.5px;color:#c9761a;font-weight:700;margin-top:3px;white-space:nowrap}
@@ -2093,6 +2113,14 @@ const HEAD_D='2026-12-03',HEAD_RE=/머리집만|머리만|헤드레스트만/,HE
 const HALF2_D='2026-12-22',HALF2_RE=/앵초|코브/;   /* 앵초·코브도 2개=1개 — 12/22 전표부터 (2026-12-21 강현아님 «앵초도 18개면 의자 9개로 환산» · «코브도 2개가 한개 해도됨») */
 let FOLD2_D='2026-12-23';   /* 접의자(모닝접의자) 2개 = 의자 1개 — 12/23 전표부터 (2026-12-22 강현아님 «이거도 의자 2개가 1개로»). 12/22 는 이미 묶어 찍음 */
 let DRAW2_D='2026-12-30';   /* 제도용 2개 = 의자 1개 — 12/30 전표부터 (2026-12-28 강현아님 «제도용 진찰용 의자도 개수 줄일 수 있어» → «2개가 1개 나을까?» → «넣어줘»). 12/29 는 이미 묶어 찍음 */
+/* 광일멀티 4개 = 의자 1개 — 4개씩 쌓는다 (2026-12-29 강현아님 «이거는 1.5면 충분한데 왜 너 5톤으로 계산함? 광일멀티는 4개씩 쌓을 수 있대 의자적재량 계산시에도 감안할 것»
+   — 광일멀티팔무 70 + 루트A형로라 30 이 «박스 ≈2.63톤분 → 5톤 기본 · ⚠ 1.4톤(1.5톤) 모자람» 으로 나왔다).
+   우리 차 적재·묶음 보고 의자 개수는 12/30 전표부터(12/29 는 이미 묶어 찍음). 용차 박스 톤분·합바 m·용차 차 고르기 어림은 날짜 없이(쌓이는 건 늘 같으니).
+   카나멀티·에리카멀티·디엠100멀티는 말씀이 없어 그대로. «광일멀티…만» 같은 부품 줄은 부품으로 */
+const KM4_RE=/광일멀티/,KM4_N=4;let KM4_D='2026-12-30';
+function km4It(it,d){return !!(it&&KM4_RE.test(String(it.p||''))&&!sjItem(it)&&!partIt(it,d))}
+/* 적재량(톤분)에서 광일멀티 몫의 3/4 를 뺄 값 — dc = 그 적재량을 셀 때 쓴 날짜(없으면 60개 기준) */
+function km4Cut(items,d,dc){let v=0;(items||[]).forEach(function(it){if(!km4It(it,d))return;const q=+it.q||0;if(!(q>0))return;v+=q/((capOfIt(it,dc)||{}).c||60)*(1-1/KM4_N)});return v}
 const CHRATIO_D='2026-12-02';   /* 루트·매틱·매직·시소 2개=1개, 진찰용 C형 6개=1개 (2026-12-01 강현아님) */
 const JGB_D='2026-12-14';   /* 우리 차 배차도 장의자는 짐칸 길이로 — 12/14 전표부터 (2026-12-11 강현아님 «네, 배차도»). 12/11~13 은 이미 묶어 찍음 */
 const CHAIR60_D='2026-11-27',CHAIR60_IDS={etc:1,big:1,exec2:1,half:1,cruz:1,hD:1,hJ:1,jsB:1,jinC:1,jinA:1,draw:1,meet:1,exec:1,cog45:1,mid:1,sml:1,fold:1};
@@ -2988,7 +3016,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261229g';
+const APPVER='20261229i';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3530,6 +3558,8 @@ function capOfIt0(it,d){
     11/26 까지 기준표는 한 차 105개(보통 의자 55~69개)였는데 11/27 «의자 한 차 60개» 때 보통 의자(1=1)로 바뀌었던 것.
     맥스제도용·메디제도용도 같이. «제도용팔무좌판만»·«제도용럭킹만» 같은 부품 줄은 부품으로 */
  if(d&&String(d)>=DRAW2_D&&/제도용/.test(n)&&!sjItem(it)&&!partIt(it,d))return {c:capBase(d)*2,l:'제도용 — 2개 = 의자 1개',id:'draw'};
+ /* 광일멀티 — 4개 = 의자 1개, 4개씩 쌓는다 (2026-12-29 강현아님, 12/30 전표부터) */
+ if(d&&String(d)>=KM4_D&&km4It(it,d))return {c:capBase(d)*KM4_N,l:'광일멀티 — '+KM4_N+'개 = 의자 1개 (4개씩 쌓음)',id:'km4'};
  let r=capOf(n);
  /* «챠밍팔무/조절링»·«A/S 한 의자» 처럼 옵션·글귀에 부품 이름이 들어 부품 칸(한 차 400개)으로 세던 의자 — 부품(partIt)이 아니면 / 앞 이름으로 (2026-12-17 전표부터) */
  if(r.id==='part'&&d&&String(d)>=PART_D&&!sjItem(it)&&!partIt(it,d)&&n.indexOf('/')>0){const r2=capOf(n.split('/')[0]);if(r2&&r2.id!=='part')r=r2}
@@ -4364,6 +4394,7 @@ function build(fresh){
   o.qty=use.reduce((a,b)=>a+(feeIt(b,o.d)||partIt(b,o.d)?0:b.q),0);const ldI=String(o.d)>=NEWTRIP_D?use.filter(function(it){return !NOLOAD_RE.test(String(it.p||''))&&!partIt(it,o.d)&&!fee2It(it,o.d)}):use;
   o.load=loadOf({items:ldI},o.d);
   o.loadY=String(o.d)>=CAP_BASE_D?loadOf({items:ldI}):o.load;   /* 용차·합바 계산은 60개 기준 그대로 (2026-11-24) */
+  {const kc=km4Cut(ldI,o.d,String(o.d)>=CAP_BASE_D?undefined:o.d);if(kc>0)o.loadY=Math.max(0,o.loadY-kc)}   /* 광일멀티 4개 = 1개 — 용차·합바 어림도 (2026-12-29) */
   {const J=jgOf(ldI);o.jgM=J.m;o.jgN=J.n;o.jgL=J.L;if(J.m>0)o.loadY=Math.max(0,o.loadY-J.ld)+J.m*2.3/4.48}   /* 장의자는 짐칸 길이로 (2026-12-11 유성가구 누비장의자 33개 = 5톤초장축) */
   /* 가구 m 을 적어 둔 건은 삼정 품목 어림 대신 그 m 으로 (2026-11-24 강현아님) → 12/2 부터 의자 개수로 (2026-11-30) */
   o.sjE=0;o.sjm=0;o.sjmw=0;o.sjc=0;o.sjCE=0;o.sjL=null;
@@ -8610,6 +8641,7 @@ function ycBoxLd(items,d){let v=0;(items||[]).forEach(function(it){if(!it||it.x|
  if(YCB_NONCHAIR.test(String(it.p||''))||isPanelIt(it)){try{v+=q/((capOfIt(it)||{}).c||60)}catch(e){}}   /* 판재(28T 등)도 상판 (2026-11-20) */
  else if(jgIs(it))v+=q*jgLd(it);   /* 장의자 — 짐칸 길이로 (2026-12-11 유성가구 누비장의자 33개 = 5톤초장축) */
  else if(/장의자/.test(String(it.p||''))&&!sjItem(it)){try{v+=q/((capOfIt(it)||{}).c||60)}catch(e){v+=q/YCB_BOX}}   /* 칸초(24개)·치수 적힌 장의자·장의자 부품은 적재 기준표 값 */
+ else if(km4It(it,d))v+=q/(YCB_BOX*KM4_N);   /* 광일멀티 — 4개씩 쌓아 박스 하나 몫 (2026-12-29 «이거는 1.5면 충분한데 왜 너 5톤으로 계산함») */
  else v+=q/YCB_BOX});
  return v}
 function ycbQtyOf(x){if(!x||!x.n||!x.d)return null;
@@ -9573,7 +9605,7 @@ function ycbItems(x,paper,co,k){try{
     let hl=0,hj=0,hn=1;if(!x.link){const G=(co!=null&&k!=null)?kkGroup(co,k):[x];hn=G.length||1;
      (hn>1?G:[x]).forEach(function(r){(r===x?os:ycbOs(r).os).forEach(function(o){const jm=+o.jgM||0;hl+=Math.max(0,(+(o.loadY!=null?o.loadY:o.load)||0)-jm*2.3/4.48);hj+=jm})})}
     const hm=(hl>0||hj>0)?ycHbM(hl,hj):0;
-    let h=' <span style="color:#2F7FE8;font-weight:700" title="신품 박스 기준 1톤 환산(의자 38개=1톤분 · 장의자는 3인 1개=짐칸 0.2m)과 알맞은 차 · 합바차(혼적)로 부를 땐 몇 m(쌓아 싣는 적재량 기준, 실제 합바 64건)">· 박스 ≈'+ldt+'톤분'+(over?' → 5톤 기본 ×'+Math.ceil(ld/c5):' → '+esc(tr.nm))+(hm&&hm<=7?' · 합바면 '+(hm%1?hm.toFixed(1):hm)+'m'+(hn>1?'(같은 차 '+hn+'곳 합쳐)':''):'')+'</span>';
+    let h=' <span style="color:#2F7FE8;font-weight:700" title="신품 박스 기준 1톤 환산(의자 38개=1톤분 · 장의자는 3인 1개=짐칸 0.2m · 광일멀티는 4개씩 쌓아 4개=1개)과 알맞은 차 · 합바차(혼적)로 부를 땐 몇 m(쌓아 싣는 적재량 기준, 실제 합바 64건)">· 박스 ≈'+ldt+'톤분'+(over?' → 5톤 기본 ×'+Math.ceil(ld/c5):' → '+esc(tr.nm))+(hm&&hm<=7?' · 합바면 '+(hm%1?hm.toFixed(1):hm)+'m'+(hn>1?'(같은 차 '+hn+'곳 합쳐)':''):'')+'</span>';
     if(cur&&!cur.mx&&(cur.c<ld-0.001||(!x.link&&jL>cur.L)))h+=' <b style="color:#c0392b">⚠ '+esc(cur.nm)+' 모자람</b>';
     return h})();
 }catch(e){return ''}}
@@ -12949,28 +12981,39 @@ function yrGrpOf(L,x){const b=yrBo(x),r={L:0,n:0};L.forEach(function(y){if(yrBo(
 function yrOrdTxt(){return YRS==='b'?'부담별 — 광일부담 → 장부올림, 그 안은 날짜순':YRS==='g'?'공급가액 큰 순':YRS==='f'?'운임비 큰 순':YRS==='p'?'운임 비율 높은 순':'날짜순 — 같은 날은 광일부담 → 장부올림'}
 /* 인쇄 — 화면 그대로(기간·업체·차례) A4 세로 (판 20261229f, 2026-12-29 강현아님 «이거 인쇄 할 수 있게해줘 일별로 no열을 붙여서 몇건인지 알 수 있게하고») */
 function yrPrint(){
+ /* 판 20261229h — 화면과 같은 색으로(부담 색 딱지·업체 색·비율 빨강/주황·머리줄 회색), 2026-12-29 강현아님 «컬러로했는대도 컬러로안나오네».
+    칸 이름은 yp… 로만 — 전엔 td.c 가 동선별 카드의 전역 .c(흰 바탕·둥근 모서리)를 받아 칸선이 «+» 모양으로 깨졌다. */
  const R=yrRange(),F=R[0],T=R[1],L=yrData(F,T,YRC);
  if(!L.length)return toast('이 기간에 담은 용차가 없습니다');
  const S=yrSum(L),Z=S.Z,N=yrNos(L),now=new Date(),p2=function(n){return ('0'+n).slice(-2)};
  const pd=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+' '+p2(now.getHours())+':'+p2(now.getMinutes());
+ const pc=function(p){return p==null?'':p>=0.1?' yphi':p>=0.05?' ypmid':''};
  let h='<div class="pwrap yrpw"><div class="pttl">운임 비율</div>'
   +'<div class="yrpsub">'+md(F)+' ~ '+md(T)+' &nbsp;·&nbsp; 업체 '+esc(YRC||'전체')+' &nbsp;·&nbsp; '+esc(yrOrdTxt())+' &nbsp;·&nbsp; 출력 '+pd+'</div>'
-  +'<div class="yrpsum">용차 <b>'+Z.n+'대</b> ('+Z.L+'줄) &nbsp;·&nbsp; 공급가액 <b>'+won(Z.g)+'원</b> &nbsp;·&nbsp; 운임비 <b>'+won(Z.f)+'원</b> &nbsp;·&nbsp; 운임 비율 <b>'+(S.zp==null?'-':yrPct(S.zp))+'</b> <span>(부가세 별도 · 착불 차는 뺌)</span></div>'
-  +'<table class="pw yrps"><thead><tr><th>부담</th><th class="r">줄</th><th class="r">대수</th><th class="r">공급가액</th><th class="r">운임비</th><th class="r">운임 비율</th></tr></thead><tbody>'
+  +'<div class="yrpcards">'
+   +'<div><span>용차</span><b>'+Z.n+'대</b><i>'+md(F)+' ~ '+md(T)+' · '+Z.L+'줄</i></div>'
+   +'<div><span>공급가액</span><b>'+won(Z.g)+'원</b><i>'+(Z.ng?'공급가 없는 줄 '+Z.ng+' · ':'')+'부가세 별도</i></div>'
+   +'<div><span>운임비 (우리가 냄)</span><b>'+won(Z.f)+'원</b><i>'+(Z.est?'어림 '+Z.est+'대 · ':'')+'착불 차는 뺌</i></div>'
+   +'<div><span>운임 비율</span><b class="'+pc(S.zp).trim()+'">'+(S.zp==null?'-':yrPct(S.zp))+'</b><i>운임비 ÷ 공급가액</i></div></div>'
+  +'<table class="yrps"><thead><tr><th>부담</th><th>줄</th><th>대수</th><th>공급가액</th><th>운임비</th><th>운임 비율</th></tr></thead><tbody>'
   +S.ks.map(function(k){const b=S.B[k],p=(b.g>0&&b.f>0)?b.f/b.g:null;
-   return '<tr><td>'+(k==='—'?'— 공급가 없음':esc(k))+'</td><td class="r">'+b.L+'</td><td class="r">'+b.n+'</td><td class="r">'+won(b.g)+'</td><td class="r">'+won(b.f)+'</td><td class="r">'+yrPct(p)+'</td></tr>'}).join('')
+   return '<tr><td class="ypc">'+yrBkTag(k==='—'?'':k)+(k==='—'?' <span class="ypwd">공급가 없음</span>':'')+'</td><td class="ypr">'+b.L+'</td><td class="ypr">'+b.n+'</td><td class="ypr">'+won(b.g)+'</td><td class="ypr">'+won(b.f)+'</td><td class="ypr'+pc(p)+'">'+yrPct(p)+'</td></tr>'}).join('')
   +'</tbody></table>'
-  +'<table class="pw yrpt"><colgroup>'+[5,9.5,6,40.5,12,9,10,8].map(function(w){return '<col style="width:'+w+'%">'}).join('')+'</colgroup>'
-  +'<thead><tr><th>No</th><th>일자</th><th>업체</th><th>거래처명</th><th class="r">공급가액</th><th>부담</th><th class="r">운임비</th><th class="r">운임 비율</th></tr></thead><tbody>';
+  +'<table class="yrpt"><colgroup>'+[5,9.5,6,40.5,12,9,10,8].map(function(w){return '<col style="width:'+w+'%">'}).join('')+'</colgroup>'
+  +'<thead><tr><th>No</th><th>일자</th><th>업체</th><th>거래처명</th><th>공급가액</th><th>부담</th><th>운임비</th><th>운임 비율</th></tr></thead><tbody>';
  L.forEach(function(x,i){const q=N[i];
-  if(q.g1){const c=yrGrpOf(L,x);h+='<tr class="gh"><td colspan="8">'+esc(x.bk?String(x.bk).split('·')[0]:'— 공급가 없음')+' &nbsp; '+c.L+'줄 · '+c.n+'대</td></tr>'}
+  if(q.g1){const c=yrGrpOf(L,x);h+='<tr class="ypgh"><td colspan="8">'+yrBkTag(x.bk?String(x.bk).split('·')[0]:'')+(x.bk?'':' <span class="ypwd">공급가 없음</span>')+' <b>'+c.L+'줄 · '+c.n+'대</b></td></tr>'}
   const wd='일월화수목금토'[new Date(x.d0+'T00:00:00').getDay()],dt=md(x.d0)+(x.d1!==x.d0?'~'+md(x.d1):'');
+  const co=x.cos.map(function(c){return '<b style="color:'+(YC_COLOR[c]||'#555')+'">'+esc(ycShort(c))+'</b>'}).join('·');
   const sub=[x.regs.join('·'),x.tks.join('·'),x.n>1?x.n+'대'+(x.nAll>x.n?' (모두 '+x.nAll+'대)':''):''].filter(Boolean).join(' · ');
-  h+='<tr'+(q.d1?' class="d1"':'')+'><td class="c">'+q.no+'</td><td class="c">'+dt+' ('+wd+')</td><td class="c">'+esc(x.cos.map(ycShort).join('·'))+'</td>'
-   +'<td>'+esc(x.names.join(' · ')||'(거래처 이름 없음)')+(sub?'<small>'+esc(sub)+'</small>':'')+'</td>'
-   +'<td class="r">'+(x.g?won(x.g)+(x.hand?'<small>손으로 적음</small>':''):(x.nos?'전표 금액 0':'전표 못 찾음'))+'</td><td class="c">'+esc(x.bk||'—')+'</td>'
-   +'<td class="r">'+won(x.fee)+(x.est?' (어림)':'')+(x.z0?' (안 적음)':'')+'</td><td class="r'+(x.p!=null&&x.p>=0.05?' hi':'')+'">'+yrPct(x.p)+'</td></tr>'});
- h+='<tr class="sum"><td></td><td class="c">합계</td><td></td><td>'+Z.n+'대 · '+Z.L+'줄</td><td class="r">'+won(Z.g)+'</td><td></td><td class="r">'+won(Z.f)+'</td><td class="r">'+yrPct(S.zp)+'</td></tr>'
+  const cl=[i%2?'ypz':'',q.d1?'ypd1':''].filter(Boolean).join(' ');
+  h+='<tr'+(cl?' class="'+cl+'"':'')+'><td class="ypc ypno">'+q.no+'</td><td class="ypc ypdt">'+dt+' <span class="ypwd">('+wd+')</span></td><td class="ypc">'+co+'</td>'
+   +'<td class="ypnm">'+esc(x.names.join(' · ')||'(거래처 이름 없음)')+(sub?'<small>'+esc(sub)+'</small>':'')+'</td>'
+   +'<td class="ypr">'+(x.g?won(x.g)+(x.hand?'<small class="yph">손으로 적음</small>':''):'<span class="ypz0">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</td>'
+   +'<td class="ypc">'+yrBkTag(x.bk)+'</td>'
+   +'<td class="ypr">'+won(x.fee)+(x.est?'<small>어림</small>':'')+(x.z0?'<small class="ypz0">'+(x.z0===x.n?'안 적음':x.z0+'대 안 적음')+'</small>':'')+'</td>'
+   +'<td class="ypr'+pc(x.p)+'">'+yrPct(x.p)+'</td></tr>'});
+ h+='<tr class="ypsum"><td></td><td class="ypc">합계</td><td></td><td class="ypnm">'+Z.n+'대 · '+Z.L+'줄</td><td class="ypr">'+won(Z.g)+'</td><td></td><td class="ypr">'+won(Z.f)+'</td><td class="ypr'+pc(S.zp)+'">'+yrPct(S.zp)+'</td></tr>'
   +'</tbody></table><div class="psig"><span>광일체어</span></div></div>';
  let el=document.getElementById('ycbprt');
  if(!el){el=document.createElement('div');el.id='ycbprt';document.body.appendChild(el)}
