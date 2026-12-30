@@ -3037,7 +3037,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261230c';
+const APPVER='20261230d';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -12447,7 +12447,7 @@ function ujBkSetWord(y,w){if(!(y&&y.ujo&&y.ujo.bk!=null))return;const t=String(y
  y.ujo.bk=m?t.slice(0,m.index)+w+t.slice(m.index+m[0].length):w+' '+t}
 function ujBkWord(t){t=String(t||'');const h=t.split('공가')[0];return /광일/.test(t)?'광일부담':/삼정/.test(h)?'삼정부담':/장부/.test(t)?'장부올림':/착불/.test(h)?'착불':''}
 /* 그 차의 공가가 어디서 왔나 — h 손(gsh) · b 결의서 «장부» 칸 · a 전표 */
-function ujGongSrc(e){const y=e&&e.y;if(Math.round(+(y&&y.gsh)||0)>0)return 'h';if(ujBkAmt(y)>0)return 'b';return 'a'}
+function ujGongSrc(e){const y=e&&e.y;if(Math.round(+(y&&y.gsh)||0)>0)return 'h';if(ujBkUse(e)>0)return 'b';return 'a'}
 /* 그 차의 공가 (판 20261230a) — ① 내역서 «공급가액» 칸·운임 비율 칸에 손으로 적은 값(gsh) ② 결의서 «장부» 칸에 적은 금액 ③ 전표.
    운임 비율·내역서 공급가액 칸·태백 450만이 이것. 결의서의 기본 글(손 안 댄 장)은 ujGong0(① 아니면 ③) — 제 글을 다시 읽지 않게 */
 /* ===== 삼정 몫 (판 20261230c) =====
@@ -12471,11 +12471,26 @@ function ujSjOf(e,src){if(src==='h')return 0;
  let os=[];try{os=ujOs(e)}catch(x){os=[]}const S=ujSjAmt(os);
  if(src!=='b')return S;
  const m=ujBkSj(e.y);if(m>0)return m;
- const b=ujBkAmt(e.y);if(ujBkSjAdd(e,b)>0)return S;
+ const b=ujBkUse(e);if(ujBkSjAdd(e,b)>0)return S;
  const T=os.reduce(function(t,o){return t+yrAmt(o)},0);return (S>0&&b>=T*0.98)?S:0}
+/* 결의서 «장부» 칸 금액을 공가로 쓸지 (판 20261230d) — 0 이면 전표대로.
+   2026-12-30 강현아님 «그루터기는 광일것만 3,835,000인데?» — 12/03 그루터기 대현: 결의서 «광일부담 (공가 N)/삼정 M» 이
+   전표 세 장 중 광일 전표 한 장(부가세 넣은 값)과 삼정 전표 한 장만 적고, 광일·삼정 품목이 같이 든 전표 한 장을 빠뜨렸다(전표의 광일 품목 합 = 말씀하신 값).
+   ① 결의서 금액 = 전표 ×1.1(부가세 넣은 값) → 전표대로 (9~12월 11/06 대신(사당) 한 장)
+   ② 광일·삼정을 따로 적었는데(«삼정 M») 그 차 전표의 광일 몫·삼정 몫이 둘 다 5% 넘게 더 많음 → 전표를 빠뜨린 것 → 전표대로 (12/03 그루터기 한 장)
+   나눠 실은 차(전표 일부만 실음)는 ② 에 안 걸린다 — 결의서에 삼정을 따로 안 적었거나, 전표가 한쪽만 더 많다 */
+function ujBkUse(e){const y=e&&e.y;const b=ujBkAmt(y);if(!(b>0))return 0;
+ let os=[];try{os=ujOs(e)}catch(x){os=[]}
+ let A=0;try{A=ujGongAuto(e)}catch(x){A=0}
+ const T=Math.round(os.reduce(function(t,o){return t+yrAmt(o)},0)),S=ujSjAmt(os),K=T-S;
+ if(A>0&&Math.abs(b-A*1.1)<=A*0.002)return 0;
+ if(S>0&&K>0&&Math.abs(b-K*1.1)<=K*0.002)return 0;
+ const M=ujBkSj(y),N=b-M;
+ if(M>0&&A>0&&Math.abs(A-T)<=T*0.02&&K>N*1.05&&S>M*1.05)return 0;
+ return b}
 function ujGong(e){const y=e&&e.y;
  {const h=Math.round(+(y&&y.gsh)||0);if(h>0)return h}   /* 운임 비율 칸(판 20261229g)·내역서 공급가액 칸(판 20261230a) */
- {const b=ujBkAmt(y);if(b>0)return b+ujBkSjAdd(e,b)}   /* 광일 몫만 적은 결의서는 삼정 몫을 더한다 (판 20261230c) */
+ {const b=ujBkUse(e);if(b>0)return b+ujBkSjAdd(e,b)}   /* 광일 몫만 적은 결의서는 삼정 몫을 더한다 (판 20261230c) */
  return ujGongAuto(e)}
 function ujGong0(e){const h=Math.round(+(e&&e.y&&e.y.gsh)||0);return h>0?h:ujGongAuto(e)}
 /* 전표로만 센 공가 (판 20261229j 까지의 ujGong 에서 손 값만 뺀 것) */
@@ -12510,7 +12525,7 @@ function ycGsTd(co,k,x,ed){if(!ycGsOn())return '';
  let v=0,a0=0,src='a',nos=0;try{v=ujGong(e);a0=ujGongAuto(e);src=ujGongSrc(e);nos=ujOs(e).length}catch(z){}
  if(src!=='a'&&v===a0)src='a';
  const n=(e.ys||[]).length;
- const sub=src==='h'?'손으로 적음 · 전표 '+(a0?won(a0):'0'):src==='b'?'결의서에 적은 값 · 전표 '+(a0?won(a0):'0'):(!v?(nos?'전표 금액 0':'전표 못 찾음'):'');
+ const sub=(src==='a'&&!v)?(nos?'전표 금액 0':'전표 못 찾음'):'';   /* «손으로 적음»·«결의서에 적은 값» 글은 뺌 (판 20261230d — 강현아님 «손으로적음 이런말 지워») */
  const sc=src!=='a'?src:(!v?'z':'');
  const tt='이 차'+(n>1?'(🔗 묶인 줄 '+n+'줄 합)':'')+'의 공급가액 — 부가세 별도. 기본은 전표(«의자·개수» 칸과 같은 전표) 금액. 고쳐 적으면 운임지출결의서 «장부 (공가)»·광일부담/장부올림(250만)·운임 비율이 그 값으로. 지우면 전표 금액으로 돌아갑니다';
  const sm=sub?'<small class="'+sc+'">'+esc(sub)+'</small>':'';
@@ -13191,7 +13206,7 @@ function yrPrint(){
   const cl=[i%2?'ypz':'',q.d1?'ypd1':''].filter(Boolean).join(' ');
   h+='<tr'+(cl?' class="'+cl+'"':'')+'><td class="ypc ypno">'+q.no+'</td><td class="ypc ypdt">'+dt+' <span class="ypwd">('+wd+')</span></td><td class="ypc">'+co+'</td>'
    +'<td class="ypnm">'+esc(x.names.join(' · ')||'(거래처 이름 없음)')+(sub?'<small>'+esc(sub)+'</small>':'')+'</td>'
-   +'<td class="ypr">'+(x.g?(x.sj>0&&!x.hand?'<small class="ypsj">삼정 '+won(x.sj)+'</small>':'')+won(x.g)+(x.hand?'<small class="yph">손으로 적음</small>':x.bkv&&x.gAll!==x.g1?'<small class="yph">결의서에 적은 값</small>':''):'<span class="ypz0">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</td>'
+   +'<td class="ypr">'+(x.g?(x.sj>0&&!x.hand?'<small class="ypsj">삼정 '+won(x.sj)+'</small>':'')+won(x.g):'<span class="ypz0">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</td>'
    +'<td class="ypc">'+yrBkTag(x.bk)+'</td>'
    +'<td class="ypr">'+won(x.fee)+(x.est?'<small>어림</small>':'')+(x.z0?'<small class="ypz0">'+(x.z0===x.n?'안 적음':x.z0+'대 안 적음')+'</small>':'')+'</td>'
    +'<td class="ypr'+pc(x.p)+'">'+yrPct(x.p)+'</td></tr>'});
@@ -13209,7 +13224,7 @@ function yrPrint(){
 function yrGsIn(x){
  return '<input class="yrgs'+(x.hand?' h':'')+'" value="'+(x.hand?won(x.gAll):'')+'" placeholder="공급가 적기" inputmode="numeric" data-k="'+esc(x.key)+'" onchange="yrGs(this)"'
   +' title="전표에 금액이 없어 손으로 적습니다 — 이 차(나눠 실은 차면 모두)의 공급가액, 부가세 별도. 결의서 공가·부담도 이 값으로. 지우면 전표 금액으로 돌아갑니다">'
-  +'<small class="yrsub">'+(x.hand?'손으로 적음'+(x.g1?' · 전표 '+won(x.g1):''):'<span class="yrz0">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</small>'}
+  +(x.hand?'':'<small class="yrsub"><span class="yrz0">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span></small>')}
 function yrGs(el){const k=String(el.getAttribute('data-k')||'').split('|');if(k.length<2)return;
  const a=YCB[k[0]]&&YCB[k[0]][+k[1]];if(!a)return toast('그 용차 줄을 못 찾았습니다 — 다시 열어 주세요');
  ycbGsSet(k[0],+k[1],el.value)}   /* 내역서 «공급가액» 칸과 같은 저장 (판 20261230a) */
@@ -13222,7 +13237,7 @@ function tabYr(){
  const S=yrSum(L),Z=S.Z,B=S.B,zp=S.zp,N=yrNos(L);
  const pre=function(k,t){const r=yrPre(k),on=r[0]===F&&r[1]===T;return '<button class="btn'+(on?' on':' g')+'" onclick="yrSet(\'p\',\''+k+'\')">'+t+'</button>'};
  let h='<div class="hd2">📊 운임 비율 <span style="font-weight:600;color:#9696a0;font-size:11.5px">용차 한 대마다 공급가액 · 부담 · 운임비 · 운임 비율 — 부가세 별도</span></div>';
- h+='<div class="ycnote"><b>공급가액</b>은 운임지출결의서 «장부 (공가)»와 같은 값입니다 — 용차 내역서 <b>«공급가액» 칸</b>에 손으로 적은 값 → 결의서 «장부» 칸에 손으로 적은 금액(<span style="color:#1e7a45;font-weight:800">«결의서에 적은 값»</span>) → 그 차에 실린 전표(내역서 «의자·개수» 칸과 같은 전표 — 택배로 따로 보낸 전표는 빼고)의 금액 합, 이 차례로 씁니다. <b>삼정</b> 품목도 실은 차는 <b>삼정 매출을 합쳐</b> 셈하고, 그 칸 위에 <span style="color:#9c2a6b;font-weight:800">«삼정 ○○»</span> 으로 따로 보입니다(결의서에 광일 몫만 적은 차도 삼정 몫을 더함 · 위 «삼정 매출» 칸이 그 합). 같은 차로 묶인 거래처는 한 줄에 같이, 한 전표를 여러 대로 나눠 실은 차는 한 줄로 합쳐 «N대»로 보입니다.<br>'
+ h+='<div class="ycnote"><b>공급가액</b>은 운임지출결의서 «장부 (공가)»와 같은 값입니다 — 용차 내역서 <b>«공급가액» 칸</b>에 손으로 적은 값 → 결의서 «장부» 칸에 손으로 적은 금액 → 그 차에 실린 전표(내역서 «의자·개수» 칸과 같은 전표 — 택배로 따로 보낸 전표는 빼고)의 금액 합, 이 차례로 씁니다. <b>삼정</b> 품목도 실은 차는 <b>삼정 매출을 합쳐</b> 셈하고, 그 칸 위에 <span style="color:#9c2a6b;font-weight:800">«삼정 ○○»</span> 으로 따로 보입니다(결의서에 광일 몫만 적은 차도 삼정 몫을 더함 · 위 «삼정 매출» 칸이 그 합). 결의서 금액이 전표에 부가세를 더한 값이거나, 광일·삼정을 따로 적었는데 전표가 두 쪽 다 더 많으면(전표 한 장이 빠짐) 전표대로 셉니다. 같은 차로 묶인 거래처는 한 줄에 같이, 한 전표를 여러 대로 나눠 실은 차는 한 줄로 합쳐 «N대»로 보입니다.<br>'
   +'<b>부담</b>은 운임지출결의서 규칙 그대로 — 공가 <b>250만원 이상 광일부담</b>, 그 아래 <b>장부올림</b>. 내역서에서 «장부»를 고른 줄은 그대로 따릅니다. <b>착불</b>(받는 곳에서 운임을 내는 차)은 이 칸에 안 나옵니다 — <b>태백가구공단</b>은 12/29 줄부터 공가 450만원이 안 되면 착불.<br>'
   +'<b>No</b>는 날마다 1부터 다시 셉니다(그날 몇 건인지). 같은 날은 <b>광일부담 → 장부올림</b> 순서. <b>부담</b>을 누르면 광일부담 줄을 먼저 다 보이고 그다음 장부올림 줄(그 안은 날짜순). 공급가액·운임비·운임 비율을 누르면 그 순서로 세우고 No 는 1부터 차례로. <b>🖨️ 인쇄</b>는 보이는 그대로 A4 세로로 뽑습니다.<br>'
   +'<b>전표 금액 0·전표 못 찾음</b> 줄은 공급가액 칸에 손으로 적을 수 있습니다(용차 내역서 «공급가액» 칸과 같은 값 — 어느 쪽에서 적어도 됩니다) — 결의서 공가·부담(광일부담·장부올림)도 그 값으로. 지우면 전표 금액으로 돌아갑니다.</div>';
@@ -13255,7 +13270,7 @@ function tabYr(){
   const cl=[i%2?'zb':'',q.d1?'yrd1':''].filter(Boolean).join(' ');
   h+='<tr'+(cl?' class="'+cl+'"':'')+'><td class="yrno">'+q.no+'</td><td class="dt">'+dt+' <small>('+wd+')</small></td><td style="text-align:center">'+co+'</td>'
    +'<td class="yrnm">'+esc(x.names.join(' · ')||'(거래처 이름 없음)')+(sub?'<small class="yrsub">'+esc(sub)+'</small>':'')+'</td>'
-   +'<td>'+(x.g&&!x.hand?(x.sj>0?'<small class="yrsub yrsj" title="이 공급가액 안에 든 삼정 매출 — 운임 비율은 광일+삼정 합으로 셉니다">삼정 '+won(x.sj)+'</small>':'')+won(x.g)+(x.bkv&&x.gAll!==x.g1?'<small class="yrsub yrbkv">결의서에 적은 값 · 전표 '+(x.g1?won(x.g1):'0')+'</small>':''):yrGsIn(x))+'</td>'
+   +'<td>'+(x.g&&!x.hand?(x.sj>0?'<small class="yrsub yrsj" title="이 공급가액 안에 든 삼정 매출 — 운임 비율은 광일+삼정 합으로 셉니다">삼정 '+won(x.sj)+'</small>':'')+won(x.g):yrGsIn(x))+'</td>'
    +'<td style="text-align:center">'+yrBkTag(x.bk)+'</td><td>'+fee+'</td>'
    +'<td class="'+yrPc(x.p)+'">'+yrPct(x.p)+'</td></tr>'});
  if(L.length)h+='<tr class="sum"><td></td><td class="dt">합계</td><td></td><td class="yrnm">'+Z.n+'대 · '+Z.L+'줄</td><td>'+won(Z.g)+'</td><td></td><td>'+won(Z.f)+'</td><td class="'+yrPc(zp)+'">'+yrPct(zp)+'</td></tr>';
