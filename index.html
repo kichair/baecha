@@ -1370,6 +1370,22 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{o
 .ycitc .ycitw{width:232px}
 .yctb .lnk{color:#767678}
 }
+/* 판 20261230a — 용차 내역서 «공급가액» 칸 (2026-12-29 강현아님 «차종 옆에 공급가액 열을 만들어서 …») */
+@media screen{
+.yctb.wk th.ycgsth{white-space:nowrap}
+.yctb.wk th.ycgsth small{display:block;font-size:11px;font-weight:600;color:#8a8a94;margin-top:1px}
+.yctb.wk td.ycgs{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-size:17px;font-weight:800;color:#1e1e23}
+.yctb.wk td.ycgs.lnk{text-align:center;color:#9696a0;font-weight:600}
+.yctb.wk td.ycgs.h{color:#1e5bb8}.yctb.wk td.ycgs.b{color:#1e7a45}
+.yctb.wk td.ycgs small{display:block;font-size:11.5px;font-weight:700;color:#8a8a94;margin-top:3px}
+.yctb.wk td.ycgs small.z{color:#d9822b}.yctb.wk td.ycgs small.b{color:#1e7a45}.yctb.wk td.ycgs small.h{color:#1e5bb8}
+.yctb.wk input.ycgsi{width:132px!important;box-sizing:border-box;text-align:right;font-size:17px;font-weight:800;color:#3a3a40;font-variant-numeric:tabular-nums}
+.yctb.wk input.ycgsi.h{background:#eaf2ff;border-color:#b9d0f0;color:#1e5bb8}
+.yctb.wk input.ycgsi.b{background:#ecf8f0;border-color:#a8d8b9;color:#1e7a45}
+.yctb.wk input.ycgsi.z{background:#fff3d6;border-color:#e0a63a}
+.yctb.wk input.ycgsi::placeholder{color:#b08a3c;font-weight:700}
+.mstb small.yrsub.yrbkv{color:#1e7a45}
+}
 /* 판 s — 거래처명 칸 너비 끌어서 조절 (2026-12-23 강현아님 «거래처열 줄였다 늘렸다 조절 가능하게해») */
 @media screen{
 .yctb.wk th.ycnmth{position:relative}
@@ -3017,7 +3033,7 @@ function save(){{const aw=awayMig();if(aw.length){try{if(!applying)toast(aw.join
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261229j';
+const APPVER='20261230b';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -8595,7 +8611,7 @@ function ycbSet(co,k,f,v){
      if(ycCo(a[k])!=='착불'){const g=ycFee(a[k].reg,t.t);a[k].fee=g.v;a[k].est=(g.how==='실적'?0:1);a[k].hw=g.how}}}
  else if(f==='reg'){a[k].reg=v;
    if(ycCo(a[k])!=='착불'){const g=ycFee(v,a[k].tk);a[k].fee=g.v;a[k].est=(g.how==='실적'?0:1);a[k].hw=g.how}}
- else if(f==='co'){a[k].co=v;a[k].coh=1;   /* 손으로 고름 — 태백가구공단 규칙(ycTb)보다 먼저 (판 20261229f) */
+ else if(f==='co'){a[k].co=v;a[k].coh=1;if(v==='장부')ujBkSetWord(a[k],'장부올림');   /* 손으로 고름 — 태백가구공단 규칙(ycTb)보다 먼저 (판 20261229f) */
    /* 착불 = 우리는 차만 불러 주고 돈은 받는 곳에서 낸다.
       금액은 얼마짜리 차를 불렀는지 알아야 하니 지우지 않고 그대로 두되,
       우리 결재 합계에서만 뺀다. (2026-09-03 → 2026-09-09 수정) */
@@ -9220,7 +9236,7 @@ function ycbPast(){
    +(fin?' <span style="color:#1e8a4b">✅ 결재완료</span> <button class="btn g" onclick="ycbUnpay(\''+co+'\',\''+m+'\')" title="다시 위 목록에 나오게 합니다">↩︎ 결재취소</button>'
        :' <span style="color:#a8791d">결재 전</span>')
    +' <button class="btn g" onclick="ycbPrintWeek(\''+co+'\',\''+m+'\')" title="이 주 이 업체만 종이로">🖨️ 인쇄</button></div>';
-  h+='<table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th class="ycnmth">거래처명<span class="ycrsz" data-c="nm" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 거래처명 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>배송지역</th><th class="yctkth">차종<span class="ycrsz" data-c="tk" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 차종 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>적요</th><th>의자·개수</th><th>구분</th>'
+  h+='<table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th class="ycnmth">거래처명<span class="ycrsz" data-c="nm" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 거래처명 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>배송지역</th><th class="yctkth">차종<span class="ycrsz" data-c="tk" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 차종 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th>'+ycGsTh()+'<th>적요</th><th>의자·개수</th><th>구분</th>'
    +'<th style="text-align:right">운임비</th><th style="text-align:right">총계<br>(부가세포함)</th><th style="text-align:right">누계</th><th></th></tr>';
   g.forEach(function(r){const x=r.x;
    const pay=(x.link||ycCo(x)==='착불')?0:(+x.fee||0);
@@ -9229,6 +9245,7 @@ function ycbPast(){
    const tk=(YC_TRUCK.filter(function(y){return y.t===x.tk})[0]||{}).nm||x.tk||'';
    h+='<tr'+(KKNO[r.k]?' class="nokk"':'')+'>'+_sw.h+'<td class="ycnm" title="'+esc(x.n)+'"><span class="ycnmt">'+esc(x.n)+'</span></td><td class="ycrg">'+esc(x.reg)+'</td>'
     +'<td class="yctk">'+(x.link?'<span class="lnk">↳ 같은 차</span>':'<span class="yctkt">'+esc(tk)+'</span>')+'</td>'
+    +ycGsTd(co,r.k,x,0)   /* 공급가액 (판 20261230a) */
     +'<td class="mmc" style="white-space:pre-wrap;font-size:14.5px;color:#4e4e54">'+esc(x.mm)+ycwTag(ycwOfRow(x))+'</td>'
     +'<td class="ycitc"><div class="ycitw">'+(ycbItems(x,0,co,r.k)||'<span style="color:#ccccd1">—</span>')+'</div></td>'
     +'<td>'+(x.link?'—':esc(ycCo(x)))+'</td>'
@@ -9240,7 +9257,7 @@ function ycbPast(){
   });
   /* 주가 달을 걸치면(8/31~9/6) 여기 금액은 그 주 전체가 아니라 '이 달분'만이다 — 헷갈리지 않게 적어 둔다 */
   const whole=ycbRows(co).filter(function(y){return ycbMon(y.d||ycbDate())===m}).length;
-  h+='<tr style="background:#fff8d6;font-weight:800"><td colspan="8">'+ycbPay(m)+' 결재'+(fin?'완료':' 예정')
+  h+='<tr style="background:#fff8d6;font-weight:800"><td colspan="'+(ycGsOn()?9:8)+'">'+ycbPay(m)+' 결재'+(fin?'완료':' 예정')
    +(whole>g.length?' <span style="font-weight:600;color:#a8791d">— 이 달분 '+g.length+'/'+whole+'건만</span>':'')
    +' &nbsp;('+won(acc)+')</td>'
    +'<td style="text-align:right">'+won(sum)+'</td><td style="text-align:right">'+won(acc)+'</td><td colspan="2"></td></tr>';
@@ -9788,7 +9805,7 @@ function ycbBlock(co,red){   /* red = «🔴 아직 안 부른 것» 보기 — 
    +' <button class="btn g" onclick="ycbPrintWeek(\''+co+'\',\''+m+'\')" title="이 주 이 업체만 종이로">🖨️ 이 주 인쇄</button>')
    +(YC_CO.indexOf(co)>=0?' <button class="btn g kkqb'+(kkqN(co,m)?' on':'')+'" data-co="'+co+'" data-m="'+m+'" onclick="kkqOpen(\''+co+'\',\''+m+'\')" title="줄 맨 앞 네모를 체크한 차들을 운송업체 카톡방으로 한 번에 보냅니다 — 차마다 📷 와 같은 그림+글">📨 체크한 차 카톡 ('+kkqN(co,m)+')</button>':'')
    +'</div>';   /* «💬 카톡 복사»(주 전체 글 복사)는 뺐다 — 2026-10-30 */
-  h+='<div class="dcard ycsc"><table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th class="ycnmth">거래처명<span class="ycrsz" data-c="nm" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 거래처명 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>배송지역</th><th class="yctkth">차종<span class="ycrsz" data-c="tk" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 차종 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>적요</th><th>의자·개수</th><th>구분</th>'
+  h+='<div class="dcard ycsc"><table class="yctb wk"><tr><th title="차에 싣는 날 — 적요의 «○일상차» · 상차일에 담은 줄은 그 날짜">상차일</th><th title="받는 곳에 닿는 날 — 12월부터 전표일자 · 적요의 «○일도착·하차»">도착일</th><th class="ycnmth">거래처명<span class="ycrsz" data-c="nm" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 거래처명 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th><th>배송지역</th><th class="yctkth">차종<span class="ycrsz" data-c="tk" onpointerdown="ycnmwDown(event)" ondblclick="ycnmwReset(event)" title="끌어서 차종 칸 줄이기·늘리기 · 두 번 누르면 원래대로(이 컴퓨터에만 기억)"></span></th>'+ycGsTh()+'<th>적요</th><th>의자·개수</th><th>구분</th>'
    +'<th style="text-align:right">운임비</th><th style="text-align:right">총계<br>(부가세포함)</th><th style="text-align:right">누계</th><th></th></tr>';
   g.forEach(function(r){const x=r.x,k=r.k;
    /* 착불 = 받는 곳에서 내는 돈. 금액은 참고로 적어 두되 우리 결재 합계에는 넣지 않는다.
@@ -9804,6 +9821,7 @@ function ycbBlock(co,red){   /* red = «🔴 아직 안 부른 것» 보기 — 
       +'<optgroup label="단독 차량">'+YC_SOLO.map(function(t){return '<option value="'+t.t+'"'+(x.tk===t.t?' selected':'')+'>'+t.nm+'</option>'}).join('')+'</optgroup>'
       +'<optgroup label="합바차 — 큰 차에 몇 m만 싣기">'+YC_TRUCK.filter(function(t){return t.mx}).map(function(t){return '<option value="'+t.t+'"'+(x.tk===t.t?' selected':'')+'>'+t.nm+'</option>'}).join('')+'</optgroup>'
     +'</select></td>')
+    +ycGsTd(co,k,x,1)   /* 공급가액 칸 (판 20261230a) */
     /* 적요 — 붙여넣는 칸. 예) 7시도착 · 8일상차9일도착(부산 동구 범일동 252-1691) */
     +(function(){const t=String(x.mm||'');
       /* 주소까지 다 보이게 — 한 줄 입력칸이 아니라 줄바꿈되는 칸으로 두고, 글자 수만큼 늘린다 */
@@ -9827,7 +9845,7 @@ function ycbBlock(co,red){   /* red = «🔴 아직 안 부른 것» 보기 — 
      +(k>0&&!red?'<button class="btn g lnkb'+(x.link?' on':'')+'" onclick="ycbLink(\''+co+'\','+k+')" title="바로 위 줄과 같은 차로 묶기 — 운임은 한 번만 잡습니다">🔗</button> ':'')
      +ycbActSel(co,k)+'</td></tr>';
   });
-  if(!red)h+='<tr style="background:#fff8d6;font-weight:800"><td colspan="8">'
+  if(!red)h+='<tr style="background:#fff8d6;font-weight:800"><td colspan="'+(ycGsOn()?9:8)+'">'
    +'<button class="btn g" style="font-weight:800" onclick="ycbPaid(\''+co+'\',\''+m+'\')" title="이 주를 결재완료로 넣고 목록에서 감춥니다. 내역은 그대로 남고 아래 지난 내역에서 다시 볼 수 있습니다">✅ '+ycbPay(m)+' 결재완료</button>'
    +' &nbsp;('+won(acc)+')</td>'
    +'<td style="text-align:right">'+won(sum)+'</td><td style="text-align:right">'+won(acc)+'</td><td colspan="2"></td></tr>';
@@ -12338,18 +12356,21 @@ function ujKor(n){n=Math.round(+n||0);if(!n)return '';
 /* 결의서 칸을 손으로 고치면 그 용차 줄(ujo)에 저장 — 다시 그리거나 세트 인쇄해도 고친 대로 (2026-11-05) */
 function ujEd(el){const k=String(el.getAttribute('data-k')||'').split('|'),f=el.getAttribute('data-f');if(k.length<2||!f)return;
  const a=YCB[k[0]]&&YCB[k[0]][+k[1]];if(!a)return;const v=el.innerText.replace(/\u00a0/g,' ').replace(/\n{2,}/g,'\n').trim();
- if(v===String(el.getAttribute('data-d')||'').trim()){if(a.ujo&&a.ujo[f]!=null){delete a.ujo[f];ASGV['yb:'+k[0]]=Date.now();save()}return}
- if((a.ujo&&a.ujo[f])===v)return;a.ujo=a.ujo||{};a.ujo[f]=v;ASGV['yb:'+k[0]]=Date.now();save();toast('결의서 고친 것 저장')}
+ const sq=function(t){return String(t==null?'':t).replace(/\s+/g,'')};   /* 띄어쓰기만 다르면 안 고친 것 (판 20261230a — 기본 «장부» 글은 «)» 앞 빈칸이 달라, 눌렀다 나오기만 해도 손 글로 저장되던 것) */
+ if(sq(v)===sq(el.getAttribute('data-d'))){if(a.ujo&&a.ujo[f]!=null){delete a.ujo[f];ASGV['yb:'+k[0]]=Date.now();save()}return}
+ if((a.ujo&&a.ujo[f])===v)return;a.ujo=a.ujo||{};a.ujo[f]=v;
+ if(f==='bk'&&a.gsh!=null&&ujBkAmt(a)>0)delete a.gsh;   /* 결의서 «장부» 칸에 금액을 적으면 그 금액이 내역서 공급가액 칸·운임 비율로 (판 20261230a) */
+ ASGV['yb:'+k[0]]=Date.now();save();toast('결의서 고친 것 저장')}
 function ujForm(e,last){
  const y=e.y,sup=Math.round(+y.ujs||0),tax=Math.round(sup*1.1)-sup,tot=sup+tax; /* 기본은 금액 빈칸 — 공급가액을 적으면 나머지 자동 */
  const dd=new Date(y.d+'T00:00:00');
  const reg=e.regs.join('·')+(ycTnm(y)?' · '+ycTnm(y):'');
- const key=e.co+'|'+e.k,gong=ujGong(e);
+ const key=e.co+'|'+e.k,gong=ujGong0(e);   /* 결의서 기본 글 — 손 값(gsh) 아니면 전표. 손으로 고친 «장부» 칸은 그 글 그대로 (판 20261230a) */
  const wr0=String(y.by||((e.ys||[]).filter(function(z){return z&&z.by})[0]||{}).by||UJ_WRITER);   /* 작성 = 담은 사람 (판 20261224b) */
  const OV=function(f,d){return y.ujo&&y.ujo[f]!=null?String(y.ujo[f]):String(d)},BR=function(t){return esc(t).replace(/\n/g,'<br>')},
   ED=function(f,d){return 'contenteditable="true" data-k="'+esc(key)+'" data-f="'+f+'" data-d="'+esc(String(d))+'" onblur="ujEd(this)"'};
  /* 공가 250만원 이상 = 광일부담, 그 아래 = 장부올림 (2026-11-05). 삼정은 그대로 */
- const book=y.co==='삼정'?'삼정부담':ycCo(y)==='착불'?'착불':gong>=2500000?'광일부담':'장부올림';   /* 착불 (판 20261229f — 태백가구공단 450만 미만 등) */
+ const book=y.co==='삼정'?'삼정부담':ycCo(y)==='착불'?'착불':ycCo(y)==='장부'?'장부올림':gong>=2500000?'광일부담':'장부올림';   /* 착불 (판 20261229f — 태백가구공단 450만 미만 등) · 내역서에서 «장부» 고른 차는 공가와 상관없이 장부올림 (판 20261230a — 운임 비율과 같게) */
  return '<div class="ujf">'
   +'<table class="ujh"><tr><td class="ujt" rowspan="3">운임지출결의서</td><td class="ujg" rowspan="4">결<br><br>재</td><td class="ujs">작성</td><td class="ujs">과장님</td><td class="ujs">사장님</td><td class="ujs">승인</td></tr>'   /* 2026-12-10 강현아님 */
   +'<tr><td class="ujsg" rowspan="3" '+ED('wr',wr0)+' title="담은 사람 — 눌러서 고칠 수 있어요">'+esc(OV('wr',wr0))+'</td><td class="ujsg" rowspan="3"></td><td class="ujsg" rowspan="3"></td><td class="ujsg" rowspan="3"></td></tr><tr></tr>'
@@ -12383,7 +12404,15 @@ function ujForm(e,last){
    같은 거래처가 그날 차 여러 대로 나뉘었으면(신우티엠씨처럼) 용차 줄 적요와 같은 명세서 줄만 더한다 — 맞는 줄이 없으면 전표 전체 */
 /* 한 줄의 전표 가운데 «전표x»(명세서를 안 찍는 장)는, 금액 있는 다른 전표와 섞여 있으면 공가에서 뺀다
    (2026-12-24 삼신양 — «1월매출 선발행» 전표x 가 건국대 가는 두 차 공가에 같이 붙던 것. 9~12월 349대 중 이 경우뿐) */
+/* «택배»로 따로 보낸 전표도, 용차로 가는 다른 전표(금액 있는 것)와 섞여 있으면 공가에서 뺀다 (판 20261230a —
+   2026-12-30 강현아님 «보고서 올려야하니까 운임비율 공가 맞는지만 확인해줘»: 12월 4줄 — 12/03 피니시(나눔) 택배 전표·12/10 조아스(봉담) «택배착불»·
+   12/23 피니시 다마스 2대(택배 전표 하나가 두 차에 같이 붙어 한 덩이 «2대»로 묶이던 것)·12/28 SL퍼니처 네모대 2개).
+   택배 전표뿐인 줄은 그대로. «원거리(화물)»(부산 거래처에 저절로 붙는 말 — 용차로 가는 것)은 안 뺀다.
+   «의자·개수» 칸·수기전표·카톡(ycbOs)은 안 건드림 — 공가(결의서·운임 비율·내역서 공급가액 칸)만 */
+const UJ_TB=/택배/;
 function ujNoX(L){const has=function(o){return (o.items||[]).some(function(it){return it&&!it.x&&+it.a})};
+ const tb=function(o){return UJ_TB.test(String(o.ex||''))};
+ if(L.some(function(o){return o.ex!=='전표x'&&!tb(o)&&has(o)}))return L.filter(function(o){return o.ex!=='전표x'&&!tb(o)});
  return L.some(function(o){return o.ex!=='전표x'&&has(o)})?L.filter(function(o){return o.ex!=='전표x'}):L}
 /* 한 줄(y)의 전표 — 내역서 «의자·개수» 칸과 같은 ycbOs, 지운 전표 빼고 */
 function ujRowOs(y){let L=[];try{L=(ycbOs(y).os||[]).filter(function(o){return o&&ST[o.i]!=='del'})}catch(x){L=[]}return ujNoX(L)}
@@ -12399,9 +12428,31 @@ function ujXSib(e,os){
  const has={},ds={},nm={};os.forEach(function(o){has[o.i]=1;if(o.dst)ds[o.dst]=1;nm[o.n]=1});
  const lo=ycbAddD(e.y.d,-3),hi=ycbAddD(e.y.ad&&e.y.ad>e.y.d?e.y.ad:e.y.d,3);
  return ORDERS.filter(function(o){return o&&!has[o.i]&&ST[o.i]!=='del'&&nm[o.n]&&o.ex==='전표x'&&o.d>=lo&&o.d<=hi&&o.dst&&ds[o.dst]})}
-function ujGong(e){let a=0;const seen={};
- /* 운임 비율 칸에서 손으로 적은 공급가 (판 20261229g, 2026-12-29 강현아님 «전표금액이 0인건 없어 넣을수있게해봐») — 결의서 공가·부담·태백 규칙도 이것으로 */
- {const h=Math.round(+(e&&e.y&&e.y.gsh)||0);if(h>0)return h}
+/* 결의서 «장부» 칸에 손으로 적은 공가 (판 20261230a) — «광일부담 (공가 1,234,000)». «… (공가 N) 삼정 M»·«…/삼정 M» 처럼 광일·삼정을 따로 적었으면 N+M.
+   (2026-12-29 강현아님 «배차에 운임비율말이야 공금가액 내가 운반지결올릴때 쓴거 감안한거 맞지?» — 전엔 운임 비율이 이 글을 안 읽었다.
+    9~12월 손으로 고친 결의서 26장, 금액이 전표와 다른 것 11장 — 태백가구공단 12/23·원주사무용가구 12/22 은 광일·삼정을 따로 적어 합이 전표와 같음) */
+function ujBkAmt(y){const t=(y&&y.ujo&&y.ujo.bk!=null)?String(y.ujo.bk):'';if(!t)return 0;
+ const m=t.match(/공가\s*([\d,]{3,})/);if(!m)return 0;let n=+m[1].replace(/,/g,'')||0;
+ const r=t.slice(m.index+m[0].length).match(/삼정\s*([\d,]{3,})/);if(r)n+=(+r[1].replace(/,/g,'')||0);
+ return Math.round(n)}
+/* 결의서 «장부» 칸 글의 앞말 — 광일부담·장부올림·삼정부담·착불 (공가 뒤 «삼정 M» 은 앞말이 아님) */
+/* 손으로 고친 결의서 «장부» 칸의 앞말(광일부담·장부올림·착불)만 바꾼다 — 금액·뒷말은 그대로 (판 20261230a —
+   2026-12-30 강현아님 «12/23 대신사무용가구(사당) (명진)=… 공가이고 장부올림이야»: 결의서엔 «광일부담 (공가 …)», 공가 250만이 넘어도 장부올림인 차.
+   내역서에서 «장부» 를 고르면 운임 비율은 이미 장부올림 — 결의서도 같게) */
+function ujBkSetWord(y,w){if(!(y&&y.ujo&&y.ujo.bk!=null))return;const t=String(y.ujo.bk),m=t.match(/광일\s*부담|장부\s*올림|착불/);
+ y.ujo.bk=m?t.slice(0,m.index)+w+t.slice(m.index+m[0].length):w+' '+t}
+function ujBkWord(t){t=String(t||'');const h=t.split('공가')[0];return /광일/.test(t)?'광일부담':/삼정/.test(h)?'삼정부담':/장부/.test(t)?'장부올림':/착불/.test(h)?'착불':''}
+/* 그 차의 공가가 어디서 왔나 — h 손(gsh) · b 결의서 «장부» 칸 · a 전표 */
+function ujGongSrc(e){const y=e&&e.y;if(Math.round(+(y&&y.gsh)||0)>0)return 'h';if(ujBkAmt(y)>0)return 'b';return 'a'}
+/* 그 차의 공가 (판 20261230a) — ① 내역서 «공급가액» 칸·운임 비율 칸에 손으로 적은 값(gsh) ② 결의서 «장부» 칸에 적은 금액 ③ 전표.
+   운임 비율·내역서 공급가액 칸·태백 450만이 이것. 결의서의 기본 글(손 안 댄 장)은 ujGong0(① 아니면 ③) — 제 글을 다시 읽지 않게 */
+function ujGong(e){const y=e&&e.y;
+ {const h=Math.round(+(y&&y.gsh)||0);if(h>0)return h}   /* 운임 비율 칸(판 20261229g)·내역서 공급가액 칸(판 20261230a) */
+ {const b=ujBkAmt(y);if(b>0)return b}
+ return ujGongAuto(e)}
+function ujGong0(e){const h=Math.round(+(e&&e.y&&e.y.gsh)||0);return h>0?h:ujGongAuto(e)}
+/* 전표로만 센 공가 (판 20261229j 까지의 ujGong 에서 손 값만 뺀 것) */
+function ujGongAuto(e){let a=0;const seen={};
  (e.ys||[e.y]).forEach(function(y){
   let dup=0;YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(z){if(z&&z.d===y.d&&z.n===y.n)dup++})});
   const mm=String(y.mm||'').trim();
@@ -12412,6 +12463,49 @@ function ujGong(e){let a=0;const seen={};
   L.forEach(function(o){if(seen[o.i])return;seen[o.i]=1;(o.items||[]).forEach(function(it){if(it&&!it.x)a+=(+it.a||0)})})});
  if(!a)ujXSib(e,ujOs(e)).forEach(function(o){(o.items||[]).forEach(function(it){if(it&&!it.x)a+=(+it.a||0)})});
  return Math.round(a)}
+/* ===== 용차 내역서 «공급가액» 칸 (판 20261230a) =====
+   2026-12-29 강현아님 «차종 옆에 공급가액 열을 만들어서 아예 거기로 정보를 너가 끌고오고 입력된 정보를 가지고 운임지결에 반영되고 그렇게할까봐».
+   · 한 칸 = 차 한 대(운임지출결의서 한 장 — 🔗 묶인 줄 포함, ujList). 묶인 줄 칸은 «—».
+   · 값 = ujGong: ① 이 칸·운임 비율 칸에 손으로 적은 값(gsh, 파랑) ② 결의서 «장부» 칸에 적은 금액(초록) ③ 전표(«의자·개수» 칸과 같은 전표) 금액 합.
+   · 적으면 결의서 «장부 (공가)»·광일부담/장부올림(250만)·태백 450만·운임 비율이 그 값. «장부» 칸을 손으로 고친 결의서는 그 글의 금액도 같이 고친다(앞말은 적은 그대로).
+   · 공급가가 보이는 칸이라 구글 로그인을 켜면 a 등급만(운임 비율과 같음). 화면에만 — 인쇄·복사·카톡·수기전표에는 안 나간다. */
+function ycGsOn(){try{return glLv()==='a'}catch(e){return true}}
+function ycGsTh(){return ycGsOn()?'<th class="ycgsth" title="이 차(운임지출결의서 한 장)의 공급가액 — 부가세 별도. 기본은 전표 금액, 고쳐 적으면 결의서·운임 비율에 그 값이 들어갑니다">공급가액<small>부가세 별도</small></th>':''}
+/* 내역서 줄(co,k)이 들어가는 차 — 결의서 한 장(ujList)과 같은 묶음 */
+function ujCarOf(co,k){const x=YCB[co]&&YCB[co][k];if(!x||!x.d)return null;
+ const L=ujList(x.d);for(let i=0;i<L.length;i++){if(L[i].co===co&&(L[i].ys||[]).indexOf(x)>=0)return L[i]}return null}
+function ycGsTd(co,k,x,ed){if(!ycGsOn())return '';
+ const T0='같은 차로 묶인 줄 — 그 차 줄의 공급가액에 같이 들어갑니다(결의서 한 장)';
+ if(x.link)return '<td class="ycgs lnk" title="'+T0+'">—</td>';
+ let e=null;try{e=ujCarOf(co,k)}catch(z){e=null}
+ if(e&&e.y!==x)return '<td class="ycgs lnk" title="'+T0+'">—</td>';
+ if(!e)e={co:co,k:k,y:x,ys:[x],names:[x.n],regs:[]};
+ let v=0,a0=0,src='a',nos=0;try{v=ujGong(e);a0=ujGongAuto(e);src=ujGongSrc(e);nos=ujOs(e).length}catch(z){}
+ if(src!=='a'&&v===a0)src='a';
+ const n=(e.ys||[]).length;
+ const sub=src==='h'?'손으로 적음 · 전표 '+(a0?won(a0):'0'):src==='b'?'결의서에 적은 값 · 전표 '+(a0?won(a0):'0'):(!v?(nos?'전표 금액 0':'전표 못 찾음'):'');
+ const sc=src!=='a'?src:(!v?'z':'');
+ const tt='이 차'+(n>1?'(🔗 묶인 줄 '+n+'줄 합)':'')+'의 공급가액 — 부가세 별도. 기본은 전표(«의자·개수» 칸과 같은 전표) 금액. 고쳐 적으면 운임지출결의서 «장부 (공가)»·광일부담/장부올림(250만)·운임 비율이 그 값으로. 지우면 전표 금액으로 돌아갑니다';
+ const sm=sub?'<small class="'+sc+'">'+esc(sub)+'</small>':'';
+ if(!ed)return '<td class="ycgs'+(sc?' '+sc:'')+'" title="'+esc(tt)+'">'+(v?won(v):'<span style="color:#ccccd1">—</span>')+sm+'</td>';
+ return '<td class="ycgs"><input class="ycgsi'+(sc?' '+sc:'')+'" value="'+(v?won(v):'')+'" placeholder="공급가 적기" inputmode="numeric" onchange="ycbGsSet(\''+co+'\','+k+',this.value)" title="'+esc(tt)+'">'+sm+'</td>'}
+/* 공급가액 칸·운임 비율 칸에서 적은 값 저장 — 적으면 gsh, 지우거나 전표와 같으면 gsh 지움.
+   결의서 «장부» 칸을 손으로 고친 차(ujo.bk)는 gsh 대신 그 글의 금액을 고친다(앞말 그대로) — 결의서 종이와 칸이 늘 같게.
+   고친 글이 기본 글과 같아지면(앞말이 규칙과 같고 금액이 전표) 손 글을 지워 다시 전표를 따라가게 */
+function ycbGsSet(co,k,v){k=+k;const a=YCB[co]&&YCB[co][k];if(!a)return toast('그 용차 줄을 못 찾았습니다 — 다시 열어 주세요');
+ let e=null;try{e=ujCarOf(co,k)}catch(z){e=null}
+ if(e&&e.y!==a){render();return toast('묶인 줄은 그 차 줄 칸에 적어 주세요')}
+ if(!e)e={co:co,k:k,y:a,ys:[a],names:[a.n],regs:[]};
+ const n=Math.round(+String(v==null?'':v).replace(/[^0-9]/g,'')||0),auto=ujGongAuto(e),had=!!(a.ujo&&a.ujo.bk!=null);
+ const sig=function(){return JSON.stringify([a.gsh==null?null:a.gsh,a.ujo&&a.ujo.bk!=null?a.ujo.bk:null])},b0=sig();
+ const rule=function(g){return a.co==='삼정'?'삼정부담':ycCo(a)==='착불'?'착불':ycCo(a)==='장부'?'장부올림':g>=2500000?'광일부담':'장부올림'};
+ if(had){delete a.gsh;const g=n>0?n:auto,w=(ycCo(a)==='장부'?'장부올림':ujBkWord(a.ujo.bk))||rule(g);
+  if(g===auto&&w===rule(auto))delete a.ujo.bk;else a.ujo.bk=w+' (공가 '+(g?won(g):'')+')'}
+ else if(n>0&&n!==auto)a.gsh=n;
+ else delete a.gsh;
+ if(sig()===b0){render();return}
+ ASGV['yb:'+co]=Date.now();save();
+ toast((n>0&&n!==auto?'공급가액 '+won(n)+'원 — 결의서 공가·부담·운임 비율도 이 값':'전표 금액으로 — 결의서 공가·운임 비율도')+(had?' (결의서 «장부» 칸 금액도 고침)':''));render()}
 function ujAmt(el){const f=el.closest('.ujf');if(!f)return;
  const sup=Math.round(+String(el.innerText).replace(/[^0-9]/g,'')||0),tax=Math.round(sup*1.1)-sup,tot=sup+tax;
  const set=function(c,v){const x=f.querySelector(c);if(x)x.textContent=v};
@@ -12590,12 +12684,45 @@ async function jnPrintKk(k){
 /* ===== 직납 내역 — 동선별 자동 목록 (2026-11-05 사장님) =====
    수기전표는 안 쓴다(거래명세표 도장에서 금액을 지운다). 그날 직납을 동선별로 «1. 거래처 / 배송지역 / 기사·동선 / 적요» 로 보여 주고,
    많으면 줄마다 단추로 용차로 돌린다 — 용차내역서에 줄을 넣고 배차에서 빼서(x) 묶음에서 빠지게 한다. 되돌리면 원래 동선으로. */
+/* ===== 손으로 담은 용차 줄도 직납내역서가 알아본다 (판 20261230b) =====
+   2026-12-30 강현아님 «직납내역에서 인천진영가구를 명진으로 보냈는데 내역이 안나와?» — 12/31 진영가구 춘천 직납: 명진 줄은 있는데
+   직납 «🚚» 단추로 만든 줄이 아니라(jk 없음) 직납내역서에 «수요일» 직납으로 그대로 남고, 전표도 수요일 동선에 남아 우리 차·명진 양쪽에 잡혀 있었다.
+   뒤에 동선에서 빼니(동선별 🛣️) 이번엔 직납내역서에서 아예 사라졌다(동선에서 뺀 전표는 jk 줄이 있어야만 보였다).
+   → 용차 줄(⧉ 복사·빈 줄·용차계산기·동선별 🛣️ 등)이 그 직납 전표를 실으면 — 내역서 «의자·개수» 칸과 같은 ycbOs, 동선별 🛣️ 의 «이미 용차내역에 있어요» 와 같은 셈 —
+   ① 전표가 아직 우리 차에 있으면(동선·직납·3.5톤… · 추가·기타는 기사가 있을 때만 · 기사가 «용차» 면 아님) 그 동선에 두고 빨간 ⚠ 와 «🛣️ 동선에서 빼기»
+   ② 아니면 «용차로 돌린 건» 에 그 차로.
+   줄은 안 건드린다(jk 를 안 붙임 — 붙이면 그 줄이 이 전표만 싣게 바뀐다). 저절로 동선에서 빼지도 않는다(화면을 열 때마다 서버 자료가 바뀌지 않게 · 잘못 짝지은 줄일 수도 있어서).
+   «↩︎ 직납으로» 는 그 줄을 빼고(내역서 «✕ 빼기» 처럼) 동선에서 뺀 전표는 저절로 잡히는 동선으로 — 다른 전표도 실은 줄이면 단추를 안 보인다 */
+function jnHandYc(o){
+ try{if(!ycbMatched(o.d)[o.key])return null}catch(e){return null}
+ let r=null;
+ YC_CO.some(function(c){return (YCB[c]||[]).some(function(x,k){
+  if(!x||(x.n!==o.n&&(NM_OFF||nmSame(x.n)!==nmSame(o.n))))return false;
+  if(ycbDayN(x.ad||x.d,o.d)>14&&ycbDayN(x.d,o.d)>14)return false;
+  let os=[];try{os=ycbOs(x).os||[]}catch(e){}
+  if(os.some(function(z){return z&&z.key===o.key})){r={c:c,k:k,y:x,hand:1,n:os.length};return true}
+  return false})});
+ return r}
+function jnOnCar(o){const r=ASSIGN[o.i];if(!r||r==='x'||r==='_'||r==='un'||!RID[r])return false;
+ let d='';try{d=String(effDrv(o)||'')}catch(e){}
+ if(d.indexOf('용차')===0)return false;return r!=='etc'||!!d}
+function jnRLab(r){const nm=r&&r!=='_'&&r!=='un'?msbRL(r):'미배차';return nm==='미배차'?nm:/동선$/.test(nm)?nm:nm+' 동선'}
+function jnHandOut(idx){const z=window._JNL&&window._JNL[idx];if(!z||!z.hy)return;const o=z.o,r0=ASSIGN[o.i];if(r0==='x')return;
+ setAsg(o.i,'x');save();render();toast(String(o.n).slice(0,12)+' — '+jnRLab(r0)+'에서 뺐습니다 ('+z.hy.c+' 용차)')}
+function jnHandTd(z){
+ if(z.hy){const h=z.hy;return '<div style="color:#d64541;font-weight:800;font-size:12.5px;margin-bottom:3px">⚠ '+esc(ycShort(h.c))+' 용차('+esc(ycTnm(ycbCarOf(h.c,h.k,h.y)))+')에도 있어요</div>'
+  +'<button class="btn g" onclick="jnHandOut('+z.idx+')" title="이 전표를 '+esc(jnRLab(z.r))+'에서 뺍니다 — '+esc(h.c)+' 줄은 그대로">🛣️ 동선에서 빼기</button>'}
+ return z.mv.n>1?'<span style="color:#9696a0;font-size:12px" title="이 용차 줄에 다른 전표도 실려 있어요 — 빼려면 용차내역서에서">다른 전표와 한 줄</span>'
+  :'<button class="btn g" onclick="jnBack('+z.idx+')" title="용차내역서에서 이 줄을 빼고 동선으로">↩︎ 직납으로</button>'}
 function jnRowsOf(D){
  const L=ORDERS.filter(function(o){if(ST[o.i]==='del'||ASSIGN[o.i]==='nb')return false;return o.d===D||shipDate(o)===D});
- const moved={};YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(y,k){if(y&&y.d===D&&y.jk)moved[y.jk]={c:c,k:k,y:y}})});
+ /* 직납 단추로 돌린 줄(jk) — 줄 일자를 앞날(상차일)로 옮겨도 찾는다 (판 20261230b · 전엔 일자가 직납 날짜와 같아야만 찾아, 옮기면 전표가 직납내역서에서 사라졌다) */
+ const moved={};YC_CO.forEach(function(c){(YCB[c]||[]).forEach(function(y,k){if(y&&y.jk)moved[y.jk]={c:c,k:k,y:y}})});
  const out=[];L.forEach(function(o){
-  const mv=moved[o.key];
-  if(!mv&&(!jnIs(o)||/용차|상차|화물|택배|퀵/.test(exTxt(o.memo,o.d))||ASSIGN[o.i]==='x'))return;
+  const isJ=jnIs(o)&&!/용차|상차|화물|택배|퀵/.test(exTxt(o.memo,o.d));
+  let mv=moved[o.key],hy=null;
+  if(!mv&&isJ){const h=jnHandYc(o);if(h){if(jnOnCar(o))hy=h;else mv=h}}   /* 손으로 담은 용차 줄도 (판 20261230b) */
+  if(!mv&&(!isJ||ASSIGN[o.i]==='x'))return;
   const DD=destOf(o)||{},addr=o.dst||(DD.src==='적요'?DD.t:'');
   /* 적요 손값(JNM) — 명세서 적요가 손값 내용을 품고 들어오면 저절로 풀린다 (2026-11-13) */
   const h0=JNM[o.key];let hman='';
@@ -12605,12 +12732,18 @@ function jnRowsOf(D){
   const reg=(addr?ycRegionAny(addr):null)||(addr&&!/\s/.test(addr)?addr.slice(0,6):'')||ycRegion(m)||ycRegion(ADDR[o.n]||'')||'';
   const hasA=!!(o.dst&&o.dst.length>14)||!!(am&&looksAddr(am[0]))||/[가-힣0-9](로|길)\s*\d+/.test(m);
   const hasT=/0\d{1,2}[-\s.]?\d{3,4}[-\s.]?\d{4}/.test(m);
-  out.push({o:o,r:ASSIGN[o.i],mv:mv,reg:reg,hasA:hasA,hasT:hasT})});
+  out.push({o:o,r:ASSIGN[o.i],mv:mv,hy:hy,reg:reg,hasA:hasA,hasT:hasT})});
  return out}
 function jnToYc(idx,co){const z=window._JNL&&window._JNL[idx];if(!z||z.mv)return;const o=z.o;
+ /* 손으로 담은 줄이 이미 있으면(다른 창·내역서) 줄을 또 만들지 않고 동선에서만 뺀다 — 같은 전표가 용차 두 줄에 잡히지 않게 (판 20261230b) */
+ const h=jnHandYc(o);if(h){if(ASSIGN[o.i]!=='x')setAsg(o.i,'x');save();render();toast('이미 '+h.c+' 용차내역에 있어요 — 동선에서만 뺐습니다');return}
  const row=ycbRowOf(o);row.d=ycbDate();row.jk=o.key;row.jnr=ASSIGN[o.i]||'_';
  setAsg(o.i,'x');const a=ycbRows(co).slice();a.push(row);ycbPut(co,a);toast(o.n.slice(0,12)+' → '+co+' 용차로 돌렸습니다')}
 function jnBack(idx){const z=window._JNL&&window._JNL[idx];if(!z||!z.mv)return;const o=z.o,mv=z.mv;
+ /* 손으로 담은 줄 — 그 줄을 빼고, 동선에서 뺀 전표는 저절로 잡히는 동선으로 · 다른 전표도 실은 줄이면 안 뺌(단추도 안 보임) (판 20261230b) */
+ if(mv.hand){if(mv.n>1)return;const a=ycbRows(mv.c).slice(),k=a.indexOf(mv.y);if(k<0)return;a.splice(k,1);
+  if(ASSIGN[o.i]==='x'){const g=guess(o);setAsg(o.i,g&&g!=='x'?g:'_')}
+  ycbPut(mv.c,a);toast('직납으로 되돌렸습니다 — '+mv.c+' 줄을 뺐습니다');return}
  setAsg(o.i,mv.y.jnr||'_');const a=ycbRows(mv.c).slice();const k=a.indexOf(mv.y);if(k>=0)a.splice(k,1);ycbPut(mv.c,a);toast('직납으로 되돌렸습니다')}
 function jnGroups(D){const R0=jnRowsOf(D);window._JNL=R0;
  const ids=ROUTES.map(function(x){return x.id});const by={};
@@ -12639,7 +12772,7 @@ function jnPrintList(){const D=ycbDate(),G=jnGroups(D);
   /* 동선 사이를 띄운다 — 붙어 있으니 분간이 안 됐다 (2026-11-09 사장님) */
   if(gi)h+='<tr style="break-after:avoid;page-break-after:avoid"><td colspan="8" style="border:none;border-top:1px solid #888;height:7px;padding:0"></td></tr>';
   h+='<tr><td colspan="8" style="'+td+'background:'+cl+';color:#fff;font-weight:900;font-size:1.05em;padding:1px 8px">'+esc(jnGName(g))+' <span style="font-weight:700;opacity:.95">· '+G.by[g].length+'건 · '+q+'개</span></td></tr>';
-  G.by[g].forEach(function(z,i){const dv=z.mv?ycShort(z.mv.c)+' '+ycTnm(ycbCarOf(z.mv.c,z.mv.k,z.mv.y)).replace(/\s*\(합바차\)/,''):(effDrv(z.o)||''),tm=jnTime(z.o);
+  G.by[g].forEach(function(z,i){const dv=z.mv?ycShort(z.mv.c)+' '+ycTnm(ycbCarOf(z.mv.c,z.mv.k,z.mv.y)).replace(/\s*\(합바차\)/,''):(effDrv(z.o)||'')+(z.hy?' ⚠'+ycShort(z.hy.c):''),tm=jnTime(z.o);
    h+='<tr><td style="'+td+'text-align:center">'+(i+1)+'</td><td style="'+td+'font-weight:800">'+(jnSj(z.o)?JN_SJB:'')+esc(z.o.n)+'</td><td style="'+td+'text-align:center">'+esc(z.reg)+'</td>'
     +'<td style="'+td+'font-weight:900;text-align:center">'+esc(tm.t)+'</td><td style="'+td+'text-align:center;white-space:nowrap">'+esc(tm.p)+'</td><td style="'+td+'text-align:center">'+esc(dv)+'</td>'
     +'<td style="'+td+'"><div class="mm">'+drvHL(tm.rest)+'</div></td><td style="'+td+'text-align:right;font-weight:900">'+z.o.qty+'</td></tr>'})});
@@ -12707,7 +12840,7 @@ function tabJn(){
  const qty=live.reduce(function(a,z){return a+(z.o.qty||0)},0);
  let h='<div class="ycwrap">';
  h+='<div class="hd2">🏭 직납 내역 <span style="font-weight:600;color:#9696a0;font-size:11.5px">거래처 주소가 아닌 곳으로 가는 건 · 거래명세표에 금액 없이 나갑니다</span></div>';
- h+='<div class="ycnote"><b>수기전표는 쓰지 않습니다.</b> 직납 전표는 도장 찍을 때 금액이 지워지고 적요가 왼쪽 위에 노랗게 찍힙니다. 적요에 <b>직납 · 주소 전체 · 전화번호</b>를 적어 주세요 (빠진 건 빨간 표시). 직납이 많으면 줄마다 단추로 <b>용차로 돌리면</b> 용차내역서에 들어가고 묶음에서 빠집니다.</div>';
+ h+='<div class="ycnote"><b>수기전표는 쓰지 않습니다.</b> 직납 전표는 도장 찍을 때 금액이 지워지고 적요가 왼쪽 위에 노랗게 찍힙니다. 적요에 <b>직납 · 주소 전체 · 전화번호</b>를 적어 주세요 (빠진 건 빨간 표시). 직납이 많으면 줄마다 단추로 <b>용차로 돌리면</b> 용차내역서에 들어가고 묶음에서 빠집니다. 용차내역서에 손으로 담은 줄도 알아봅니다 — 동선에서 뺀 건은 «용차로 돌린 건» 에, 아직 우리 차에도 실려 있으면 빨간 ⚠ 로 알려 드립니다.</div>';
  h+='<div class="dcard"><div class="ycrow"><label>날짜</label><input type="date" value="'+D+'" onchange="ycbSetDate(this.value)"><span style="font-size:12px;color:#9696a0;white-space:nowrap;margin-left:6px">기본 = 내일 (토·일·공휴일은 건너뜀 · 용차내역서와 같은 날짜)</span></div>'
   +'<div style="margin-top:6px;font-weight:800">직납 '+live.length+'건 · '+qty+'개'+(G.all.length>live.length?' <span style="color:#9696a0;font-weight:600">· 용차로 돌린 '+(G.all.length-live.length)+'건</span>':'')
   +' <button class="btn g" style="margin-left:8px" onclick="jnPrintList()">🖨️ 목록 인쇄</button></div></div>';
@@ -12724,8 +12857,8 @@ function tabJn(){
     +'<td><input value="'+esc(tm.rest)+'" placeholder="적요 입력 (주소·전화)" title="명세서 적요 — 고쳐 적으면 저장됩니다. 판매명세서에 같은 내용이 들어오면 저절로 명세서를 따라갑니다. 지우면 명세서대로" onchange="jnMemoSet('+z.idx+',this.value)" style="width:98%;min-width:260px;box-sizing:border-box;padding:3px 5px;font-size:12.5px;border:1px solid '+(z.hasA||z.mv?'#d3d3d6':'#e8a7a2')+';border-radius:6px;'+(tm.mHand?'font-weight:800;color:#1b4fa8':'')+'">'+warn+'</td><td style="text-align:right">'+o.qty+'</td>'
     +'<td style="white-space:nowrap">'+(z.mv?'':'<input type="date" value="'+esc(o.d)+'" onchange="jnMoveDate('+z.idx+',this.value)" title="판매명세서에서 날짜를 옮겼는데 아직 반영이 안 됐으면 여기서 옮깁니다" style="font-size:12px;padding:2px 3px;border:1px solid #d3d3d6;border-radius:6px">'
      +' <button class="btn g" onclick="jnDel('+z.idx+')" title="이 전표를 직납내역·배차에서 뺍니다 (배차 화면 «삭제» 와 같음)" style="color:#c0392b">✕ 빼기</button>')+'</td>'
-    +'<td style="white-space:nowrap">'+(z.mv?'<button class="btn g" onclick="jnBack('+z.idx+')" title="용차내역서에서 빼고 원래 동선으로">↩︎ 직납으로</button>'
-      :YC_CO.map(function(c){return '<button class="btn g" onclick="jnToYc('+z.idx+',\''+c+'\')" title="'+c+' 용차로 돌리기">🚚 '+ycShort(c)+'</button>'}).join(' '))+'</td></tr>'});
+    +'<td style="white-space:nowrap">'+(z.mv?z.mv.hand?jnHandTd(z):'<button class="btn g" onclick="jnBack('+z.idx+')" title="용차내역서에서 빼고 원래 동선으로">↩︎ 직납으로</button>'
+      :z.hy?jnHandTd(z):YC_CO.map(function(c){return '<button class="btn g" onclick="jnToYc('+z.idx+',\''+c+'\')" title="'+c+' 용차로 돌리기">🚚 '+ycShort(c)+'</button>'}).join(' '))+'</td></tr>'});
   h+='</table></div>'});
  /* 예전에 손으로 담은 직납 줄은 지우지 않고 접어 둔다 */
  if((YCB[JN_CO]||[]).length)h+='<details style="margin-top:16px"><summary style="cursor:pointer;font-weight:800;color:#787883">지난 직납내역서 (손으로 담은 줄 '+YCB[JN_CO].length+'건)</summary>'+jnBlock()+'</details>';
@@ -12947,11 +13080,16 @@ function yrData(F,T,C){
   const sh=cs.filter(function(c){return (!C||c.e.co===C)&&ycCo(c.e.y)!=='착불'});if(!sh.length)return;   /* 착불 차는 안 보인다 (판 20261228g) */
   const os=[],seen={};cs.forEach(function(c){c.os.forEach(function(o){if(seen[o.i])return;seen[o.i]=1;os.push(o)})});
   const g1=Math.round(os.reduce(function(s,o){return s+yrAmt(o)},0));
-  /* 손으로 적은 공급가(gsh) — 덩이 안 어느 차 줄에든 있으면 그것이 이 덩이(나눠 실은 차 모두)의 공급가 (판 20261229g) */
-  let hv=0,hk='';cs.forEach(function(c){const v=Math.round(+c.e.y.gsh||0);if(v>0&&!hv){hv=v;hk=c.e.co+'|'+c.e.k}});
-  const g0=hv>0?hv:g1;
+  /* 공급가 (판 20261230a) — 차마다 결의서와 같은 ujGong: ① 내역서 «공급가액» 칸·이 칸에 손으로 적은 값(gsh) ② 결의서 «장부» 칸에 적은 금액 ③ 전표.
+     손·결의서 값이 하나도 없으면 전처럼 전표 합(나눠 실은 차도 한 번). 있으면 한 대는 그 값, 여러 대는 다 같으면 한 번(12/27 동양테크 6장 — 장마다 전표 전체를 적음),
+     다르면 더한다(12/24 삼신양 — 차마다 나눠 적음). (2026-12-29 강현아님 «운임비율 공급가액 내가 운반지결 올릴 때 쓴 거 감안한 거 맞지?») */
+  const cv=cs.map(function(c){let v=0,s='a';try{v=ujGong(c.e);s=ujGongSrc(c.e)}catch(x){}return {v:v,s:s}});
+  const hix=[];cv.forEach(function(x,i){if(x.s!=='a')hix.push(i)});
+  let g0=g1,hv=0,hk='',hs='';
+  if(hix.length){hv=cv[hix[0]].v;hk=cs[hix[0]].e.co+'|'+cs[hix[0]].e.k;hs=cv[hix[0]].s;
+   g0=cs.length===1?cv[0].v:(cv.every(function(x){return x.v===cv[0].v})?cv[0].v:cv.reduce(function(t,x){return t+x.v},0))}
   const L={d0:sh[0].d,d1:sh[sh.length-1].d,n:sh.length,nAll:cs.length,cos:[],names:[],regs:[],tks:[],
-   g:Math.round(g0*sh.length/cs.length),gAll:g0,g1:g1,hand:hv>0?1:0,key:hk||(sh[0].e.co+'|'+sh[0].e.k),nos:os.length,fee:0,est:0,z0:0,bks:[],fx:[]};
+   g:Math.round(g0*sh.length/cs.length),gAll:g0,g1:g1,hand:hs==='h'?1:0,bkv:hs==='b'?1:0,key:hk||(sh[0].e.co+'|'+sh[0].e.k),nos:os.length,fee:0,est:0,z0:0,bks:[],fx:[]};
   sh.forEach(function(c){const e=c.e,y=e.y,f=Math.round(+y.fee||0),tn=ycTnm(y),gc=ujGong(e)||hv;
    if(L.cos.indexOf(e.co)<0)L.cos.push(e.co);
    e.names.forEach(function(nm){nm=String(nm||'').trim();if(nm&&L.names.indexOf(nm)<0)L.names.push(nm)});
@@ -13021,7 +13159,7 @@ function yrPrint(){
   const cl=[i%2?'ypz':'',q.d1?'ypd1':''].filter(Boolean).join(' ');
   h+='<tr'+(cl?' class="'+cl+'"':'')+'><td class="ypc ypno">'+q.no+'</td><td class="ypc ypdt">'+dt+' <span class="ypwd">('+wd+')</span></td><td class="ypc">'+co+'</td>'
    +'<td class="ypnm">'+esc(x.names.join(' · ')||'(거래처 이름 없음)')+(sub?'<small>'+esc(sub)+'</small>':'')+'</td>'
-   +'<td class="ypr">'+(x.g?won(x.g)+(x.hand?'<small class="yph">손으로 적음</small>':''):'<span class="ypz0">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</td>'
+   +'<td class="ypr">'+(x.g?won(x.g)+(x.hand?'<small class="yph">손으로 적음</small>':x.bkv&&x.gAll!==x.g1?'<small class="yph">결의서에 적은 값</small>':''):'<span class="ypz0">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</td>'
    +'<td class="ypc">'+yrBkTag(x.bk)+'</td>'
    +'<td class="ypr">'+won(x.fee)+(x.est?'<small>어림</small>':'')+(x.z0?'<small class="ypz0">'+(x.z0===x.n?'안 적음':x.z0+'대 안 적음')+'</small>':'')+'</td>'
    +'<td class="ypr'+pc(x.p)+'">'+yrPct(x.p)+'</td></tr>'});
@@ -13042,9 +13180,7 @@ function yrGsIn(x){
   +'<small class="yrsub">'+(x.hand?'손으로 적음'+(x.g1?' · 전표 '+won(x.g1):''):'<span class="yrz0">'+(x.nos?'전표 금액 0':'전표 못 찾음')+'</span>')+'</small>'}
 function yrGs(el){const k=String(el.getAttribute('data-k')||'').split('|');if(k.length<2)return;
  const a=YCB[k[0]]&&YCB[k[0]][+k[1]];if(!a)return toast('그 용차 줄을 못 찾았습니다 — 다시 열어 주세요');
- const n=Math.round(+String(el.value||'').replace(/[^0-9]/g,'')||0);
- if(n>0){if(Math.round(+a.gsh||0)===n)return;a.gsh=n}else{if(a.gsh==null)return;delete a.gsh}
- ASGV['yb:'+k[0]]=Date.now();save();toast(n>0?'공급가 '+won(n)+'원 저장 — 결의서 공가도 이 값':'손으로 적은 공급가를 지웠습니다');render()}
+ ycbGsSet(k[0],+k[1],el.value)}   /* 내역서 «공급가액» 칸과 같은 저장 (판 20261230a) */
 function yrPct(p){return p==null?'':(Math.round(p*1000)/10).toFixed(1)+'%'}
 function yrPc(p){return p==null?'':p>=0.1?'yrhi':p>=0.05?'yrmid':''}
 function yrBkTag(b){if(!b)return '<span class="yrbk yrbk0">—</span>';
@@ -13054,10 +13190,10 @@ function tabYr(){
  const S=yrSum(L),Z=S.Z,B=S.B,zp=S.zp,N=yrNos(L);
  const pre=function(k,t){const r=yrPre(k),on=r[0]===F&&r[1]===T;return '<button class="btn'+(on?' on':' g')+'" onclick="yrSet(\'p\',\''+k+'\')">'+t+'</button>'};
  let h='<div class="hd2">📊 운임 비율 <span style="font-weight:600;color:#9696a0;font-size:11.5px">용차 한 대마다 공급가액 · 부담 · 운임비 · 운임 비율 — 부가세 별도</span></div>';
- h+='<div class="ycnote"><b>공급가액</b>은 그 차에 실린 전표(내역서 «의자·개수» 칸과 같은 전표)의 금액 합입니다. 같은 차로 묶인 거래처는 한 줄에 같이, 한 전표를 여러 대로 나눠 실은 차는 한 줄로 합쳐 «N대»로 보입니다.<br>'
+ h+='<div class="ycnote"><b>공급가액</b>은 운임지출결의서 «장부 (공가)»와 같은 값입니다 — 용차 내역서 <b>«공급가액» 칸</b>에 손으로 적은 값 → 결의서 «장부» 칸에 손으로 적은 금액(<span style="color:#1e7a45;font-weight:800">«결의서에 적은 값»</span>) → 그 차에 실린 전표(내역서 «의자·개수» 칸과 같은 전표 — 택배로 따로 보낸 전표는 빼고)의 금액 합, 이 차례로 씁니다. 같은 차로 묶인 거래처는 한 줄에 같이, 한 전표를 여러 대로 나눠 실은 차는 한 줄로 합쳐 «N대»로 보입니다.<br>'
   +'<b>부담</b>은 운임지출결의서 규칙 그대로 — 공가 <b>250만원 이상 광일부담</b>, 그 아래 <b>장부올림</b>. 내역서에서 «장부»를 고른 줄은 그대로 따릅니다. <b>착불</b>(받는 곳에서 운임을 내는 차)은 이 칸에 안 나옵니다 — <b>태백가구공단</b>은 12/29 줄부터 공가 450만원이 안 되면 착불.<br>'
   +'<b>No</b>는 날마다 1부터 다시 셉니다(그날 몇 건인지). 같은 날은 <b>광일부담 → 장부올림</b> 순서. <b>부담</b>을 누르면 광일부담 줄을 먼저 다 보이고 그다음 장부올림 줄(그 안은 날짜순). 공급가액·운임비·운임 비율을 누르면 그 순서로 세우고 No 는 1부터 차례로. <b>🖨️ 인쇄</b>는 보이는 그대로 A4 세로로 뽑습니다.<br>'
-  +'<b>전표 금액 0·전표 못 찾음</b> 줄은 공급가액 칸에 손으로 적을 수 있습니다 — 결의서 공가·부담(광일부담·장부올림)도 그 값으로. 지우면 전표 금액으로 돌아갑니다.</div>';
+  +'<b>전표 금액 0·전표 못 찾음</b> 줄은 공급가액 칸에 손으로 적을 수 있습니다(용차 내역서 «공급가액» 칸과 같은 값 — 어느 쪽에서 적어도 됩니다) — 결의서 공가·부담(광일부담·장부올림)도 그 값으로. 지우면 전표 금액으로 돌아갑니다.</div>';
  h+='<div class="dcard" style="cursor:default"><div class="ycrow yrbar">'
   +'<label style="white-space:nowrap">기간</label><input type="date" value="'+F+'" onchange="yrSet(\'f\',this.value)"><span class="yrti">~</span><input type="date" value="'+T+'" onchange="yrSet(\'t\',this.value)">'
   +pre('m0','이번 달')+pre('m1','지난달')+pre('w0','이번 주')+pre('w1','지난주')
@@ -13086,7 +13222,7 @@ function tabYr(){
   const cl=[i%2?'zb':'',q.d1?'yrd1':''].filter(Boolean).join(' ');
   h+='<tr'+(cl?' class="'+cl+'"':'')+'><td class="yrno">'+q.no+'</td><td class="dt">'+dt+' <small>('+wd+')</small></td><td style="text-align:center">'+co+'</td>'
    +'<td class="yrnm">'+esc(x.names.join(' · ')||'(거래처 이름 없음)')+(sub?'<small class="yrsub">'+esc(sub)+'</small>':'')+'</td>'
-   +'<td>'+(x.g&&!x.hand?won(x.g):yrGsIn(x))+'</td>'
+   +'<td>'+(x.g&&!x.hand?won(x.g)+(x.bkv&&x.gAll!==x.g1?'<small class="yrsub yrbkv">결의서에 적은 값 · 전표 '+(x.g1?won(x.g1):'0')+'</small>':''):yrGsIn(x))+'</td>'
    +'<td style="text-align:center">'+yrBkTag(x.bk)+'</td><td>'+fee+'</td>'
    +'<td class="'+yrPc(x.p)+'">'+yrPct(x.p)+'</td></tr>'});
  if(L.length)h+='<tr class="sum"><td></td><td class="dt">합계</td><td></td><td class="yrnm">'+Z.n+'대 · '+Z.L+'줄</td><td>'+won(Z.g)+'</td><td></td><td>'+won(Z.f)+'</td><td class="'+yrPc(zp)+'">'+yrPct(zp)+'</td></tr>';
