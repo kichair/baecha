@@ -1124,6 +1124,7 @@ b.sjma{font-size:27px;font-weight:900;color:#44444b}
 .rpdvcard .rpdvhd{background:#37475a}
 .rpdvhd .rpdvhc{display:inline-block!important;padding:1px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.9);color:#fff!important;font-size:13px!important;font-weight:900;line-height:1.6;white-space:nowrap}
 .rpdvhd .rpdvtel{font-size:13.5px!important;font-weight:800}
+.rpdvhd .rpdvdur{font-size:13.5px!important;font-weight:800;white-space:nowrap;margin-left:-4px;margin-right:4px}
 .rpdvhd a.rpstel{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.6)}
 .rpdvno{padding:10px 14px;font-size:14px;color:#767681;font-weight:700}
 .rpdvno.rpdvov{color:#b42318;background:#fff5f4;border-bottom:1px solid #f3c7c1}
@@ -3059,7 +3060,7 @@ function save(){try{chlFlush()}catch(e){console.warn('바꾼 기록',e)}   /* �
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261231a';
+const APPVER='20261231b';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -6595,11 +6596,20 @@ function spareData(D,today){const s0=SEL,c0=CAR;let sw=false;
   return {D:D,nms:nms,rows:rows,nf:nf,n2:n2,n1:n1,r2t:r2t,r1t:r1t}}
  finally{if(sw){SEL=s0;CAR=c0}}}
 /* 기사 전체 표 «핸드폰» 칸 (판 20261231a — 2026-12-31 강현아님 «배차기록 기사이름 옆에 핸드폰번호 열 추가해»).
-   번호는 ⋯ → 👤 기사 명단 관리 에 적힌 것(DRVS[1])을 그대로 — 공개 코드에 번호를 새로 넣지 않는다.
-   폰에서는 눌러서 바로 전화. 명단에 번호가 없으면(잠깐 오는 기사·그만둔 기사 등) «—». 보고서 인쇄에도 같이 나온다 */
-function rpsTel(n,hd){let p='';try{const d=(DRVS||[]).filter(function(x){return x&&x[0]===n})[0];p=d?String(d[1]||'').trim():''}catch(e){}
- if(!p)return hd?'':'<span class="rpsdash" title="👤 기사 명단 관리에 번호가 없어요">—</span>';
- const dg=p.replace(/~.*$/,'').replace(/[^0-9]/g,'');
+   번호는 ① 📞 사내연락처 탭(CTS.in — 이름이 같은 줄) ② ⋯ → 👤 기사 명단 관리(DRVS[1]) 차례로 — 공개 코드에 번호를 새로 넣지 않는다.
+   (판 20261231b — 2026-12-31 강현아님 «새로운 사람들 왜 핸드폰번호가 안나와? 사내연락처에 등록ㅎ랬는데?» — 판 a 는 ② 만 봐서
+    사내연락처에만 있는 신입 한광만·변왕섭과 명단 번호 칸이 빈 조항복이 «—» 였다. 그때 다른 기사 8명은 두 곳 번호가 다 같았다)
+   폰에서는 눌러서 바로 전화(번호가 둘 적혀 있으면 첫 번호로). 두 곳 다 없으면 «—». 보고서 인쇄에도 같이 나온다 */
+function rpsTelOf(n){const nk=String(n||'').replace(/\s/g,'');if(!nk)return '';
+ const nm=function(v){return String(v||'').replace(/\([^)]*\)/g,'').replace(/\s/g,'').replace(/기사님?$/,'')};
+ try{const L=(CTS&&Array.isArray(CTS.in))?CTS.in:[];
+  const c=L.filter(function(c){return c&&String(c.p||'').trim()&&nm(c.n)===nk})[0];
+  if(c)return String(c.p).trim()}catch(e){}
+ try{const d=(DRVS||[]).filter(function(x){return x&&String(x[0]||'').replace(/\s/g,'')===nk})[0];if(d&&String(d[1]||'').trim())return String(d[1]).trim()}catch(e){}
+ return ''}
+function rpsTel(n,hd){const p=rpsTelOf(n);
+ if(!p)return hd?'':'<span class="rpsdash" title="📞 사내연락처·👤 기사 명단 관리에 번호가 없어요">—</span>';
+ const m1=p.match(/0\d{1,2}[-\s.]?\d{3,4}[-\s.]?\d{4}/),dg=(m1?m1[0]:p.replace(/~.*$/,'')).replace(/[^0-9]/g,'');
  return dg?'<a class="rpstel" href="tel:'+dg+'" title="눌러서 전화">'+esc(p)+'</a>':esc(p)}
 function rpSpare(today){const SD=spareData(SEL,today),D=SD.D,nms=SD.nms,nf=SD.nf,n2=SD.n2,r2t=SD.r2t,r1t=SD.r1t;
  if(!nms.length)return '';
@@ -6747,6 +6757,14 @@ function rpGrpHTML(x,g,G,list,N,opt){opt=opt||{};const dv=!!opt.dv;let h='';
 function rpRtChip(x){return '<span class="rpdvrt" style="background:'+x.cl+'">'+esc(msbRL(x.id))+'</span>'+(rgNm(x.id)?'<span class="rpdvrn">'+esc(rgNm(x.id).replace(/[()]/g,''))+'</span>':'')}
 function rpTt(x,g){if(!g.nm||x.id==='as'||x.id==='etc')return '';
  return (+g.trip>1?g.trip+'차':'1차')+(g.car==='3.5톤'&&x.id!=='t35'?' · 3.5톤':g.car==='설치'?' · 조달 설치':g.car==='같이'?' · 코스 싣기':'')}
+/* 🚚 기사별 띠 — 회차마다 걸리는 시간 (판 20261231b — 2026-12-31 강현아님 «예상 걸리는시간도 옆에써줘»).
+   동선 하나면 아래 묶음 띠의 ⏱ 와 같은 셈(estRoute). 한 회차에 동선이 둘 이상이면(12/31 김태용 9·10동선 1차)
+   기사 전체 표 «어림» 과 같은 셈 — 왕복은 긴 쪽 한 번, 나머지 동선의 왕복은 30%(loadPlan). 코스 싣기·A/S 는 ⏱ 없음(묶음 띠와 같음) */
+function rpTripMin(E){const L=(E||[]).filter(function(e){return e&&e.g&&!e.g.cf&&e.x.id!=='as'&&e.g.items&&e.g.items.length});
+ if(!L.length)return 0;
+ const t=L.reduce(function(a,e){return a+estRoute(e.x.id,e.g.items)},0);if(L.length<2)return t;
+ const ds=L.map(function(e){return driveFor(e.x.id,e.g.items)[0]||0}).sort(function(a,b){return b-a});
+ return t-ds.slice(1).reduce(function(a,v){return a+v*0.7},0)}
 function rpDvBar(x,g){const tt=rpTt(x,g);
  return rpRtChip(x)+(tt?'<span class="rpdot">·</span><b>'+tt+'</b>':'')+'<span class="rpsp"></span>'
   +rpDvTag(x.id,g,g.nm?'<span class="rpdvch">기사 바꾸기</span>':'<b class="rpred">'+esc(g.bl||'기사 빈칸')+'</b>')}
@@ -6767,7 +6785,12 @@ function rpDrvView(by,tl,today){let SD=null;try{SD=spareData(SEL,today||[])}catc
   +(SD?rpSpare(today||[]):'')+'</div>';
  nms.forEach(function(n){const E=P[n]||[],its=[];E.forEach(function(e){e.g.items.forEach(function(o){its.push(o)})});
   const c=slipCnt(its),d0=(its[0]||{}).d||SEL,tq=Math.round(its.reduce(function(a,o){return a+loadOfFor(o)},0)*capBase(d0));
-  const chips=E.map(function(e){const t=rpTt(e.x,e.g);return '<span class="rpdvhc" style="background:'+e.x.cl+'">'+esc(msbRL(e.x.id))+(t?' '+esc(t):'')+'</span>'}).join('');
+  const trOf=function(e){return rpTt(e.x,e.g)?tn(e.g):0};   /* 0 = 회차 없는 동선(추가·기타·A/S) — 칩마다 따로 */
+  let chips='';E.forEach(function(e,ix){const t=rpTt(e.x,e.g),tr=trOf(e);
+   chips+='<span class="rpdvhc" style="background:'+e.x.cl+'">'+esc(msbRL(e.x.id))+(t?' '+esc(t):'')+'</span>';
+   if(tr&&E.slice(ix+1).some(function(y){return trOf(y)===tr}))return;   /* 같은 회차 칩이 뒤에 더 있으면 ⏱ 는 그 끝에 한 번 */
+   const grp=tr?E.filter(function(y){return trOf(y)===tr}):[e],m=rpTripMin(grp);
+   if(m>0)chips+='<span class="rpdvdur" title="'+(grp.length>1?'한 번에 도는 동선 '+grp.length+'개 — 왕복은 긴 쪽 한 번, 나머지는 30% (기사 전체 표 «어림» 과 같은 셈)':'아래 묶음 띠의 ⏱ 와 같은 셈')+'">⏱ 약 '+fmtDur(m)+'</span>'});
   const tel=rpsTel(n,1),off=kOf[n]==='off',ov=OV[n]||[];
   const ovT=ov.length?'<div class="rpdvno rpdvov">⚠ 이 기사 동선의 <b>초과분(용차 필요)</b> — '+ov.map(function(e){return esc(msbRL(e.x.id)+rgNm(e.x.id))+' 전표 '+slipCnt(e.g.items).n+'건'}).join(' · ')+' → 아래 «기사 빈칸 · 초과분» 칸에 있어요</div>':'';
   h+='<div class="dcard rpbox rpdvcard" data-dv="'+esc(n)+'" style="cursor:default;padding:0;overflow:hidden">'
