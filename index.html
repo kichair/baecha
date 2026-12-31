@@ -2113,7 +2113,15 @@ function ycnmwReset(e){if(e){e.preventDefault();e.stopPropagation()}
 ycnmwApply();
 ['_ad','_gp','_tel','_l','_do','_dov','_sq','_dv','_c','_cu','_fe'].forEach(k=>{
  if(localStorage.getItem(UKEY+k)==null){const v=localStorage.getItem(KEY+k);if(v!=null)localStorage.setItem(UKEY+k,v)}});
-let ADDR=Object.assign({},ADDR_DB,(typeof BUILTIN!=='undefined'?BUILTIN.A:{}),LSU('_ad',{}));
+/* 거래처 주소를 «배송지2» 로 (2026-12-31 강현아님 «라온디앤지는 시흥으로 가야해» · «배송지2 있지않아?»).
+   주식회사 라온디앤지 — 삼정 거래명세서 주소 칸이 «서울 동대문구 왕산로 81 (본사) … / 배송지2: 경기 시흥시 안골길 15-3 1층» 인데,
+   주소록엔 앞의 본사 주소만 들어가(삼정 전표에서 외울 때 «배송지» 앞까지만) 5동선(마포·을지·중곡)으로 잡혔다.
+   8/28 말씀 «배송지2가 있는거잖아 거래처주소란의 뒤의 주소를 끌고와서 배정하는 것이 맞아 적요의 주소가 최우선이야» 대로 주소록을 배송지2 로 →
+   적요에 주소가 없으면 6동선(시흥·시화·화성), 적요에 다른 주소(직배)가 있으면 그 주소가 먼저(그대로).
+   주소록 값이 옛 본사 주소(둘째 칸)이거나 비었을 때만 바꾼다 — 손으로 다른 주소로 고치면 그 주소가 남는다. 비밀번호·전화번호는 안 넣음 */
+const AD_FIX={'주식회사 라온디앤지':['경기 시흥시 안골길 15-3 1층',/왕산로\s*81/]};
+function adFix(A){try{for(const n in AD_FIX){const z=AD_FIX[n];if(!A[n]||z[1].test(String(A[n])))A[n]=z[0]}}catch(e){}return A}
+let ADDR=adFix(Object.assign({},ADDR_DB,(typeof BUILTIN!=='undefined'?BUILTIN.A:{}),LSU('_ad',{})));
 let GRP =Object.assign({},BUILTIN.G,LSU('_gp',{}));
 let TEL =Object.assign({},BUILTIN.T,LSU('_tel',{}));
 let RAWV=LS('_rawv',0);
@@ -2775,6 +2783,7 @@ const RT_FIX_KW=[[/대웅기업\(동탄/,'r7'],[/유성사무용가구\(내곡/,
  [/아이스타일/,'r2'],[/윤광/,'r2'],[/파란들가구\(계산/,'r2'],
  [/오피스\s*플랜(?!\s*\(\s*고잔)/,'r3'],   /* 2026-12-10 강현아님 «오피스플랜은 거래처명이나 적요나 그렇게 되어 있으면 일산동선으로» — 고양 덕은동. 적요 쪽은 opTo. 오피스플랜(고잔동)은 인천 매장이라 아니다 */
  [/한누리\s*플랜/,'r2'],   /* 2026-12-29 강현아님 «한루리플랜 2동선인데 왜 4동선으로 되어잇어 고쳐줘» — (주)한누리플랜 등록 주소(관악구 봉천동)로 4동선이 잡히던 것. 적요에 다른 배송지가 있으면 그 주소가 먼저 (한누리소방ENG 는 다른 곳이라 안 걸림) */
+ [/^케이퍼스/,'r4'],   /* 2026-12-31 강현아님 «케이퍼스는 사당인데 2동선이 아니래 그럼 4인가?» — 케이퍼스 (구동인오피스시스템), 동작구 사당로17길 8(대림아파트 상가 «대림프라자»). sERP 번호표 [2] 에 끌려 2동선으로 가던 것 → 4동선(영등포·사당·강남). 적요에 다른 배송지가 있으면 그 주소가 먼저 */
  [/야무진친구들/,'r7']];   /* 경기 광주 창고 — sERP 번호표 [1] 에 끌려 1동선으로 가던 것. 적요에 다른 배송지가 있으면 그 주소가 먼저 (2026-11-24 강현아님 «고정해») */
 /* 적요에 직납 주소가 있어도 무조건 이 동선으로 보내는 거래처 */
 const RT_HARD=[[/심플즈|네오스코리아/,'r4'],
@@ -2788,7 +2797,7 @@ const RT_HARD=[[/심플즈|네오스코리아/,'r4'],
  [/대한사무용중역가구|토파즈/,'r9'],   /* 청주 — 2026-11-11 강현아님 «9동선은 대전·진천·중부·청주» 로 9 로 되돌림 (11/09 엔 10) */
  [/다온사무용가구\(천안|현대가구산업\(평택/,'r10'],   /* 2026-11-09 사장님 «다온사무용가구(천안) 10동선 · 현대가구산업(평택) 10동선» */
  [/상상\s*OA/i,'r9',1],   /* 2026-11-09 사장님 «상상oa 9동선» (대전). 셋째 칸 1 = 거래처 위치 고정 — 적요에 배송지가 있으면 그 주소 동선 (11/9 안산 직납 → 6동선) */   /* 2026-11-09 사장님 «대한사무용중역가구랑 토파즈 10동선» — 청주 남이면이라 9동선으로 잡히던 것 */   /* 2026-11-09 사장님 «삼신탈렌토 4동선» (영등포 주소라 2동선으로 잡히던 것) */
- /* 2026-11-02 사장님 «동일사무용/한양듀오백/한국퍼니처/강남퍼니처는 4동선으로» — 적요에 «수원제일로» 같은 배송지가 있어도 4동선 */
+ /* 2026-11-02 사장님 «동일사무용/한양듀오백/한국퍼니처/강남퍼니처는 4동선으로» — 다른 적요 배송지가 있어도 4동선. 단 적요에 «수원제일» 이 있으면 7동선 (2026-12-31 강현아님, RT_MEMO) */
  [/나무이야기|한양사무용가구\(천안/,'r10' /* 2026-11-16 강현아님 «천안은 당진쪽 10동선» — 11/11 재편 때 빠졌던 것 */],   /* 2026-11-04 사장님 «나무이야기 한양사무용가구(천안)은 9동선» — 아래 한양사무용가구→4 보다 먼저 */
  /* 2026-11-04 사장님 받아적은 9동선: 그루터기 · 종합사무용가구(음성) · 청송사무용가구(청주) · 음성우드메탈 · 동양M&F · 모던엔틱 (그루터기·청송은 10 에서 9 로) */
  [/그루터기|종합사무용가구\(음성|음성우드메탈|해밀가구/i,'r9'],
@@ -2825,9 +2834,11 @@ function opTo(n,m,d){const t=String(m||'').replace(/\s/g,'');return String(d||''
    은창가구(안양 비산동, 번호표 [7]) 12/24 적요 «관악대로405 제비표페인트앞» — 관악대로는 안양 길인데 «관악» 낱말(관악구 = 4동선)에 걸려 4동선으로 잡혔다
    (그 건은 강현아님이 15:09 에 2동선으로 손으로 옮기심). 손으로 정한 배송지(✏️)가 있으면 그 주소만 본다. 은창사무용가구(양재)·은창플러스는 아니다. 12/24 전표부터 */
 const RTM_D='2026-12-24';
-const RT_MEMO=[[/^은창가구/,/관악\s*대로/,'r2']];
-function rtMemo(o){if(!o||!(String(o.d||'')>=RTM_D))return null;const n=String(o.n||''),t=o.dstH?String(o.dst||''):String(o.memo||'')+' '+String(o.dst||'');
- for(let i=0;i<RT_MEMO.length;i++){const z=RT_MEMO[i];if(z[0].test(n)&&z[1].test(t))return z[2]}return null}
+const RT_MEMO=[[/^은창가구/,/관악\s*대로/,'r2'],
+ [/./,/수원\s*제일|제일\s*사무용\s*가구\s*\(\s*수원/,'r7','2026-12-31',1],   /* 2026-12-31 강현아님 «적요에 수원제일로 되어있으면 수원동선으로 해야지? 7동선» — 동일사무용가구(영등포)는 4동선 고정(11/02)이라 적요 «수원제일로»(제일사무용가구(수원), 수원 권선구)가 있어도 4동선(영등포·사당·강남)으로 잡혔다(1/4 건은 손으로 7동선에 옮겨져 있었음). 어느 거래처든 적요에 «수원제일» 이 있으면 7동선(수원·용인·이천) — 고정 거래처보다 먼저(다섯째 칸 1). 넷째 칸 = 이 날짜 전표부터 */
+ [/^케이퍼스/,/대림\s*(?:프라자|아파트)/,'r4','2026-12-31']];   /* 2026-12-31 케이퍼스 적요 «대림프라자앞으로» — 케이퍼스가 있는 사당 건물인데 «대림» 낱말(영등포 대림동 = 2동선)에 걸려 2동선으로 잡히던 것(8/13) */
+function rtMemo(o,first){if(!o||!(String(o.d||'')>=RTM_D))return null;const n=String(o.n||''),t=o.dstH?String(o.dst||''):String(o.memo||'')+' '+String(o.dst||'');
+ for(let i=0;i<RT_MEMO.length;i++){const z=RT_MEMO[i];if(first&&!z[4])continue;if(z[3]&&String(o.d||'')<z[3])continue;if(z[0].test(n)&&z[1].test(t))return z[2]}return null}   /* first = 고정 거래처(RT_HARD)보다 먼저 보는 것만 */
 function rtFix(n){
  if(RT_FIX[n])return RT_FIX[n];
  const t=String(n||'');
@@ -3067,7 +3078,7 @@ function save(){try{chlFlush()}catch(e){console.warn('바꾼 기록',e)}   /* �
 /* ===== 새 버전 알림 =====
    프로그램을 새로 올리면 브라우저가 옛날 파일을 캐시로 물고 있어
    손으로 잡아둔 배차가 안 보이는 일이 생긴다. 그래서 스스로 확인하고 알려준다. */
-const APPVER='20261231d';
+const APPVER='20261231f';
 function verBar(v){
  if(document.getElementById('verbar'))return;
  const d=document.createElement('div');d.id='verbar';
@@ -3227,7 +3238,7 @@ function applySnap(o){applying=true;try{
  }
  if(o['_dv']){DRVS=o['_dv'].map(function(d){return [d[0],d[1]||'',d[2]||VEH_DEF[d[0]]||'카고']});vehFix()}   /* 스냅샷이 덮어도 차종 바로잡기 유지 (2026-11-17) */
  if(o['_raw']&&(o['_rawv']||0)>RAWV){RAW=o['_raw'];RAWV=o['_rawv']||RAWV;if(o['_fe'])FEE=o['_fe'];rawStore()}
- if(o['_ad'])ADDR=Object.assign({},ADDR_DB,BUILTIN.A,o['_ad']);
+ if(o['_ad'])ADDR=adFix(Object.assign({},ADDR_DB,BUILTIN.A,o['_ad']));   /* 배송지2 주소록 (2026-12-31) */
  if(o['_gp'])GRP=Object.assign({},BUILTIN.G,o['_gp']);
  if(o['_tel'])TEL=Object.assign({},BUILTIN.T,o['_tel']);
  for(const k of SHARE)if(o[k]!=null&&k!=='_raw')try{localStorage.setItem(KEY+k,JSON.stringify(o[k]))}catch(e){console.warn('저장 실패',KEY+k,e)}
@@ -3737,6 +3748,7 @@ function guess0(o){
  /* 수량이 마이너스뿐(반품·차감 전표)이면 갈 곳이 없다 — 배차 안 함 (2026-11-18 강현아님, 사계절공간연출 -20 헛걸음) */
  if(o.items&&o.items.length&&o.items.every(function(it){return +((it&&it.q)||0)<0}))return 'x';
  if(opTo(o.n,o.memo,o.d)){const D1=destOf(o);return (D1&&D1.src==='적요'&&hitRoute(D1.t))||'r3'}   /* 적요에 오피스플랜 (2026-12-10) */
+ {const _m0=rtMemo(o,1);if(_m0)return _m0}   /* 적요 낱말 규칙 중 «고정보다 먼저» 인 것 — 적요 «수원제일» → 7동선 (2026-12-31 강현아님) */
  // 0) 무조건 고정 — 적요 직납보다도 우선 (예: 심플즈는 주소가 화성이어도 사당 코스)
  /* 10동선 고정(당진·홍성 쪽, 거래처 위치 기준)은 적요에 배송지가 있으면 그 주소 동선으로 (2026-11-05 «주소 동선으로» — 당진OK 봉담 → 6동선) */
  {const _h=rtHard(o.n);if(_h){if(rtHardLoc(o.n)){const D0=destOf(o);if(D0&&D0.src==='적요'){const r0=hitRoute(D0.t);if(r0)return r0}}return _h}}
